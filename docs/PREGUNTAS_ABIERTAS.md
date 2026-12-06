@@ -31,7 +31,7 @@ La landing no se frenó por ninguna: cada una tiene un valor por defecto que se 
   - Nueva sección de dolor con las 3 situaciones: no le alcanza para ahorrar, tiene plata y no sabe dónde invertir, o las dos.
   - Debajo de las 3 noches va la oferta de la cohort de diciembre, como tabla y sin precio: un año en La Komu, un año de Pablo, asesoría 1 a 1, marketplace komunitario y la cohort.
   - En la membresía, las inversiones van primero y las finanzas pasan abajo.
-- **Cupos de la oferta:** se muestran 50 solo si son un tope real (). Darío prefería no poner límite. Decir «solo los primeros 20» y después dejar entrar a 100 con la misma oferta es publicidad engañosa (Código del Consumidor); no se hace.
+- **Cupos de la oferta:** se muestran 50 solo si son un tope real (`oferta.cupos`). Darío prefería no poner límite. Decir «solo los primeros 20» y después dejar entrar a 100 con la misma oferta es publicidad engañosa (Código del Consumidor); no se hace.
 - **Darío cerrando ventas:** el aviso solo permite escribir sobre el webinar a quien no marcó la casilla de novedades. Antes de que Darío contacte a todos los registrados, Legal tiene que confirmar a quién se puede contactar.
 - **Promesa de «hacerte millonario»:** va como aspiración (tu camino al millón), nunca como resultado garantizado.
 - **Copy de Skool («acerca de»):** Rodrigo lo escribió a mano y quiere que su información vaya en la página. Hay que pegarlo acá para usarlo en la oferta.
