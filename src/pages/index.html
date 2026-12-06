@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+<title>{{nombre}} · webinar gratis con {{anfitrion}} · La Komu</title>
+<meta name="description" content="webinar gratis y en vivo con {{anfitrion}}: {{fechasTexto}}, {{horaTexto}} (hora Lima). {{bajada}}.">
+<link rel="canonical" href="{{siteUrl}}/">
+{{#if noindex}}<meta name="robots" content="noindex">{{/if}}
+<meta name="theme-color" content="#101130">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_PE">
+<meta property="og:site_name" content="La Komu">
+<meta property="og:title" content="{{nombre}} · webinar gratis con {{anfitrion}}">
+<meta property="og:description" content="3 noches en vivo: {{fechasCorto}}, {{horaTexto}} hora Lima. Regístrate gratis.">
+<meta property="og:url" content="{{siteUrl}}/">
+<meta property="og:image" content="{{siteUrl}}/assets/img/og-1200x630.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="{{nombre}}: webinar gratis y en vivo, {{fechasCorto}}">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="{{@/assets/img/favicon.svg}}" type="image/svg+xml">
+<link rel="preload" href="/assets/fonts/special-elite.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/outfit-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" as="image" type="image/webp" imagesrcset="/assets/img/hero-640.webp 640w, /assets/img/hero-1024.webp 1024w, /assets/img/hero-1536.webp 1536w" imagesizes="(max-width: 899px) 580px, 1024px" fetchpriority="high">
+<style>{{{css}}}</style>
+<script type="application/ld+json">{{{jsonld}}}</script>
+</head>
+<body>
+<a class="salto" href="#registro">saltar al registro</a>
+
+<header class="barra" id="barra">
+  <div class="in">
+    <nav aria-label="principal"><ul>
+      <li><a href="#webinar">el webinar</a></li>
+      <li><a href="#komunidad">la komu</a></li>
+      <li><a href="#preguntas">preguntas</a></li>
+    </ul></nav>
+    <a class="marca" href="#inicio" aria-label="La Komu, ir al inicio">LA KOMU</a>
+    <div class="der"><a class="btn chico linea" href="#registro">regístrame gratis</a></div>
+  </div>
+</header>
+
+<main>
+<!-- 1 · portada -->
+<section class="hero osc" id="inicio" aria-labelledby="h-hero">
+  <div class="txt">
+    <span class="ceja">webinar gratis y en vivo · 3 noches con {{anfitrion}}</span>
+    <h1 id="h-hero">{{titular}}</h1>
+    <p class="cuando"><b>{{fechasTexto}}</b> · {{horaTexto}} (hora Lima)</p>
+    <div class="acc">
+      <a class="btn" href="#registro" data-cta="hero">regístrame gratis</a>
+      <a class="enl" href="#webinar">qué te llevas</a>
+    </div>
+    <p class="mini-cd" data-cd-corto aria-live="off">&nbsp;</p>
+  </div>
+  <img class="fondo" src="/assets/img/hero-1024.webp" srcset="/assets/img/hero-640.webp 640w, /assets/img/hero-1024.webp 1024w, /assets/img/hero-1536.webp 1536w" sizes="(max-width: 899px) 580px, 1024px" fetchpriority="high" decoding="async" alt="ilustración en pixel art de La Komu de noche: casas con luces cálidas, un arco de madera al centro y dos personajes que se pasan una moneda" width="1536" height="1024">
+</section>
+
+<!-- 2 · qué te llevas -->
+<section class="lleva cla" id="webinar" aria-labelledby="h-lleva">
+  <div class="wrap cab">
+    <div><span class="ceja">el webinar</span><h2 id="h-lleva">qué te llevas</h2></div>
+    <div>
+      <p class="bajada">{{bajada}}</p>
+      <ol class="noches">{{{nochesHtml}}}</ol>
+      <div class="datos"><span>gratis</span><span>en vivo por {{plataforma}}</span><span>con {{anfitrion}}</span><span>solo mayores de 18</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- 3 · fecha y cuenta regresiva -->
+<section class="fecha osc" id="fecha" aria-labelledby="h-fecha">
+  <div class="wrap">
+    <span class="ceja">{{fechasTexto}}</span>
+    <h2 class="hora" id="h-fecha">{{horaTexto}}</h2>
+    <p class="zona">hora Lima · las 3 noches</p>
+    <p class="local" id="hora-local"></p>
+    <div class="cd" role="timer" aria-label="tiempo que falta para la próxima noche">
+      <div><b data-u="d">--</b><span>días</span></div>
+      <div><b data-u="h">--</b><span>horas</span></div>
+      <div><b data-u="m">--</b><span>minutos</span></div>
+      <div><b data-u="s">--</b><span>segundos</span></div>
+    </div>
+    <p class="cd-estado" id="cd-estado" aria-live="polite"></p>
+    <div class="plat">
+      <p class="zona">{{{salaTexto}}}</p>
+      <a class="btn" href="#registro" data-cta="fecha">regístrame gratis</a>
+    </div>
+  </div>
+</section>
+
+<!-- 4 · quién es Rodrigo y qué es La Komu -->
+<section class="kom cla" id="komunidad" aria-labelledby="h-kom">
+  <div class="wrap">
+    <div class="grid">
+      <div><span class="ceja">quién te lo cuenta</span><h2 id="h-kom">{{anfitrion}} y La Komu</h2></div>
+      <div>
+        <div class="bloque"><h3>¿quién es {{anfitrion}}?</h3><p>{{komuRodrigo}}</p></div>
+        <div class="bloque"><h3>¿qué es La Komu?</h3><p>{{komuQueEs}}</p></div>
+      </div>
+    </div>
+    {{{fotosHtml}}}
+    {{{testimoniosHtml}}}
+  </div>
+</section>
+
+<!-- 5 · preguntas -->
+<section class="osc" id="preguntas" aria-labelledby="h-faq">
+  <div class="wrap faq">
+    <div><span class="ceja">preguntas</span><h2 id="h-faq">antes de registrarte</h2></div>
+    <div class="acord">
+      <details><summary>¿es gratis?<span class="signo" aria-hidden="true"></span></summary>
+        <div class="r"><p>sí. las 3 noches son gratis y en vivo. solo te pedimos tus datos para mandarte el link y los avisos</p></div></details>
+      <details><summary>¿cómo entro?<span class="signo" aria-hidden="true"></span></summary>
+        <div class="r"><p>{{{faqComoEntro}}}</p></div></details>
+      <details><summary>¿queda grabado?<span class="signo" aria-hidden="true"></span></summary>
+        <div class="r"><p>sí. si no llegas a alguna noche, después del webinar te mandamos la repetición por correo</p></div></details>
+      <details><summary>¿necesito saber de finanzas?<span class="signo" aria-hidden="true"></span></summary>
+        <div class="r"><p>no. está pensado para que sepas por dónde empezar con tu plata aunque nunca hayas invertido y aunque hoy sientas que no te alcanza</p></div></details>
+      <details><summary>¿para qué me piden el WhatsApp?<span class="signo" aria-hidden="true"></span></summary>
+        <div class="r"><p>para el grupo de WhatsApp del webinar: por ahí salen los avisos y el link de cada noche. solo lo usamos para este webinar, salvo que marques la casilla de novedades</p></div></details>
+      <details><summary>¿puedo registrarme si soy menor de edad?<span class="signo" aria-hidden="true"></span></summary>
+        <div class="r"><p>no. este webinar es solo para mayores de 18</p></div></details>
+    </div>
+  </div>
+</section>
+
+<!-- 6 · registro -->
+<section class="cla" id="registro" aria-labelledby="h-reg">
+  <div class="wrap"><div class="tarj">
+    <div>
+      <span class="ceja" style="color:var(--lav)">webinar gratis y en vivo</span>
+      <h2 id="h-reg">{{titular}}</h2>
+      <p class="bajada">{{fechasTexto}} · {{horaTexto}} (hora Lima) · en vivo con {{anfitrion}} · trae papel y lápiz</p>
+      <p class="mini" data-cd-corto>&nbsp;</p>
+    </div>
+    <div>
+      <form id="form" action="/api/registro" method="post" novalidate>
+        <div class="resumen-err" id="resumen-err" role="alert" tabindex="-1" hidden></div>
+
+        <div class="campo">
+          <label for="f-nombre">¿cómo te llamas?</label>
+          <input class="ctrl" id="f-nombre" name="nombre" type="text" autocomplete="given-name" autocapitalize="words" required maxlength="60" placeholder="tu nombre" aria-describedby="a-nombre e-nombre">
+          <span class="ayuda" id="a-nombre">tu nombre, como quieres que te diga</span>
+          <span class="err" id="e-nombre"></span>
+        </div>
+
+        <div class="campo">
+          <label for="f-correo">tu correo</label>
+          <input class="ctrl" id="f-correo" name="correo" type="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" required maxlength="120" placeholder="nombre@correo.com" aria-describedby="a-correo e-correo">
+          <span class="ayuda" id="a-correo">acá te llega la confirmación y el link</span>
+          <span class="err" id="e-correo"></span>
+        </div>
+
+        <div class="campo">
+          <span class="leyenda" id="l-wa">tu WhatsApp{{#unless waObligatorio}} <span class="op">(opcional)</span>{{/unless}}</span>
+          <div class="tel" role="group" aria-labelledby="l-wa">
+            <label class="sr" for="f-pais">código de país</label>
+            <select class="ctrl" id="f-pais" name="pais" autocomplete="tel-country-code">
+              <option value="51" selected>+51 Perú</option>
+              <option value="52">+52 México</option>
+              <option value="57">+57 Colombia</option>
+              <option value="56">+56 Chile</option>
+              <option value="54">+54 Argentina</option>
+              <option value="593">+593 Ecuador</option>
+              <option value="591">+591 Bolivia</option>
+              <option value="595">+595 Paraguay</option>
+              <option value="598">+598 Uruguay</option>
+              <option value="58">+58 Venezuela</option>
+              <option value="34">+34 España</option>
+              <option value="1">+1 EE. UU.</option>
+            </select>
+            <label class="sr" for="f-wa">número de WhatsApp</label>
+            <input class="ctrl" id="f-wa" name="whatsapp" type="tel" autocomplete="tel-national" inputmode="tel" maxlength="20" placeholder="999 999 999" {{#if waObligatorio}}required{{/if}} aria-describedby="a-wa e-wa">
+          </div>
+          <span class="ayuda" id="a-wa">solo para el grupo y los avisos de este webinar</span>
+          <span class="err" id="e-wa"></span>
+        </div>
+
+        <div class="campo">
+          <label for="f-ocup">¿a qué te dedicas?</label>
+          <select class="ctrl" id="f-ocup" name="ocupacion" required aria-describedby="e-ocup">
+            <option value="" selected disabled>elige una opción</option>
+            <option value="dependiente">trabajo en una empresa</option>
+            <option value="independiente">trabajo por mi cuenta</option>
+            <option value="negocio">tengo mi negocio</option>
+            <option value="estudiante">estudio</option>
+            <option value="estudia_trabaja">estudio y trabajo</option>
+            <option value="sin_trabajo">ahora mismo no estoy trabajando</option>
+            <option value="otro">otra cosa</option>
+          </select>
+          <span class="err" id="e-ocup"></span>
+        </div>
+
+        <div class="campo">
+          <label for="f-espera">{{pregunta}} <span class="op">(opcional)</span></label>
+          <textarea class="ctrl" id="f-espera" name="espera" maxlength="280" rows="3" aria-describedby="a-espera"></textarea>
+          <span class="ayuda cuenta"><span id="a-espera">{{preguntaAyuda}}</span><span id="c-espera" aria-hidden="true">0 / 280</span></span>
+        </div>
+
+        <div class="campo-ch">
+          <label class="check"><input type="checkbox" id="f-18" name="mayor18" value="si" required aria-describedby="e-18"><span>confirmo que tengo 18 años o más</span></label>
+          <span class="err" id="e-18"></span>
+        </div>
+
+        <label class="check"><input type="checkbox" id="f-mkt" name="marketing" value="si"><span>{{casillaMarketing}} <span class="op">opcional</span></span></label>
+
+        <p class="aviso">{{avisoCorto}} Detalle en el <a href="{{avisoUrl}}">aviso de privacidad</a>.</p>
+
+        <div class="trampa" aria-hidden="true"><label for="f-web">no llenar</label><input id="f-web" name="web" type="text" tabindex="-1" autocomplete="off"></div>
+
+        <button class="btn grande" type="submit" id="f-enviar"><span class="normal">regístrame gratis</span><span class="cargando">registrando…</span></button>
+        <p class="pie-form">organiza {{organiza}} · RUC {{ruc}} · solo mayores de 18 · dudas a <a href="mailto:{{contacto}}">{{contacto}}</a></p>
+      </form>
+    </div>
+  </div></div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="pie">
+      <div><a class="marca" href="#inicio">LA KOMU</a><p>la comunidad de futuros millonarios del Perú</p></div>
+      <ul><li><a href="#webinar">qué te llevas</a></li><li><a href="#preguntas">preguntas</a></li><li><a href="{{avisoUrl}}">aviso de privacidad</a></li><li><a href="mailto:{{contacto}}">{{contacto}}</a></li></ul>
+    </div>
+    <p class="legal">organiza {{organiza}} · RUC {{ruc}} · solo mayores de 18 · dudas a {{contacto}}</p>
+  </div>
+</footer>
+
+<div class="barra-movil" id="barra-movil" aria-hidden="true">
+  <small>webinar gratis<br>{{fechasCorto}} · {{horaTexto}} Lima</small>
+  <a class="btn" href="#registro" tabindex="-1" data-cta="barra">regístrame gratis</a>
+</div>
+
+<script id="datos" type="application/json">{{{datosJson}}}</script>
+<script src="{{@/assets/js/landing.js}}" defer></script>
+</body>
+</html>

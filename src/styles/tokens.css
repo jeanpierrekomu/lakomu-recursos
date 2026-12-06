@@ -1,0 +1,11 @@
+/* La Komu · tokens del sistema de diseño (propuesta A «el club»).
+   Este archivo es el que se lleva tal cual a la web completa de Rayyan. */
+@font-face{font-family:"Special Elite";font-weight:400;font-display:swap;src:url(/assets/fonts/special-elite.woff2) format("woff2")}
+@font-face{font-family:"Outfit";font-weight:100 900;font-display:swap;src:url(/assets/fonts/outfit-var.woff2) format("woff2")}
+:root{
+  --noche:#101130;--noche2:#191A3E;--beige:#F5E6C8;--crema:#FFF7E6;--oro:#FBA920;--lav:#B9BBDD;
+  --linea-o:rgba(255,247,230,.2);--linea-c:rgba(16,17,48,.2);--error-o:#FFAE9E;--error-c:#9E2A14;
+  --T:"Special Elite","Courier New",monospace;--X:"Outfit",system-ui,sans-serif;
+  --aire:136px;--barra:72px;--radio:2px;
+}
+@media (max-width:899px){:root{--aire:84px;--barra:60px}}

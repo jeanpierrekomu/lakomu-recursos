@@ -1,0 +1,169 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { calcularFuente } from "../server/fuente.mjs";
+import { validarRegistro, normalizarWhatsapp } from "../server/validar.mjs";
+import { contactoBrevo } from "../server/brevo.mjs";
+import { inicioNoche, googleCalUrl, ics } from "../server/render.mjs";
+import { crearApp } from "../server/server.mjs";
+
+const silencio = { log() {}, warn() {}, error() {} };
+
+test("FUENTE sigue la regla del paquete v1.6 §5.3", () => {
+  assert.equal(calcularFuente({ utm_source: "instagram", utm_content: "kw-webinar-ram" }), "manychat");
+  assert.equal(calcularFuente({ utm_source: "", utm_content: "kw-webinar-lakomu" }), "manychat");
+  assert.equal(calcularFuente({ utm_source: "manychat" }), "manychat");
+  assert.equal(calcularFuente({ utm_source: "email" }), "correo");
+  assert.equal(calcularFuente({ utm_source: "meta" }), "anuncio");
+  assert.equal(calcularFuente({ utm_source: "dario" }), "dario");
+  assert.equal(calcularFuente({ utm_source: "referido" }), "organico");
+  assert.equal(calcularFuente({}), "organico");
+});
+
+test("WhatsApp: +51 con 9 dígitos que empiezan en 9", () => {
+  assert.equal(normalizarWhatsapp("987 654 321", "51"), "+51987654321");
+  assert.equal(normalizarWhatsapp("+51 987-654-321"), "+51987654321");
+  assert.equal(normalizarWhatsapp("12345", "51"), null);
+  assert.equal(normalizarWhatsapp("3001234567", "57"), "+573001234567");
+  assert.equal(normalizarWhatsapp("", "51"), "");
+});
+
+const base = { nombre: "Ana", correo: "Ana@Ejemplo.com", whatsapp: "987654321", pais: "51", ocupacion: "negocio", mayor18: true, ms: 5000 };
+
+test("validación: datos buenos pasan y el correo se normaliza", () => {
+  const v = validarRegistro(base);
+  assert.equal(v.ok, true);
+  assert.equal(v.datos.correo, "ana@ejemplo.com");
+  assert.equal(v.datos.marketing, false);
+});
+
+test("validación: sin mayor de 18, sin WhatsApp obligatorio u ocupación inventada fallan", () => {
+  assert.ok(validarRegistro({ ...base, mayor18: false }).errores.mayor18);
+  assert.ok(validarRegistro({ ...base, whatsapp: "" }).errores.whatsapp);
+  assert.equal(validarRegistro({ ...base, whatsapp: "" }, { waObligatorio: false }).ok, true);
+  assert.ok(validarRegistro({ ...base, ocupacion: "rey" }).errores.ocupacion);
+});
+
+test("validación: trampa y envío instantáneo se marcan como bot", () => {
+  assert.equal(validarRegistro({ ...base, web: "http://spam" }).bot, true);
+  assert.equal(validarRegistro({ ...base, ms: 200 }).bot, true);
+});
+
+const brevoCfg = { attrNombre: "NOMBRE", attrWhatsapp: "WHATSAPP", attrFechaRegistro: "WEBINAR_DIC_FECHA_REGISTRO", listId: 7 };
+
+test("Brevo: MARKETING_OK solo se manda si marcó la casilla (nunca baja de sí a no)", () => {
+  const reg = { nombre: "Ana", correo: "a@b.co", whatsapp: "", ocupacion: "otro", marketing: false, utm: { utm_source: "", utm_medium: "", utm_campaign: "", utm_content: "" }, fuente: "organico", fecha: "x", casillaVersion: "v1" };
+  const c = contactoBrevo(reg, brevoCfg);
+  assert.equal("MARKETING_OK" in c.attributes, false);
+  assert.equal("WHATSAPP" in c.attributes, false);
+  assert.deepEqual(c.listIds, [7]);
+  assert.equal(c.updateEnabled, true);
+  const c2 = contactoBrevo({ ...reg, marketing: true }, brevoCfg);
+  assert.equal(c2.attributes.MARKETING_OK, true);
+  assert.equal(c2.attributes.CASILLA_MARKETING_VERSION, "v1");
+});
+
+test("horas: 15-dic 20:00 Lima = 16-dic 01:00 UTC; calendario con 3 noches y aviso 30 min", async () => {
+  assert.equal(inicioNoche("2026-12-15", "20:00", -5), "2026-12-16T01:00:00.000Z");
+  assert.equal(inicioNoche("2026-12-15", "19:30", -5), "2026-12-16T00:30:00.000Z");
+  const cfg = JSON.parse(await fs.readFile(new URL("../config/evento.json", import.meta.url)));
+  const g = new URL(googleCalUrl(cfg));
+  assert.equal(g.searchParams.get("dates").split("/")[0], "20261216T010000Z");
+  assert.equal(g.searchParams.get("recur"), "RRULE:FREQ=DAILY;COUNT=3");
+  const i = ics(cfg);
+  assert.match(i, /DTSTART:20261216T010000Z/);
+  assert.match(i, /TRIGGER:-PT30M/);
+});
+
+async function levantar(env, opciones = {}) {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "lk-"));
+  const app = await crearApp({ DATA_DIR: dir, ...env }, { log: silencio, sinWorker: true, ...opciones });
+  await new Promise((ok) => app.server.listen(0, ok));
+  const url = `http://127.0.0.1:${app.server.address().port}`;
+  return { ...app, url, dir };
+}
+
+test("de punta a punta: registro → cola → Brevo (simulado) con UTM y FUENTE", async () => {
+  const llamadas = [];
+  const fetchFalso = async (u, o) => { llamadas.push({ u, cuerpo: JSON.parse(o.body), key: o.headers["api-key"] }); return new Response(null, { status: 201 }); };
+  const app = await levantar({ BREVO_API_KEY: "clave-prueba", BREVO_LIST_ID: "12" }, { fetchImpl: fetchFalso });
+  try {
+    const r = await fetch(app.url + "/api/registro", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...base, espera: "ordenar mis deudas", marketing: true, utm_source: "meta", utm_medium: "paid", utm_campaign: "webinar_dic_2026", utm_content: "ad-v1" }) });
+    assert.equal(r.status, 200);
+    assert.equal((await app.cola.estado()).cola, 1);
+    await app.cola.vuelta();
+    assert.equal(llamadas.length, 1);
+    const c = llamadas[0].cuerpo;
+    assert.equal(llamadas[0].u, "https://api.brevo.com/v3/contacts");
+    assert.equal(llamadas[0].key, "clave-prueba");
+    assert.equal(c.email, "ana@ejemplo.com");
+    assert.deepEqual(c.listIds, [12]);
+    assert.equal(c.attributes.FUENTE, "anuncio");
+    assert.equal(c.attributes.UTM_CONTENT, "ad-v1");
+    assert.equal(c.attributes.WHATSAPP, "+51987654321");
+    assert.equal(c.attributes.MARKETING_OK, true);
+    assert.equal(JSON.stringify(c).includes("ordenar mis deudas"), false, "la respuesta abierta no va al contacto");
+    assert.equal((await app.cola.estado()).cola, 0);
+    const resp = await fs.readFile(path.join(app.dir, "respuestas.jsonl"), "utf8");
+    assert.match(resp, /ordenar mis deudas/);
+    assert.equal(resp.includes("ana@"), false, "la respuesta se guarda sin correo");
+  } finally { app.cerrar(); }
+});
+
+test("si Brevo responde 429 o se cae, el registro se queda en la cola y se reintenta", async () => {
+  let n = 0;
+  const fetchFalso = async () => (++n === 1 ? new Response("{}", { status: 429, headers: { "x-sib-ratelimit-reset": "0" } }) : new Response(null, { status: 204 }));
+  const app = await levantar({ BREVO_API_KEY: "k", BREVO_LIST_ID: "1" }, { fetchImpl: fetchFalso });
+  try {
+    await fetch(app.url + "/api/registro", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(base) });
+    await app.cola.vuelta();
+    assert.equal((await app.cola.estado()).cola, 1);
+    app.cola.pausaHasta = 0;
+    await app.cola.vuelta();
+    assert.equal((await app.cola.estado()).cola, 0);
+  } finally { app.cerrar(); }
+});
+
+test("un bot recibe ok pero no se guarda nada; datos malos devuelven 422", async () => {
+  const app = await levantar({});
+  try {
+    const r = await fetch(app.url + "/api/registro", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...base, web: "x" }) });
+    assert.equal(r.status, 200);
+    assert.equal((await app.cola.estado()).cola, 0);
+    const r2 = await fetch(app.url + "/api/registro", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...base, mayor18: false }) });
+    assert.equal(r2.status, 422);
+  } finally { app.cerrar(); }
+});
+
+test("sin JavaScript: el formulario normal redirige a /gracias/", async () => {
+  const app = await levantar({});
+  try {
+    const body = new URLSearchParams({ nombre: "Luis", correo: "luis@ejemplo.com", whatsapp: "912345678", pais: "51", ocupacion: "estudiante", mayor18: "si" });
+    const r = await fetch(app.url + "/api/registro", { method: "POST", body, redirect: "manual" });
+    assert.equal(r.status, 303);
+    assert.equal(r.headers.get("location"), "/gracias/");
+    assert.equal((await app.cola.estado()).cola, 1);
+  } finally { app.cerrar(); }
+});
+
+test("páginas: Open Graph, textos legales y sin marcas pendientes visibles", async () => {
+  const app = await levantar({ SITE_URL: "https://webinar.lakomu.org", WHATSAPP_GRUPO_URL: "https://chat.whatsapp.com/ABC123" });
+  try {
+    const html = await (await fetch(app.url + "/?utm_source=email")).text();
+    assert.match(html, /og:image" content="https:\/\/webinar\.lakomu\.org\/assets\/img\/og-1200x630\.jpg"/);
+    assert.match(html, /KOMU AI E\.I\.R\.L\. · RUC 20616368185 · solo mayores de 18/);
+    assert.match(html, /martes 15, miércoles 16 y jueves 17 de diciembre/);
+    assert.doesNotMatch(html.replace(/<(script|style)[\s\S]*?<\/\1>/g, ""), /\[(PENDIENTE|CONFIRMAR)/);
+    assert.match(html, /name="marketing" value="si">/, "la casilla de marketing va sin marcar");
+    const g = await (await fetch(app.url + "/gracias/")).text();
+    assert.ok(g.indexOf("chat.whatsapp.com/ABC123") < g.indexOf("Google Calendar"), "el grupo va antes que el calendario");
+    assert.match(g, /utm_content%3Dgracias-compartir/);
+    assert.equal((await fetch(app.url + "/gracias", { redirect: "manual" })).status, 301);
+  } finally { app.cerrar(); }
+});
+
+test("producción no arranca si falta algo", async () => {
+  await assert.rejects(crearApp({ MODO: "produccion", DATA_DIR: os.tmpdir() }, { log: silencio, sinWorker: true }), /falta/);
+});

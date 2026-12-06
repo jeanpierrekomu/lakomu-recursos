@@ -1,0 +1,70 @@
+{
+  "_leeme": "Todo el contenido que puede cambiar vive acá. Lo marcado en 'pendientes' sale en `npm run check` y bloquea MODO=produccion si está en 'bloquea'. Las llaves y links privados van en variables de entorno, no acá.",
+
+  "nombre": "Camino al Millón",
+  "nombreLargo": "webinar Camino al Millón",
+  "anfitrion": "Rodrigo",
+  "zonaHoraria": "America/Lima",
+  "desfaseUTC": -5,
+  "hora": "20:00",
+  "horaTexto": "8:00 p. m.",
+  "duracionMin": 90,
+  "noches": [
+    { "fecha": "2026-12-15", "dia": "martes 15", "diaCorto": "mar 15", "tema": "por dónde empezar si nunca has invertido, con un experimento que hacemos juntos en vivo" },
+    { "fecha": "2026-12-16", "dia": "miércoles 16", "diaCorto": "mié 16", "tema": "las 4 cosas que conviene tener listas antes de invertir tu primer sol (y cuántas ya tienes)" },
+    { "fecha": "2026-12-17", "dia": "jueves 17", "diaCorto": "jue 17", "tema": "cómo seguir después del webinar, y algo nuevo que venimos armando en La Komu" }
+  ],
+  "fechasTexto": "martes 15, miércoles 16 y jueves 17 de diciembre",
+  "fechasCorto": "15, 16 y 17 de diciembre",
+
+  "titular": "¿y si empiezas tu camino al millón antes de que termine el 2026?",
+  "bajada": "3 noches en vivo conmigo, con papel y lápiz, para que sepas por dónde empezar con tu plata aunque hoy sientas que no te alcanza",
+
+  "sala": {
+    "plataforma": "Zoom",
+    "respaldo": "YouTube",
+    "mostrarCupo": false,
+    "cupo": "1.000"
+  },
+
+  "formulario": {
+    "whatsappObligatorio": true,
+    "preguntaAbierta": "¿qué esperas obtener de este webinar?",
+    "preguntaAyuda": "opcional · no pongas montos ni datos de tus cuentas, con una idea basta",
+    "casillaMarketing": "quiero recibir novedades y ofertas de La Komu y Pablo por correo y WhatsApp",
+    "casillaMarketingVersion": "casilla-marketing v1 · 28-nov-2026",
+    "avisoCorto": "Tus datos (nombre, correo, WhatsApp, a qué te dedicas y, si la contestas, tu respuesta a «qué esperas obtener») los trata KOMU AI E.I.R.L., RUC 20616368185, para registrarte en el webinar «Camino al Millón» del 15, 16 y 17 de diciembre de 2026, mandarte la confirmación, el link, los recordatorios y la repetición, invitarte al grupo de WhatsApp del webinar, preparar las clases y atenderte. Los procesan Brevo (Francia), Google (Estados Unidos), Zoom (Estados Unidos), Meta por el grupo de WhatsApp (Estados Unidos) y Hostinger, que aloja esta página; eso implica enviarlos fuera del Perú. Si no marcas la casilla de novedades, los borramos 30 días después del webinar. Solo si la marcas los usamos también para escribirte sobre La Komu y Pablo, incluido avisarte cuando abramos La Komu, y puedes darte de baja cuando quieras. Para pedir acceso, corrección o eliminación, escribe a rodrigo@usapablo.com.",
+    "avisoVersion": "aviso-corto v2-borrador · 6-dic-2026"
+  },
+
+  "komu": {
+    "rodrigo": "soy Rodrigo y fundé La Komu. en estas 3 noches te cuento, con papel y lápiz, lo que haría si hoy empezara desde cero con mi plata",
+    "queEs": "una comunidad de jóvenes ambiciosos que están construyendo su carrera, su negocio o su patrimonio. nos juntamos en vivo cada semana, nos vemos en persona y nos ayudamos entre nosotros",
+    "fotosPublicas": false,
+    "fotos": [],
+    "testimonios": []
+  },
+
+  "legal": {
+    "organiza": "KOMU AI E.I.R.L.",
+    "ruc": "20616368185",
+    "contacto": "rodrigo@usapablo.com",
+    "avisoUrl": "/privacidad/"
+  },
+
+  "utm": { "campaign": "webinar_dic_2026" },
+
+  "borradoDatos": "2027-01-16",
+
+  "pendientes": [
+    { "id": "propuesta", "que": "Confirmar la propuesta A como base", "quien": "Rodrigo", "bloquea": false },
+    { "id": "grupo_wa", "que": "Link del grupo/comunidad de WhatsApp (variable WHATSAPP_GRUPO_URL) y si el WhatsApp es obligatorio", "quien": "Rodrigo", "bloquea": true },
+    { "id": "hora", "que": "Hora: 20:00 o 19:30 (campos hora y horaTexto) y duración (duracionMin, hoy 90)", "quien": "Rodrigo", "bloquea": false },
+    { "id": "temas", "que": "Tema de cada noche (noches[].tema). Hoy salen del guion aprobado del 19-nov, repartido en 3", "quien": "Rodrigo", "bloquea": true },
+    { "id": "cupo", "que": "Mostrar «1.000 lugares en Zoom» (sala.mostrarCupo)", "quien": "Rodrigo", "bloquea": false },
+    { "id": "dominio", "que": "lakomu.org o subdominio (variable SITE_URL)", "quien": "Rodrigo / Rayyan", "bloquea": true },
+    { "id": "fotos", "que": "Fotos con permiso escrito para la web pública (komu.fotosPublicas y komu.fotos)", "quien": "Rodrigo", "bloquea": false },
+    { "id": "legal_aviso", "que": "Legal aprueba el aviso corto v2 y el aviso completo (/privacidad/)", "quien": "Legal", "bloquea": true },
+    { "id": "rodrigo_texto", "que": "Rodrigo aprueba su línea de presentación (komu.rodrigo)", "quien": "Rodrigo", "bloquea": false }
+  ]
+}

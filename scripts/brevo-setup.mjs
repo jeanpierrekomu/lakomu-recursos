@@ -1,0 +1,45 @@
+// Crea en Brevo la lista del webinar y los atributos del contacto (paquete v1.6 §5.2).
+// Por defecto SOLO muestra lo que haría. Para crear de verdad: --aplicar (con el ok de Rodrigo).
+//   BREVO_API_KEY=... node scripts/brevo-setup.mjs            → simulación
+//   BREVO_API_KEY=... node scripts/brevo-setup.mjs --aplicar  → crea lo que falte
+// La llave nunca se escribe en un archivo del repo.
+const API = process.env.BREVO_API_URL || "https://api.brevo.com/v3";
+const KEY = process.env.BREVO_API_KEY;
+const APLICAR = process.argv.includes("--aplicar");
+const LISTA = process.env.BREVO_LIST_NAME || "webinar-dic-2026";
+const CARPETA = Number(process.env.BREVO_FOLDER_ID) || null;
+
+const ATRIBUTOS = [
+  ["NOMBRE", "text"],
+  ["WHATSAPP", "text"],
+  ["FUENTE", "text"], // valores: correo · manychat · anuncio · dario · organico
+  ["UTM_SOURCE", "text"], ["UTM_MEDIUM", "text"], ["UTM_CAMPAIGN", "text"], ["UTM_CONTENT", "text"],
+  ["OCUPACION", "text"], // valores: dependiente · independiente · negocio · estudiante · estudia_trabaja · sin_trabajo · otro
+  ["MAYOR_18", "boolean"],
+  ["MARKETING_OK", "boolean"],
+  ["CASILLA_MARKETING_VERSION", "text"],
+  ["WEBINAR_DIC_FECHA_REGISTRO", "date"],
+];
+
+if (!KEY) { console.error("falta BREVO_API_KEY en el entorno"); process.exit(1); }
+const h = { "api-key": KEY, "content-type": "application/json", accept: "application/json" };
+const pedir = async (m, p, b) => { const r = await fetch(API + p, { method: m, headers: h, body: b && JSON.stringify(b) }); const t = await r.text(); return { s: r.status, j: t ? JSON.parse(t) : {} }; };
+
+const existentes = new Set(((await pedir("GET", "/contacts/attributes")).j.attributes || []).filter((a) => a.category === "normal").map((a) => a.name));
+console.log(APLICAR ? "== creando ==" : "== simulación (usa --aplicar para crear) ==");
+for (const [nombre, tipo, valores] of ATRIBUTOS) {
+  if (existentes.has(nombre)) { console.log(`ya existe  ${nombre}`); continue; }
+  const cuerpo = tipo === "category" ? { type: "category", enumeration: valores.map((v, i) => ({ value: i + 1, label: v })) } : { type: tipo };
+  if (!APLICAR) { console.log(`crearía    ${nombre} (${tipo})`); continue; }
+  const r = await pedir("POST", `/contacts/attributes/normal/${nombre}`, cuerpo);
+  console.log(r.s < 300 ? `creado     ${nombre}` : `ERROR ${r.s} ${nombre}: ${JSON.stringify(r.j)}`);
+}
+// FUENTE y OCUPACION van como texto: un atributo «category» de Brevo espera el número de la opción y rechazaría el valor.
+// Si ya existen como «category» en la cuenta, avisar: hay que mapear el valor al número o recrearlos como texto.
+
+const listas = (await pedir("GET", "/contacts/lists?limit=50")).j.lists || [];
+const ya = listas.find((l) => l.name === LISTA);
+if (ya) console.log(`lista ya existe: ${LISTA} → BREVO_LIST_ID=${ya.id}`);
+else if (!APLICAR) console.log(`crearía la lista ${LISTA}${CARPETA ? "" : " (falta BREVO_FOLDER_ID)"}`);
+else if (!CARPETA) console.log("para crear la lista falta BREVO_FOLDER_ID (la carpeta que ya usa La Komu)");
+else { const r = await pedir("POST", "/contacts/lists", { name: LISTA, folderId: CARPETA }); console.log(r.s < 300 ? `lista creada → BREVO_LIST_ID=${r.j.id}` : `ERROR ${r.s}: ${JSON.stringify(r.j)}`); }

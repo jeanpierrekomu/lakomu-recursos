@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>listo · {{nombre}} · La Komu</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#101130">
+<link rel="icon" href="{{@/assets/img/favicon.svg}}" type="image/svg+xml">
+<link rel="preload" href="/assets/fonts/special-elite.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/outfit-var.woff2" as="font" type="font/woff2" crossorigin>
+<style>{{{css}}}</style>
+</head>
+<body>
+<header class="barra solida"><div class="in"><span></span><a class="marca" href="/">LA KOMU</a><span></span></div></header>
+<main class="gracias-pag osc">
+  <div class="caja">
+    <h1 id="g-titulo" tabindex="-1">listo<span id="g-nombre"></span></h1>
+    <p class="sub">nos vemos el {{primeraNoche}} a las {{horaTexto}} (hora Lima), y las 3 noches: {{fechasCorto}}</p>
+
+    <div class="paso principal">
+      {{#if grupoUrl}}
+      <a class="btn grande" id="g-grupo" href="{{grupoUrl}}" target="_blank" rel="noopener">únete al grupo de WhatsApp del webinar</a>
+      <p>por ahí salen los avisos y el link de {{plataforma}} de cada noche. sin el grupo te puedes perder el link</p>
+      {{/if}}
+      {{#unless grupoUrl}}
+      <p class="btn grande" aria-disabled="true">el grupo de WhatsApp se abre pronto</p>
+      <p>falta configurar WHATSAPP_GRUPO_URL. esta caja solo aparece en modo prueba</p>
+      {{/unless}}
+    </div>
+
+    <div class="paso">
+      <h2>agrégalo a tu calendario</h2>
+      <p>son 3 noches seguidas, mejor déjalas anotadas de una vez (te avisa 30 minutos antes)</p>
+      <div class="botones">
+        <a class="btn chico" id="g-google" href="{{googleCalUrl}}" target="_blank" rel="noopener">Google Calendar</a>
+        <a class="btn chico linea" id="g-ics" href="/calendario.ics" download="camino-al-millon.ics">Apple / Outlook (.ics)</a>
+      </div>
+    </div>
+
+    <div class="paso">
+      <h2>compártelo</h2>
+      <p>¿conoces a alguien que siempre dice «en enero empiezo»? pásale el link, es gratis</p>
+      <div class="botones"><a class="btn chico linea" id="g-wa" href="{{compartirUrl}}" target="_blank" rel="noopener">mandárselo por WhatsApp</a></div>
+    </div>
+
+    <p class="paso" style="color:var(--lav);font-size:15px">te acabo de mandar un correo con todo. si no lo ves en un par de minutos, revisa promociones o spam y arrástralo a principal para que te lleguen los recordatorios</p>
+    <p class="legal" style="color:var(--lav)">organiza {{organiza}} · RUC {{ruc}} · dudas a {{contacto}} · <a href="{{avisoUrl}}">aviso de privacidad</a></p>
+  </div>
+</main>
+<script src="{{@/assets/js/gracias.js}}" defer></script>
+</body>
+</html>
