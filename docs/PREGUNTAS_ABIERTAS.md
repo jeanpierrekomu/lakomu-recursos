@@ -26,6 +26,15 @@ La landing no se frenó por ninguna: cada una tiene un valor por defecto que se 
   - En la membresía van primero 4 destacados: clases de finanzas en vivo, clases de inversiones en vivo, el camino al millón e IA Pablo. Las otras 12 portadas quedan plegadas en «ver todo lo demás».
   - Se quitó «así se ve una semana» porque repetía lo de arriba.
   - El registro ahora es un onboarding por pasos en una ventana. Pregunta nombre, contacto, a qué te dedicas, cuánto podrías ahorrar o invertir al mes y si quieres empezar a invertir.
+- **Segunda ronda con Rodrigo (7-dic):**
+  - Las 3 noches pasan a ser finanzas, emprendimiento (startups, negocios, automatización con IA) e inversiones, cada una con su banner. Los temas exactos los escribí yo a partir de lo que dijo: hay que confirmarlos.
+  - Nueva sección de dolor con las 3 situaciones: no le alcanza para ahorrar, tiene plata y no sabe dónde invertir, o las dos.
+  - Debajo de las 3 noches va la oferta de la cohort de diciembre, como tabla y sin precio: un año en La Komu, un año de Pablo, asesoría 1 a 1, marketplace komunitario y la cohort.
+  - En la membresía, las inversiones van primero y las finanzas pasan abajo.
+- **Cupos de la oferta:** se muestran 50 solo si son un tope real (). Darío prefería no poner límite. Decir «solo los primeros 20» y después dejar entrar a 100 con la misma oferta es publicidad engañosa (Código del Consumidor); no se hace.
+- **Darío cerrando ventas:** el aviso solo permite escribir sobre el webinar a quien no marcó la casilla de novedades. Antes de que Darío contacte a todos los registrados, Legal tiene que confirmar a quién se puede contactar.
+- **Promesa de «hacerte millonario»:** va como aspiración (tu camino al millón), nunca como resultado garantizado.
+- **Copy de Skool («acerca de»):** Rodrigo lo escribió a mano y quiere que su información vaya en la página. Hay que pegarlo acá para usarlo en la oferta.
 - **Legal y las preguntas nuevas:** el ahorro mensual y la intención de invertir son datos financieros y van a Brevo (`AHORRO_MES`, `INVERTIR_AHORA`). El aviso v2 todavía no los menciona: producción no arranca hasta que Legal los sume (`formulario.onboarding.aprobadoLegal`). Para salir sin esas preguntas, se pone `mostrarPerfil: false`.
 - **Preguntas del Notion:** Rodrigo dijo que en el Notion están todas las preguntas que se le hacen a cada persona. Con esa lista se ajusta el onboarding.
 - **Línea vacía en «Habilidades»:** esa portada no tenía texto en la propuesta; falta uno (`membresia.portadas`).

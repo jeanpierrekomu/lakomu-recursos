@@ -41,6 +41,7 @@ export async function crearApp(env = process.env, opciones = {}) {
   if (env.PRIVACIDAD_APROBADA !== "1") faltan.push("PRIVACIDAD_APROBADA=1 (ok de Legal al aviso)");
   if (cfg.membresia?.mostrar && !cfg.membresia.aprobado) faltan.push("membresia.aprobado (ok de Rodrigo a las portadas, o membresia.mostrar=false)");
   if (cfg.semana?.mostrar && !cfg.semana.aprobado) faltan.push("semana.aprobado (ok de Rodrigo, o semana.mostrar=false)");
+  if (cfg.oferta?.mostrar && !cfg.oferta.aprobado) faltan.push("oferta.aprobado (ok de Rodrigo a la oferta de la cohort y a los cupos)");
   if (cfg.textosNuevos && !cfg.textosNuevos.aprobado) faltan.push("textosNuevos.aprobado (ok de Rodrigo al calendario, las historias de las fotos, su perfil y los destacados)");
   if (cfg.komu.perfil && !cfg.komu.perfil.aprobado) faltan.push("komu.perfil.aprobado (foto y trayectoria de Rodrigo)");
   if (cfg.formulario.onboarding?.mostrarPerfil && !cfg.formulario.onboarding.aprobadoLegal) faltan.push("formulario.onboarding.aprobadoLegal (Legal tiene que sumar al aviso las preguntas de ahorro e inversión)");
