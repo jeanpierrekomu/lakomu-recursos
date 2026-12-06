@@ -187,22 +187,18 @@ const OCUPACION_TEXTOS = [["dependiente", "trabajo en una empresa"], ["independi
 
 /** Opciones grandes para tocar (radios). La primera lleva el id que usa la validación. */
 function opciones(nombre, id, lista, requerido) {
-  return lista.map(([v, t], i) => `<label class="opcion"><input type="radio" name="${nombre}" value="${esc(v)}"${i === 0 ? ` id="${id}"` : ""}${requerido ? " required" : ""}><span>${esc(t)}</span></label>`).join("");
+  return lista.map(([v, t], i) => `<label class="opcion"><input type="radio" name="${nombre}" value="${esc(v)}"${i === 0 && id ? ` id="${id}"` : ""}${requerido ? " required" : ""}><span>${esc(t)}</span></label>`).join("");
 }
 
-/** Preguntas de ahorro e intención de invertir (onboarding). Opcionales; se apagan con mostrarPerfil=false. */
+/** Preguntas del onboarding con ramas: cada una dice en «si» cuándo aparece. Todas opcionales. */
 function pasosPerfilHtml(cfg) {
   const o = cfg.formulario.onboarding;
   if (!o?.mostrarPerfil) return "";
-  return `<fieldset class="paso-f" data-paso="ahorro" data-opcional>
-          <legend class="p-preg">más o menos, ¿cuánto podrías ahorrar o invertir al mes?</legend>
-          <p class="p-ayuda">no hay respuesta correcta: nos sirve para armar las clases a tu medida</p>
-          <div class="opciones">${opciones("ahorroMes", "f-ahorro", o.ahorroMes, false)}</div>
-        </fieldset>
-        <fieldset class="paso-f" data-paso="invertir" data-opcional>
-          <legend class="p-preg">¿quieres empezar a invertir?</legend>
-          <div class="opciones">${opciones("invertir", "f-invertir", o.invertir, false)}</div>
-        </fieldset>`;
+  return (o.preguntas || []).map((q) => `<fieldset class="paso-f" data-paso="${esc(q.id)}" data-opcional${q.si ? ` data-si='${esc(JSON.stringify(q.si))}'` : ""}>
+          <legend class="p-preg">${esc(q.pregunta)}</legend>
+          ${q.ayuda ? `<p class="p-ayuda">${esc(q.ayuda)}</p>` : ""}
+          <div class="opciones">${opciones("p_" + q.id, "", q.opciones, false)}</div>
+        </fieldset>`).join("\n        ");
 }
 
 /** Calendario de diciembre con las 3 noches: se toca un día y se ve qué pasa esa noche. */

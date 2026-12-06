@@ -14,9 +14,8 @@ export function contactoBrevo(reg, cfg) {
     [cfg.attrFechaRegistro]: reg.fecha,
   };
   if (reg.whatsapp) a[cfg.attrWhatsapp] = reg.whatsapp;
-  // Preguntas del onboarding: solo si las contestó (y solo con el ok de Legal al aviso que las cubre).
-  if (reg.ahorroMes) a.AHORRO_MES = reg.ahorroMes;
-  if (reg.invertir) a.INVERTIR_AHORA = reg.invertir;
+  // Preguntas del onboarding: solo las que contestó (ya validadas y con su atributo de Brevo).
+  Object.assign(a, reg.perfilAtributos || {});
   // Regla de Legal: el registro nunca baja MARKETING_OK de sí a no. Solo se manda cuando la persona marca la casilla.
   if (reg.marketing) {
     a.MARKETING_OK = true;

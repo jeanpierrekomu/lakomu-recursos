@@ -1,3 +1,4 @@
+import fs from "node:fs";
 // Crea en Brevo la lista del webinar y los atributos del contacto (paquete v1.6 §5.2).
 // Por defecto SOLO muestra lo que haría. Para crear de verdad: --aplicar (con el ok de Rodrigo).
 //   BREVO_API_KEY=... node scripts/brevo-setup.mjs            → simulación
@@ -15,13 +16,16 @@ const ATRIBUTOS = [
   ["FUENTE", "text"], // valores: correo · manychat · anuncio · dario · organico
   ["UTM_SOURCE", "text"], ["UTM_MEDIUM", "text"], ["UTM_CAMPAIGN", "text"], ["UTM_CONTENT", "text"],
   ["OCUPACION", "text"], // valores: dependiente · independiente · negocio · estudiante · estudia_trabaja · sin_trabajo · otro
-  ["AHORRO_MES", "text"], // menos_100 · 100_300 · 300_800 · 800_2000 · mas_2000 · prefiero_no (soles al mes)
-  ["INVERTIR_AHORA", "text"], // ya · pronto · primero_ordenarme · prefiero_no
   ["MAYOR_18", "boolean"],
   ["MARKETING_OK", "boolean"],
   ["CASILLA_MARKETING_VERSION", "text"],
   ["WEBINAR_DIC_FECHA_REGISTRO", "date"],
 ];
+// Las preguntas del onboarding salen de config/evento.json: cada una es un atributo de texto.
+{
+  const cfgEvento = JSON.parse(fs.readFileSync(new URL("../config/evento.json", import.meta.url), "utf8"));
+  for (const q of cfgEvento.formulario.onboarding?.preguntas || []) ATRIBUTOS.push([q.atributo, "text"]);
+}
 
 if (!KEY) { console.error("falta BREVO_API_KEY en el entorno"); process.exit(1); }
 const h = { "api-key": KEY, "content-type": "application/json", accept: "application/json" };

@@ -163,6 +163,8 @@ export async function crearApp(env = process.env, opciones = {}) {
     return xf || req.socket.remoteAddress || "?";
   }
 
+  const preguntasPerfil = cfg.formulario.onboarding?.mostrarPerfil ? cfg.formulario.onboarding.preguntas || [] : [];
+
   async function registro(req, res) {
     const origen = req.headers.origin;
     if (origen && origenPermitido && produccion && origen !== origenPermitido) return json(res, 403, { ok: false, error: "origen no permitido" });
@@ -175,7 +177,7 @@ export async function crearApp(env = process.env, opciones = {}) {
     } catch (e) {
       return json(res, e.status || 400, { ok: false, error: "no pudimos leer tus datos. intenta de nuevo" });
     }
-    const v = validarRegistro(body, { waObligatorio: cfg.formulario.whatsappObligatorio });
+    const v = validarRegistro(body, { waObligatorio: cfg.formulario.whatsappObligatorio, preguntas: preguntasPerfil });
     if (v.bot) { // al bot se le dice que sí, pero no se guarda nada
       if (esForm) { res.writeHead(303, { location: "/gracias/" }); return res.end(); }
       return json(res, 200, { ok: true });
@@ -187,7 +189,7 @@ export async function crearApp(env = process.env, opciones = {}) {
     const d = v.datos;
     try {
       await cola.encolar({
-        nombre: d.nombre, correo: d.correo, whatsapp: d.whatsapp, ocupacion: d.ocupacion, ahorroMes: d.ahorroMes, invertir: d.invertir,
+        nombre: d.nombre, correo: d.correo, whatsapp: d.whatsapp, ocupacion: d.ocupacion, perfilAtributos: Object.fromEntries(preguntasPerfil.filter((q) => d.perfil[q.id]).map((q) => [q.atributo, d.perfil[q.id]])),
         marketing: d.marketing, casillaVersion: cfg.formulario.casillaMarketingVersion,
         utm: d.utm, fuente: d.fuente, fecha: new Date().toISOString(), avisoVersion: cfg.formulario.avisoVersion,
       });

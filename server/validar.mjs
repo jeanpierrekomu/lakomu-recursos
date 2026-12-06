@@ -1,8 +1,22 @@
 import { calcularFuente, limpiarUtm } from "./fuente.mjs";
 
-// Preguntas del onboarding (7-dic). Opcionales: vacío = no contestó.
-export const AHORRO_MES = ["menos_100", "100_300", "300_800", "800_2000", "mas_2000", "prefiero_no"];
-export const INVERTIR = ["ya", "pronto", "primero_ordenarme", "prefiero_no"];
+/**
+ * Preguntas del onboarding (config: formulario.onboarding.preguntas). Todas opcionales.
+ * Se guarda una respuesta solo si es una de sus opciones y si su condición «si» se cumple
+ * con lo que la persona contestó antes (así una rama que no le tocaba no se cuela).
+ */
+export function validarPerfil(perfil, ocupacion, preguntas) {
+  const p = perfil && typeof perfil === "object" ? perfil : {};
+  const ok = {};
+  const valor = (campo) => (campo === "ocupacion" ? ocupacion : ok[campo]);
+  for (const q of preguntas) {
+    const v = String(p[q.id] ?? "");
+    if (!v || !q.opciones.some(([o]) => o === v)) continue;
+    if (q.si && !Object.entries(q.si).every(([campo, vals]) => vals.includes(valor(campo)))) continue;
+    ok[q.id] = v;
+  }
+  return ok;
+}
 
 export const OCUPACIONES = ["dependiente", "independiente", "negocio", "estudiante", "estudia_trabaja", "sin_trabajo", "otro"];
 
@@ -21,7 +35,7 @@ export function normalizarWhatsapp(raw, pais = "51") {
 }
 
 /** Valida lo que llega del formulario. Devuelve { ok, errores, datos, bot }. */
-export function validarRegistro(body, { waObligatorio = true } = {}) {
+export function validarRegistro(body, { waObligatorio = true, preguntas = [] } = {}) {
   const errores = {};
   const nombre = String(body.nombre ?? "").trim().replace(/\s+/g, " ");
   const correo = String(body.correo ?? "").trim().toLowerCase();
@@ -33,10 +47,6 @@ export function validarRegistro(body, { waObligatorio = true } = {}) {
   if (correo.length > 120 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(correo)) errores.correo = "revisa tu correo, parece que le falta algo";
   if (whatsapp === null || (waObligatorio && !whatsapp)) errores.whatsapp = "ponlo con el código de tu país, por ejemplo +51 999 999 999";
   if (!OCUPACIONES.includes(ocupacion)) errores.ocupacion = "elige la opción que más se parezca a lo que haces";
-  const ahorroMes = String(body.ahorroMes ?? "");
-  const invertir = String(body.invertir ?? "");
-  if (ahorroMes && !AHORRO_MES.includes(ahorroMes)) errores.ahorroMes = "elige una de las opciones";
-  if (invertir && !INVERTIR.includes(invertir)) errores.invertir = "elige una de las opciones";
   if (!si(body.mayor18)) errores.mayor18 = "este webinar es solo para mayores de 18";
 
   // Bots: campo trampa lleno o formulario enviado en menos de 1,5 s.
@@ -54,6 +64,6 @@ export function validarRegistro(body, { waObligatorio = true } = {}) {
     ok: Object.keys(errores).length === 0,
     errores,
     bot,
-    datos: { nombre, correo, whatsapp: whatsapp || "", ocupacion, ahorroMes, invertir, espera, marketing: si(body.marketing), utm, fuente: calcularFuente(utm) },
+    datos: { nombre, correo, whatsapp: whatsapp || "", ocupacion, perfil: validarPerfil(body.perfil ?? Object.fromEntries(Object.entries(body).filter(([k]) => k.startsWith("p_")).map(([k, v]) => [k.slice(2), v])), ocupacion, preguntas), espera, marketing: si(body.marketing), utm, fuente: calcularFuente(utm) },
   };
 }

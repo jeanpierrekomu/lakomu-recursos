@@ -55,50 +55,305 @@
     "onboarding": {
       "mostrarPerfil": true,
       "aprobadoLegal": false,
-      "_nota": "preguntas de ahorro mensual e intención de invertir (pedido de Rodrigo, 7-dic). Son datos financieros: Legal tiene que sumarlos al aviso antes de producción. Con mostrarPerfil=false el onboarding no las pregunta.",
-      "ahorroMes": [
-        [
-          "menos_100",
-          "menos de S/ 100"
-        ],
-        [
-          "100_300",
-          "S/ 100 a 300"
-        ],
-        [
-          "300_800",
-          "S/ 300 a 800"
-        ],
-        [
-          "800_2000",
-          "S/ 800 a 2.000"
-        ],
-        [
-          "mas_2000",
-          "más de S/ 2.000"
-        ],
-        [
-          "prefiero_no",
-          "prefiero no decirlo"
-        ]
-      ],
-      "invertir": [
-        [
-          "ya",
-          "sí, quiero empezar ya"
-        ],
-        [
-          "pronto",
-          "sí, en los próximos meses"
-        ],
-        [
-          "primero_ordenarme",
-          "primero quiero ordenar mi plata"
-        ],
-        [
-          "prefiero_no",
-          "prefiero no decirlo"
-        ]
+      "_nota": "preguntas que se ramifican según lo que contesta la persona (7-dic). Usan las mismas categorías del directorio de miembros (situación actual, rubro, qué espera de La Komu) para poder cruzarlas. Todas son opcionales. 'si' dice cuándo se pregunta: {campo: [valores]}. 'atributo' es el atributo de Brevo. Son datos financieros: Legal tiene que sumarlos al aviso antes de producción.",
+      "preguntas": [
+        {
+          "id": "negocioEtapa",
+          "atributo": "NEGOCIO_ETAPA",
+          "si": {
+            "ocupacion": [
+              "negocio",
+              "independiente"
+            ]
+          },
+          "pregunta": "¿en qué etapa está lo tuyo?",
+          "opciones": [
+            [
+              "idea",
+              "todavía es una idea"
+            ],
+            [
+              "menos_1",
+              "tiene menos de 1 año"
+            ],
+            [
+              "1_3",
+              "tiene de 1 a 3 años"
+            ],
+            [
+              "mas_3",
+              "tiene más de 3 años"
+            ]
+          ]
+        },
+        {
+          "id": "negocioFreno",
+          "atributo": "NEGOCIO_FRENO",
+          "si": {
+            "ocupacion": [
+              "negocio",
+              "independiente"
+            ]
+          },
+          "pregunta": "¿qué es lo que más te frena hoy?",
+          "opciones": [
+            [
+              "clientes",
+              "conseguir más clientes"
+            ],
+            [
+              "ordenar",
+              "ordenar las finanzas del negocio"
+            ],
+            [
+              "separar",
+              "separar mi plata de la del negocio"
+            ],
+            [
+              "crecer",
+              "crecer y contratar gente"
+            ]
+          ]
+        },
+        {
+          "id": "rubro",
+          "atributo": "RUBRO",
+          "si": {
+            "ocupacion": [
+              "dependiente",
+              "estudia_trabaja",
+              "estudiante"
+            ]
+          },
+          "pregunta": "¿en qué rubro trabajas o estudias?",
+          "opciones": [
+            [
+              "marketing",
+              "Marketing & Publicidad"
+            ],
+            [
+              "ingenieria",
+              "Ingeniería"
+            ],
+            [
+              "finanzas",
+              "Contabilidad & Finanzas"
+            ],
+            [
+              "educacion",
+              "Educación"
+            ],
+            [
+              "administracion",
+              "Administración de Negocios"
+            ],
+            [
+              "sistemas",
+              "Sistemas & Desarrollo Web"
+            ],
+            [
+              "logistica",
+              "Transporte & Logística"
+            ],
+            [
+              "otro",
+              "otro"
+            ]
+          ]
+        },
+        {
+          "id": "emprender",
+          "atributo": "QUIERE_EMPRENDER",
+          "si": {
+            "ocupacion": [
+              "dependiente",
+              "estudia_trabaja",
+              "estudiante"
+            ]
+          },
+          "pregunta": "¿has pensado en tener algo propio?",
+          "opciones": [
+            [
+              "idea",
+              "sí, ya tengo una idea"
+            ],
+            [
+              "sin_idea",
+              "me gustaría, pero no sé qué"
+            ],
+            [
+              "no",
+              "no, quiero crecer donde estoy"
+            ]
+          ]
+        },
+        {
+          "id": "busca",
+          "atributo": "BUSCA_AHORA",
+          "si": {
+            "ocupacion": [
+              "sin_trabajo"
+            ]
+          },
+          "pregunta": "¿qué estás buscando ahora?",
+          "opciones": [
+            [
+              "trabajo",
+              "conseguir trabajo"
+            ],
+            [
+              "propio",
+              "empezar algo propio"
+            ],
+            [
+              "ordenarme",
+              "ordenar mi plata mientras tanto"
+            ]
+          ]
+        },
+        {
+          "id": "ahorroMes",
+          "atributo": "AHORRO_MES",
+          "ayuda": "no hay respuesta correcta: nos sirve para armar las clases a tu medida",
+          "pregunta": "más o menos, ¿cuánto podrías ahorrar o invertir al mes?",
+          "opciones": [
+            [
+              "menos_100",
+              "menos de S/ 100"
+            ],
+            [
+              "100_300",
+              "S/ 100 a 300"
+            ],
+            [
+              "300_800",
+              "S/ 300 a 800"
+            ],
+            [
+              "800_2000",
+              "S/ 800 a 2.000"
+            ],
+            [
+              "mas_2000",
+              "más de S/ 2.000"
+            ],
+            [
+              "prefiero_no",
+              "prefiero no decirlo"
+            ]
+          ]
+        },
+        {
+          "id": "invertir",
+          "atributo": "INVERTIR_AHORA",
+          "pregunta": "¿quieres empezar a invertir?",
+          "opciones": [
+            [
+              "ya",
+              "sí, quiero empezar ya"
+            ],
+            [
+              "pronto",
+              "sí, en los próximos meses"
+            ],
+            [
+              "primero_ordenarme",
+              "primero quiero ordenar mi plata"
+            ],
+            [
+              "prefiero_no",
+              "prefiero no decirlo"
+            ]
+          ]
+        },
+        {
+          "id": "experiencia",
+          "atributo": "INVIRTIO_ANTES",
+          "si": {
+            "invertir": [
+              "ya",
+              "pronto"
+            ]
+          },
+          "pregunta": "¿ya invertiste alguna vez?",
+          "opciones": [
+            [
+              "nunca",
+              "nunca"
+            ],
+            [
+              "ahorro",
+              "solo ahorro o depósitos a plazo"
+            ],
+            [
+              "fondos",
+              "fondos mutuos"
+            ],
+            [
+              "bolsa",
+              "bolsa, ETF o cripto"
+            ]
+          ]
+        },
+        {
+          "id": "dolor",
+          "atributo": "DOLOR_PLATA",
+          "si": {
+            "invertir": [
+              "primero_ordenarme"
+            ]
+          },
+          "pregunta": "¿qué te pasa más con tu plata?",
+          "opciones": [
+            [
+              "no_se",
+              "no sé en qué se me va"
+            ],
+            [
+              "deudas",
+              "tengo deudas"
+            ],
+            [
+              "no_alcanza",
+              "no me alcanza para ahorrar"
+            ],
+            [
+              "desorden",
+              "gano, pero no tengo un orden"
+            ]
+          ]
+        },
+        {
+          "id": "meta",
+          "atributo": "META",
+          "pregunta": "¿qué te gustaría lograr?",
+          "opciones": [
+            [
+              "networking",
+              "hacer networking y crear conexiones genuinas"
+            ],
+            [
+              "ingresos",
+              "generar más ingresos o empezar un emprendimiento"
+            ],
+            [
+              "ia",
+              "usar la IA para mi productividad y mis finanzas"
+            ],
+            [
+              "dinero",
+              "administrar mi dinero y controlar gastos hormiga"
+            ],
+            [
+              "bolsa",
+              "invertir en la bolsa de manera segura"
+            ],
+            [
+              "no_seguro",
+              "no estoy seguro"
+            ]
+          ]
+        }
       ]
     }
   },

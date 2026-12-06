@@ -200,22 +200,37 @@ test("calendario de diciembre, perfil de Rodrigo y onboarding por pasos", async 
     assert.equal((html.match(/class="c-v"/g) || []).length, 1, "diciembre 2026 empieza martes");
     assert.match(html, /acá va la foto de Rodrigo/);
     assert.match(html, /class="hitos"/);
-    for (const paso of ["nombre", "contacto", "ocupacion", "ahorro", "invertir", "final"]) assert.match(html, new RegExp(`data-paso="${paso}"`));
-    assert.match(html, /name="ahorroMes" value="300_800"/);
+    for (const paso of ["nombre", "contacto", "ocupacion", "negocioEtapa", "rubro", "ahorroMes", "invertir", "experiencia", "dolor", "meta", "final"]) assert.match(html, new RegExp(`data-paso="${paso}"`));
+    assert.match(html, /name="p_ahorroMes" value="300_800"/);
+    assert.match(html, /data-paso="negocioEtapa" data-opcional data-si='\{&quot;ocupacion&quot;:\[&quot;negocio&quot;/);
     assert.match(html, /name="ocupacion" value="dependiente" id="f-ocup" required/);
   } finally { app.cerrar(); }
 });
 
-test("onboarding: ahorro e intención de invertir son opcionales y van a Brevo solo si se contestan", () => {
+test("onboarding con ramas: solo se guarda lo que le tocaba contestar y va a Brevo con su atributo", async () => {
+  const cfg = JSON.parse(await fs.readFile(new URL("../config/evento.json", import.meta.url), "utf8"));
+  const preguntas = cfg.formulario.onboarding.preguntas;
   const base = { nombre: "Ana", correo: "ana@example.com", whatsapp: "987654321", ocupacion: "negocio", mayor18: true };
-  const sin = validarRegistro(base);
+  const brevoCfg = { attrNombre: "NOMBRE", attrWhatsapp: "WHATSAPP", attrFechaRegistro: "F", listId: 1 };
+  const sin = validarRegistro(base, { preguntas });
   assert.ok(sin.ok);
-  assert.equal(contactoBrevo({ ...sin.datos, fecha: "x" }, { attrNombre: "NOMBRE", attrWhatsapp: "WHATSAPP", attrFechaRegistro: "F", listId: 1 }).attributes.AHORRO_MES, undefined);
-  const con = validarRegistro({ ...base, ahorroMes: "800_2000", invertir: "ya" });
-  const a = contactoBrevo({ ...con.datos, fecha: "x" }, { attrNombre: "NOMBRE", attrWhatsapp: "WHATSAPP", attrFechaRegistro: "F", listId: 1 }).attributes;
-  assert.equal(a.AHORRO_MES, "800_2000");
-  assert.equal(a.INVERTIR_AHORA, "ya");
-  assert.ok(validarRegistro({ ...base, ahorroMes: "un_millon" }).errores.ahorroMes);
+  assert.deepEqual(sin.datos.perfil, {});
+  const v = validarRegistro({ ...base, perfil: {
+    negocioEtapa: "1_3", negocioFreno: "clientes",
+    rubro: "marketing",              // rama de dependientes: a una dueña de negocio no le tocaba
+    ahorroMes: "800_2000", invertir: "ya", experiencia: "fondos",
+    dolor: "deudas",                 // rama de «primero ordenarme»: no le tocaba
+    meta: "un_millon",               // no es una opción
+  } }, { preguntas });
+  assert.deepEqual(v.datos.perfil, { negocioEtapa: "1_3", negocioFreno: "clientes", ahorroMes: "800_2000", invertir: "ya", experiencia: "fondos" });
+  const atributos = Object.fromEntries(preguntas.filter((q) => v.datos.perfil[q.id]).map((q) => [q.atributo, v.datos.perfil[q.id]]));
+  const a = contactoBrevo({ ...v.datos, perfilAtributos: atributos, fecha: "x" }, brevoCfg).attributes;
+  assert.equal(a.NEGOCIO_ETAPA, "1_3");
+  assert.equal(a.INVIRTIO_ANTES, "fondos");
+  assert.equal(a.RUBRO, undefined);
+  assert.equal(a.DOLOR_PLATA, undefined);
+  // sin JS el formulario manda p_<id>
+  assert.deepEqual(validarRegistro({ ...base, ocupacion: "dependiente", p_rubro: "ingenieria" }, { preguntas }).datos.perfil, { rubro: "ingenieria" });
 });
 
 test("producción no muestra fotos sin permiso ni secciones sin aprobar", async () => {

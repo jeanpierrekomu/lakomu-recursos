@@ -191,12 +191,23 @@ esp.addEventListener("input", function(){ $("#c-espera").textContent = esp.value
 function e164(){ var v = telLimpio(); if (!v) return ""; if (v.charAt(0) === "+") return v; return "+" + $("#f-pais").value + v.replace(/^0+/,""); }
 
 /* pasos: el formulario se muda a una ventana y se responde de a una pregunta */
-var PASOS = $$(".paso-f", form), actual = 0, onb = null, sig = $("#onb-sig");
+var TODOS = $$(".paso-f", form), actual = 0, onb = null, sig = $("#onb-sig");
 var CAMPOS_PASO = {nombre:["nombre"], contacto:["correo","wa"], ocupacion:["ocup"], final:["m18"]};
-function pasoDe(k){ var el = $(campos[k]); return PASOS.indexOf(el.closest(".paso-f")); }
+/* ramas: una pregunta con data-si solo aparece si lo contestado antes coincide */
+function respuesta(campo){ return campo === "ocupacion" ? marcado("ocupacion") : marcado("p_" + campo); }
+function toca(p){
+  if (!p.dataset.si) return true;
+  var si = JSON.parse(p.dataset.si);
+  return Object.keys(si).every(function(c){ return si[c].indexOf(respuesta(c)) !== -1; });
+}
+function activos(){ return TODOS.filter(toca); }
+var PASOS = activos();
+function pasoDe(k){ var el = $(campos[k]); return activos().indexOf(el.closest(".paso-f")); }
 function mostrar(i){
-  actual = i;
-  PASOS.forEach(function(p, k){ p.hidden = k !== i; });
+  PASOS = activos();
+  actual = Math.max(0, Math.min(i, PASOS.length - 1));
+  i = actual;
+  TODOS.forEach(function(p){ p.hidden = p !== PASOS[i]; });
   var ultimo = i === PASOS.length - 1;
   sig.hidden = ultimo; btn.hidden = !ultimo;
   $("#onb-atras").disabled = i === 0;
@@ -208,6 +219,11 @@ function mostrar(i){
   $$("[data-hola]", form).forEach(function(h){ h.textContent = nom ? "un gusto, " + nom + ". " : ""; });
   var foco = p.querySelector("input:checked") || p.querySelector("input:not([type=hidden]), textarea, select");
   if (foco && onb && onb.open) setTimeout(function(){ foco.focus({preventScroll:true}); }, 30);
+}
+function perfil(){
+  var o = {};
+  activos().forEach(function(p){ if (p.dataset.paso in CAMPOS_PASO) return; var v = marcado("p_" + p.dataset.paso); if (v) o[p.dataset.paso] = v; });
+  return o;
 }
 function seguir(){
   var ks = CAMPOS_PASO[PASOS[actual].dataset.paso] || [];
@@ -274,8 +290,7 @@ form.addEventListener("submit", function(e){
     correo: $("#f-correo").value.trim().toLowerCase(),
     whatsapp: e164(),
     ocupacion: marcado("ocupacion"),
-    ahorroMes: marcado("ahorroMes"),
-    invertir: marcado("invertir"),
+    perfil: perfil(),
     espera: esp.value.trim().slice(0,280),
     mayor18: true,
     marketing: $("#f-mkt").checked,
