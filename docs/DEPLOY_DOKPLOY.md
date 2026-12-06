@@ -23,6 +23,7 @@ Nada de esto se hace sin el QA de Rayyan y el ok de Rodrigo.
 | `BREVO_LIST_ID` | id de la lista nueva (sale de `npm run brevo:setup`) |
 | `WHATSAPP_GRUPO_URL` | link del grupo o comunidad |
 | `ADMIN_TOKEN` | `openssl rand -hex 24` |
+| `VENTAS_WHATSAPP` | número de Darío para el botón de cuotas, con código de país (ej. `51987654321`). Opcional: sin él, el botón no sale |
 | `PRIVACIDAD_APROBADA` | `1` solo con el ok de Legal |
 | `DATA_DIR` | `/data` |
 

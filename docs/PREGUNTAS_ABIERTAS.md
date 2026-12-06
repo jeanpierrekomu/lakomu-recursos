@@ -31,6 +31,12 @@ La landing no se frenó por ninguna: cada una tiene un valor por defecto que se 
   - Nueva sección de dolor con las 3 situaciones: no le alcanza para ahorrar, tiene plata y no sabe dónde invertir, o las dos.
   - Debajo de las 3 noches va la oferta de la cohort de diciembre, como tabla y sin precio: un año en La Komu, un año de Pablo, asesoría 1 a 1, marketplace komunitario y la cohort.
   - En la membresía, las inversiones van primero y las finanzas pasan abajo.
+- **Tercera ronda (7-dic):**
+  - La oferta es la comunidad («un año en La Komu», un club privado). Pablo, las clases semanales, la asesoría y el marketplace pasan a ser bonos.
+  - La línea de condiciones dice «50% de descuento y 3 cuotas sin intereses». El 50% tiene que ser sobre el precio que de verdad se cobra.
+  - Hay un botón «¿prefieres pagar en cuotas? escríbele a Darío» que abre WhatsApp. Su número va en `VENTAS_WHATSAPP` en Dokploy, no en el repo, que es público. Como la persona escribe primero, no hace falta la casilla de novedades.
+  - Gancho de diciembre: es la gratificación, no la CTS. La CTS se deposita en mayo y noviembre; la gratificación se paga hasta el 15 de diciembre, el mismo día de la noche 1.
+  - El pie dice que La Komu y Pablo son del mismo equipo, con link a usapablo.com.
 - **Cupos de la oferta:** se muestran 50 solo si son un tope real (`oferta.cupos`). Darío prefería no poner límite. Decir «solo los primeros 20» y después dejar entrar a 100 con la misma oferta es publicidad engañosa (Código del Consumidor); no se hace.
 - **Darío cerrando ventas:** el aviso solo permite escribir sobre el webinar a quien no marcó la casilla de novedades. Antes de que Darío contacte a todos los registrados, Legal tiene que confirmar a quién se puede contactar.
 - **Promesa de «hacerte millonario»:** va como aspiración (tu camino al millón), nunca como resultado garantizado.

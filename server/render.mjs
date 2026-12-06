@@ -83,7 +83,9 @@ export function contexto(cfg, env, css) {
     nochesHtml: cfg.noches.map((n, i) => `<li><span class="n"><small>noche ${i + 1}</small>${esc(n.dia)}</span><span>${esc(n.tema)}</span></li>`).join(""),
     calendarioHtml: calendarioHtml(cfg),
     dolorHtml: dolorHtml(cfg),
-    ofertaHtml: ofertaHtml(cfg, produccion),
+    ofertaHtml: ofertaHtml(cfg, produccion, env),
+    pabloUrl: cfg.pablo?.url || "https://usapablo.com",
+    pabloPie: cfg.pablo?.pie || "",
     opcionesOcupacion: opciones("ocupacion", "f-ocup", OCUPACION_TEXTOS, true),
     pasosPerfilHtml: pasosPerfilHtml(cfg),
     rodrigoHtml: rodrigoHtml(cfg, produccion),
@@ -210,6 +212,7 @@ function dolorHtml(cfg) {
   return `<!-- 2 · el dolor -->
 <section class="dolor osc" id="dolor" aria-labelledby="h-dolor">
   <div class="wrap">
+    ${d.gancho ? `<p class="gancho revela">${esc(d.gancho)}</p>` : ""}
     <h2 class="revela" id="h-dolor">${esc(d.titulo)}</h2>
     <ul class="casos">${d.casos.map(([t, x], i) => `<li class="revela"><a class="caso" href="#registro" data-cta="dolor-${i + 1}"><span class="caso-n">${String(i + 1).padStart(2, "0")}</span><b>${esc(t)}</b><span class="c-x">${esc(x)}</span><span class="c-acc">esto es para mí →</span></a></li>`).join("")}</ul>
     <p class="dolor-cierre revela">${esc(d.cierre)}</p>
@@ -218,21 +221,27 @@ function dolorHtml(cfg) {
 }
 
 /** La oferta de la cohort, como tabla. Sin precio: se presenta en vivo. */
-function ofertaHtml(cfg, produccion) {
+function ofertaHtml(cfg, produccion, env = {}) {
   const o = cfg.oferta;
   if (!o?.mostrar) return "";
+  const wa = String(env.VENTAS_WHATSAPP || "").replace(/\D/g, "");
+  const cuotas = wa && o.cuotas ? `<a class="btn linea o-cuotas" href="https://wa.me/${wa}?text=${encodeURIComponent(o.cuotas.mensaje)}" target="_blank" rel="noopener" data-cta="cuotas">${esc(o.cuotas.texto)}</a>` : "";
+  const marcaPablo = `<span class="marca-pablo" aria-hidden="true">Pablo</span>`;
   return `<!-- 4 · la oferta -->
 <section class="oferta osc" id="oferta" aria-labelledby="h-oferta">
   <div class="wrap">
     <div class="cab revela"><div><span class="ceja">${esc(o.ceja)}</span><h2 id="h-oferta">${esc(o.titulo)}</h2></div><p class="apoyo-o">${esc(o.apoyo)}</p></div>
+    ${o.principal ? `<div class="o-principal revela"><span class="o-tag">la oferta</span><h3>${esc(o.principal.titulo)}</h3><p>${esc(o.principal.texto)}</p></div>` : ""}
+    ${o.bonosTitulo ? `<p class="o-bonos-t revela">${esc(o.bonosTitulo)}</p>` : ""}
     <table class="tabla-o revela">
-      <caption class="sr">qué incluye la cohort de diciembre</caption>
-      <tbody>${o.items.map(([t, x], i) => `<tr><th scope="row"><span class="o-n">${String(i + 1).padStart(2, "0")}</span>${esc(t)}</th><td>${esc(x)}</td></tr>`).join("")}</tbody>
+      <caption class="sr">bonos que vienen con la comunidad</caption>
+      <tbody>${o.items.map(([t, x, marca], i) => `<tr><th scope="row"><span class="o-n">bono ${i + 1}</span>${marca === "pablo" ? marcaPablo : ""}${esc(t)}</th><td>${esc(x)}</td></tr>`).join("")}</tbody>
     </table>
     <div class="o-pie revela">
       ${o.cupos && o.cuposTexto ? `<p class="o-cupos"><b>${esc(o.cupos)}</b> ${esc(o.cuposTexto.replace(/^\d+\s*/, ""))}</p>` : ""}
+      ${o.condiciones ? `<p class="o-cond">${esc(o.condiciones)}</p>` : ""}
       <p>${esc(o.pie)}</p>
-      <a class="btn" href="#registro" data-cta="oferta">regístrame gratis al webinar</a>
+      <div class="o-acc"><a class="btn" href="#registro" data-cta="oferta">regístrame gratis al webinar</a>${cuotas}</div>
     </div>
     ${!produccion && o.falta ? `<p class="nota-revision">vista de revisión · falta: ${esc(o.falta)}</p>` : ""}
   </div>

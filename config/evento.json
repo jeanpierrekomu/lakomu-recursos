@@ -716,40 +716,56 @@
         "no sabes ahorrar y tampoco dónde invertir. es lo más común, y tiene arreglo"
       ]
     ],
-    "cierre": "en estas 3 noches vemos las tres. y lo hacemos con gente que está en lo mismo que tú"
+    "cierre": "en estas 3 noches vemos las tres. y lo hacemos con gente que está en lo mismo que tú",
+    "gancho": "la gratificación de diciembre se paga hasta el 15. y para enero, ¿cuánto te queda? la noche 1 es ese mismo martes 15: el momento justo para aprender a guardarla"
   },
   "oferta": {
     "mostrar": true,
     "aprobado": false,
     "_nota": "oferta de la cohort de diciembre (llamada 7-dic). Sin precio en la página: se presenta en vivo. cupos solo si es un tope real.",
     "ceja": "lo que se abre al final del webinar",
-    "titulo": "la cohort de diciembre de La Komu",
-    "apoyo": "un grupo cerrado que entra junto, se conoce y avanza junto. así empezó La Komu: los que entraron juntos se quedaron juntos",
+    "titulo": "un año en la red de futuros millonarios",
+    "apoyo": "la oferta es la comunidad: un club privado de gente que ya está cambiando sus hábitos con la plata. lo que más valoran los komunitarios es la gente",
     "cupos": 50,
     "cuposTexto": "50 cupos para la cohort de diciembre. si se llenan, la siguiente abre en enero",
     "items": [
       [
-        "un año en La Komu",
-        "clases en vivo cada semana: inversiones de un futuro millonario los jueves, inversiones con Leo y Salvando al Chancho, y todas quedan grabadas"
+        "un año de Pablo",
+        "nuestra IA financiera, para tus cuentas de todos los días",
+        "pablo"
       ],
       [
-        "un año de Pablo",
-        "nuestra IA financiera, para tus cuentas de todos los días"
+        "las clases semanales",
+        "inversiones de un futuro millonario los jueves, inversiones con Leo y Salvando al Chancho. todas quedan grabadas",
+        ""
       ],
       [
         "una asesoría 1 a 1",
-        "con Rodrigo o con alguien del equipo que sepa de lo que tú necesitas"
+        "con Rodrigo o con alguien del equipo que sepa de lo que tú necesitas",
+        ""
       ],
       [
         "el marketplace komunitario",
-        "descuentos en negocios de komunitarios (ya son 4) y, si tienes negocio, un lugar para conseguir clientes adentro"
-      ],
-      [
-        "tu cohort",
-        "entras con un grupo que empieza contigo en diciembre: networking de verdad, con gente que quiere lo mismo que tú"
+        "descuentos en negocios de komunitarios (ya son 4) y, si tienes negocio, un lugar para conseguir clientes adentro",
+        ""
       ]
     ],
     "pie": "cómo entrar y cuánto cuesta lo cuenta Rodrigo en vivo. cada noche, desde un ángulo distinto",
-    "falta": "confirmar el quinto beneficio (¿la cohort?), los 4 negocios del marketplace y que los 50 cupos son un tope real"
+    "falta": "confirmar que el 50% es sobre el precio que de verdad se cobra (si no, Indecopi lo considera engañoso), los 4 negocios del marketplace, que los 50 cupos son un tope real y el número de Darío (VENTAS_WHATSAPP)",
+    "principal": {
+      "titulo": "un año en La Komu",
+      "texto": "eventos en vivo, encuentros en persona y un grupo cerrado de gente que quiere lo mismo que tú. entras con la cohort de diciembre: un grupo que empieza junto y avanza junto"
+    },
+    "bonosTitulo": "y encima, de regalo",
+    "condiciones": "Rodrigo la presenta en vivo con 50% de descuento y en 3 cuotas sin intereses",
+    "cuotas": {
+      "texto": "¿prefieres pagar en cuotas? escríbele a Darío",
+      "mensaje": "hola Darío, vengo de la página del webinar Camino al Millón y quiero saber de las cuotas de La Komu",
+      "_nota": "el número va en la variable de entorno VENTAS_WHATSAPP (el repo es público). sin ella, el botón no sale"
+    }
+  },
+  "pablo": {
+    "url": "https://usapablo.com",
+    "pie": "La Komu y Pablo son del mismo equipo"
   }
 }

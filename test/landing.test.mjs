@@ -189,7 +189,10 @@ test("diseño: galería, membresía destacada; las fotos se sirven en revisión"
     assert.ok(orden.every((v, i) => v > 0 && (i === 0 || v > orden[i - 1])), "orden de secciones: " + orden);
     assert.equal((html.match(/class="banner revela"/g) || []).length, 3);
     assert.match(html, /<b>finanzas<\/b>[\s\S]*<b>emprendimiento<\/b>[\s\S]*<b>inversiones<\/b>/);
-    assert.equal((html.match(/<tr><th scope="row">/g) || []).length, 5, "la oferta es una tabla de 5 filas");
+    assert.match(html, /class="o-principal revela"><span class="o-tag">la oferta<\/span><h3>un año en La Komu/, "la comunidad es la oferta");
+    assert.equal((html.match(/<tr><th scope="row">/g) || []).length, 4, "4 bonos");
+    assert.doesNotMatch(html, /wa\.me\//, "sin VENTAS_WHATSAPP no sale el botón de cuotas");
+    assert.match(html, /class="gancho revela">la gratificación de diciembre/);
     assert.doesNotMatch(html.slice(html.indexOf('id="oferta"'), html.indexOf('id="komunidad"')), /S\/\s?\d/, "la oferta no muestra precio");
     assert.equal((html.match(/class="tarjeta"/g) || []).length, 12);
     assert.match(html, /id="resto-lista" hidden/);
@@ -244,4 +247,12 @@ test("producción no muestra fotos sin permiso ni secciones sin aprobar", async 
   const env = { MODO: "produccion", SITE_URL: "https://x.lakomu.org", BREVO_API_KEY: "k", BREVO_LIST_ID: "1", WHATSAPP_GRUPO_URL: "https://chat.whatsapp.com/A", ADMIN_TOKEN: "x".repeat(24), PRIVACIDAD_APROBADA: "1", DATA_DIR: os.tmpdir() };
   await assert.rejects(crearApp(env, { log: silencio, sinWorker: true }), /membresia\.aprobado/);
   await assert.rejects(crearApp(env, { log: silencio, sinWorker: true }), /oferta\.aprobado/);
+});
+
+test("cuotas: el botón a WhatsApp de ventas sale solo con VENTAS_WHATSAPP", async () => {
+  const app = await levantar({ VENTAS_WHATSAPP: "+51 987 654 321" });
+  try {
+    const html = await (await fetch(app.url + "/")).text();
+    assert.match(html, /href="https:\/\/wa\.me\/51987654321\?text=hola%20Dar%C3%ADo/);
+  } finally { app.cerrar(); }
 });

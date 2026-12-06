@@ -482,6 +482,29 @@ dialog.onb{width:min(620px,100% - 32px);max-height:calc(100svh - 32px);padding:0
   .tabla-o td{padding:8px 0 22px 44px;font-size:16px}
 }
 
+/* ---- 7-dic (3): comunidad como oferta + bonos, cuotas, gratificación, Pablo ---- */
+.gancho{display:inline-block;margin-bottom:34px;padding:12px 16px;border-left:3px solid var(--oro);background:rgba(251,169,32,.08);font-size:17px;line-height:1.5;max-width:62ch}
+.o-principal{margin-top:56px;padding:36px 40px;border:1px solid var(--oro);border-radius:var(--radio);background:rgba(251,169,32,.06)}
+.o-tag{display:inline-block;padding:6px 10px;background:var(--oro);color:var(--noche);font:500 12px/1 var(--X);letter-spacing:.14em;text-transform:uppercase;border-radius:var(--radio)}
+.o-principal h3{margin-top:16px;font-size:40px}
+.o-principal p{margin-top:12px;font-size:19px;line-height:1.55;color:var(--lav);max-width:60ch}
+.o-bonos-t{margin-top:48px;font:400 22px/1.2 var(--T);color:var(--oro)}
+.o-bonos-t + .tabla-o{margin-top:18px}
+.o-n{min-width:70px;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+.o-cond{font:400 19px/1.4 var(--T);color:var(--crema)!important}
+.o-acc{display:flex;flex-wrap:wrap;gap:12px;margin-top:8px}
+.o-acc .btn{margin:0}
+.marca-pablo{display:inline-block;margin-right:8px;padding:3px 9px 4px;border-radius:999px;background:#F5F3FF;color:#2B2C64;font:700 13px/1.2 var(--X);letter-spacing:0;vertical-align:3px}
+.pie-pablo{margin-top:10px;font-size:13px;opacity:.85}
+.pie-pablo a{color:inherit}
+.pie-pablo .marca-pablo{margin:0 0 0 4px;vertical-align:1px}
+@media (max-width:899px){
+  .gancho{font-size:15px;margin-bottom:24px}
+  .o-principal{margin-top:34px;padding:26px 20px}.o-principal h3{font-size:30px}.o-principal p{font-size:17px}
+  .tabla-o td{padding-left:0}
+  .o-acc .btn{width:100%}
+}
+
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
   *,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important}
