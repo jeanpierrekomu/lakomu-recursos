@@ -85,9 +85,13 @@ export function contexto(cfg, env, css) {
     faqComoEntro: `te registras acá y entras al grupo de WhatsApp del webinar. por ahí, y por correo, te llega el link de ${esc(s.plataforma)} de cada noche. si la sala se llena${s.mostrarCupo ? ` (son ${esc(s.cupo)} lugares)` : ""}, lo ves en vivo por ${esc(s.respaldo)}`,
     komuRodrigo: cfg.komu.rodrigo,
     komuQueEs: cfg.komu.queEs,
-    fotosHtml: cfg.komu.fotosPublicas && cfg.komu.fotos.length
-      ? `<div class="fotos">${cfg.komu.fotos.map((f) => `<figure><img src="${esc(f.src)}" alt="${esc(f.alt)}" width="${f.ancho}" height="${f.alto}" loading="lazy" decoding="async"><figcaption>${esc(f.pie)}</figcaption></figure>`).join("")}</div>`
-      : "",
+    galeriaHtml: galeriaHtml(cfg, produccion),
+    membresiaHtml: membresiaHtml(cfg),
+    semanaHtml: semanaHtml(cfg),
+    navTercero: cfg.membresia?.mostrar ? "adentro" : "preguntas",
+    navTerceroTexto: cfg.membresia?.mostrar ? "la membresía" : "preguntas",
+    fechaPromesaHtml: cfg.textosFigma?.fechaPromesa ? `<p class="fecha-promesa">${esc(cfg.textosFigma.fechaPromesa)}</p>` : "",
+    registroMiniHtml: esc(cfg.textosFigma?.registroMini || "trae papel y lápiz"),
     testimoniosHtml: "", // oculto hasta que haya permisos escritos (brief §3.5)
     waObligatorio: cfg.formulario.whatsappObligatorio,
     pregunta: cfg.formulario.preguntaAbierta,
@@ -117,4 +121,57 @@ export function contexto(cfg, env, css) {
       subEvent: noches.map((n, i) => ({ "@type": "Event", name: `${cfg.nombre} · noche ${i + 1}`, startDate: n.inicio, endDate: new Date(Date.parse(n.inicio) + cfg.duracionMin * 60000).toISOString(), eventAttendanceMode: "https://schema.org/OnlineEventAttendanceMode", location: { "@type": "VirtualLocation", url: siteUrl + "/" } })),
     }).replace(/</g, "\\u003c"),
   };
+}
+
+/** Fotos reales: en producción solo las que tienen permiso escrito; en la vista de revisión, todas con su aviso. */
+export function fotosVisibles(cfg, produccion) {
+  const g = cfg.komu.galeria;
+  if (!g?.mostrar) return [];
+  return g.fotos.filter((f) => f.permiso || !produccion);
+}
+
+function galeriaHtml(cfg, produccion) {
+  const g = cfg.komu.galeria;
+  const fotos = fotosVisibles(cfg, produccion);
+  if (!fotos.length) return "";
+  const fig = (f, i) => `<figure><img src="/assets/fotos/${esc(f.archivo)}" alt="${esc(f.alt)}" width="${f.ancho}" height="${f.alto}" loading="lazy" decoding="async"><figcaption><span>${esc(f.pie)}</span><span>${String(i + 1).padStart(2, "0")} / ${String(fotos.length).padStart(2, "0")}</span></figcaption></figure>`;
+  const [grande, ...resto] = fotos;
+  const sinPermiso = fotos.some((f) => !f.permiso);
+  return `<div class="centro"><span class="ceja">la komu</span><h2>${esc(g.titulo)}</h2><p class="apoyo">${esc(g.apoyo)}</p></div>
+    <div class="galeria"><div class="g-ancha">${fig(grande, 0)}</div>${resto.length ? `<div class="g-par">${resto.map((f, i) => fig(f, i + 1)).join("")}</div>` : ""}</div>
+    ${sinPermiso ? `<p class="nota-revision">vista de revisión: estas fotos no salen en la web pública hasta tener el permiso escrito de las personas</p>` : ""}`;
+}
+
+function membresiaHtml(cfg) {
+  const m = cfg.membresia;
+  if (!m?.mostrar) return "";
+  const filtros = `<div class="filtros" role="group" aria-label="filtrar por tipo"><button type="button" aria-pressed="true" data-g="todo">todo</button>${Object.entries(m.grupos).map(([k, v]) => `<button type="button" aria-pressed="false" data-g="${k}">${esc(v)}</button>`).join("")}</div>`;
+  const tarjetas = m.portadas.map(([img, g, titulo, linea], i) => `<li data-g="${g}"><button class="tarjeta" type="button" data-i="${i}" data-img="/assets/membresia/${img}-1460.webp" data-titulo="${esc(titulo)}" data-linea="${esc(linea)}" data-grupo="${esc(m.grupos[g])}" aria-haspopup="dialog"><span class="img"><img src="/assets/membresia/${img}-600.webp" alt="" width="600" height="296" loading="lazy" decoding="async"></span><span class="n">${String(i + 1).padStart(2, "0")}</span><span class="t"><span>${esc(titulo)}</span></span><span class="v">${esc(m.grupos[g])}</span></button></li>`).join("");
+  return `<!-- 4 · la membresía -->
+<section class="ben osc" id="adentro" aria-labelledby="h-ben">
+  <div class="wrap">
+    <div class="cab ben-cab"><div><span class="ceja">la membresía</span><h2 id="h-ben">${esc(m.titulo)}</h2></div><p>${esc(m.apoyo)}</p></div>
+    ${filtros}
+    <ul class="rejilla">${tarjetas}</ul>
+    <p class="ben-acc"><a class="btn" href="#registro" data-cta="membresia">regístrame gratis al webinar</a></p>
+  </div>
+  <dialog class="detalle" id="detalle" aria-labelledby="d-titulo">
+    <button class="cerrar" type="button" data-cerrar aria-label="cerrar">×</button>
+    <img id="d-img" alt="" width="1460" height="720">
+    <div class="cuerpo"><span class="ceja" id="d-grupo"></span><h3 id="d-titulo"></h3><p id="d-linea"></p><a class="btn chico" href="#registro" data-cerrar>regístrame gratis al webinar</a></div>
+  </dialog>
+</section>`;
+}
+
+function semanaHtml(cfg) {
+  const w = cfg.semana;
+  if (!w?.mostrar) return "";
+  return `<!-- 5 · así se ve una semana -->
+<section class="semana cla" id="semana" aria-labelledby="h-sem">
+  <div class="wrap cab">
+    <div><span class="ceja">la komu por dentro</span><h2 id="h-sem">así se ve una semana</h2></div>
+    <div><div class="filas">${w.filas.map(([dia, t, d]) => `<div class="fila"><span class="dia">${esc(dia)}</span><p><b>${esc(t)}</b>${esc(d)}</p></div>`).join("")}</div>
+    <p class="semana-nota">${esc(w.nota)}</p></div>
+  </div>
+</section>`;
 }

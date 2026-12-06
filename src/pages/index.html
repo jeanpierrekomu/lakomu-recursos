@@ -33,8 +33,8 @@
   <div class="in">
     <nav aria-label="principal"><ul>
       <li><a href="#webinar">el webinar</a></li>
-      <li><a href="#komunidad">la komu</a></li>
-      <li><a href="#preguntas">preguntas</a></li>
+      <li><a href="#komunidad">la comunidad</a></li>
+      <li><a href="#{{navTercero}}">{{navTerceroTexto}}</a></li>
     </ul></nav>
     <a class="marca" href="#inicio" aria-label="La Komu, ir al inicio">LA KOMU</a>
     <div class="der"><a class="btn chico linea" href="#registro">regístrame gratis</a></div>
@@ -48,11 +48,20 @@
     <span class="ceja">webinar gratis y en vivo · 3 noches con {{anfitrion}}</span>
     <h1 id="h-hero">{{titular}}</h1>
     <p class="cuando"><b>{{fechasTexto}}</b> · {{horaTexto}} (hora Lima)</p>
+    <div class="hero-cd" data-cd>
+      <span class="cd-kicker" data-cd-kicker>empieza en</span>
+      <div class="cd" role="timer" aria-label="tiempo que falta para la próxima noche">
+        <div><b data-u="d">--</b><span>días</span></div>
+        <div><b data-u="h">--</b><span>horas</span></div>
+        <div><b data-u="m">--</b><span>minutos</span></div>
+        <div><b data-u="s">--</b><span>segundos</span></div>
+      </div>
+      <p class="cd-estado" data-cd-estado aria-live="polite"></p>
+    </div>
     <div class="acc">
       <a class="btn" href="#registro" data-cta="hero">regístrame gratis</a>
       <a class="enl" href="#webinar">qué te llevas</a>
     </div>
-    <p class="mini-cd" data-cd-corto aria-live="off">&nbsp;</p>
   </div>
   <img class="fondo" src="/assets/img/hero-1024.webp" srcset="/assets/img/hero-640.webp 640w, /assets/img/hero-1024.webp 1024w, /assets/img/hero-1536.webp 1536w" sizes="(max-width: 899px) 580px, 1024px" fetchpriority="high" decoding="async" alt="ilustración en pixel art de La Komu de noche: casas con luces cálidas, un arco de madera al centro y dos personajes que se pasan una moneda" width="1536" height="1024">
 </section>
@@ -69,20 +78,40 @@
   </div>
 </section>
 
-<!-- 3 · fecha y cuenta regresiva -->
-<section class="fecha osc" id="fecha" aria-labelledby="h-fecha">
+<!-- 3 · la comunidad: galería + Rodrigo y La Komu -->
+<section class="kom cla" id="komunidad" aria-labelledby="h-kom">
+  <div class="wrap">
+    {{{galeriaHtml}}}
+    <div class="grid definicion">
+      <div><span class="ceja">quién te lo cuenta</span><h2 id="h-kom">{{anfitrion}} y La Komu</h2></div>
+      <div>
+        <div class="bloque"><h3>¿quién es {{anfitrion}}?</h3><p>{{komuRodrigo}}</p></div>
+        <div class="bloque"><h3>¿qué es La Komu?</h3><p>{{komuQueEs}}</p></div>
+      </div>
+    </div>
+    {{{testimoniosHtml}}}
+  </div>
+</section>
+
+{{{membresiaHtml}}}
+
+{{{semanaHtml}}}
+
+<!-- 6 · fecha y cuenta regresiva -->
+<section class="fecha osc" id="fecha" data-cd aria-labelledby="h-fecha">
   <div class="wrap">
     <span class="ceja">{{fechasTexto}}</span>
     <h2 class="hora" id="h-fecha">{{horaTexto}}</h2>
     <p class="zona">hora Lima · las 3 noches</p>
     <p class="local" id="hora-local"></p>
+    {{{fechaPromesaHtml}}}
     <div class="cd" role="timer" aria-label="tiempo que falta para la próxima noche">
       <div><b data-u="d">--</b><span>días</span></div>
       <div><b data-u="h">--</b><span>horas</span></div>
       <div><b data-u="m">--</b><span>minutos</span></div>
       <div><b data-u="s">--</b><span>segundos</span></div>
     </div>
-    <p class="cd-estado" id="cd-estado" aria-live="polite"></p>
+    <p class="cd-estado" data-cd-estado aria-live="polite"></p>
     <div class="plat">
       <p class="zona">{{{salaTexto}}}</p>
       <a class="btn" href="#registro" data-cta="fecha">regístrame gratis</a>
@@ -90,22 +119,7 @@
   </div>
 </section>
 
-<!-- 4 · quién es Rodrigo y qué es La Komu -->
-<section class="kom cla" id="komunidad" aria-labelledby="h-kom">
-  <div class="wrap">
-    <div class="grid">
-      <div><span class="ceja">quién te lo cuenta</span><h2 id="h-kom">{{anfitrion}} y La Komu</h2></div>
-      <div>
-        <div class="bloque"><h3>¿quién es {{anfitrion}}?</h3><p>{{komuRodrigo}}</p></div>
-        <div class="bloque"><h3>¿qué es La Komu?</h3><p>{{komuQueEs}}</p></div>
-      </div>
-    </div>
-    {{{fotosHtml}}}
-    {{{testimoniosHtml}}}
-  </div>
-</section>
-
-<!-- 5 · preguntas -->
+<!-- 7 · preguntas -->
 <section class="osc" id="preguntas" aria-labelledby="h-faq">
   <div class="wrap faq">
     <div><span class="ceja">preguntas</span><h2 id="h-faq">antes de registrarte</h2></div>
@@ -126,14 +140,14 @@
   </div>
 </section>
 
-<!-- 6 · registro -->
+<!-- 8 · registro -->
 <section class="cla" id="registro" aria-labelledby="h-reg">
   <div class="wrap"><div class="tarj">
     <div>
       <span class="ceja" style="color:var(--lav)">webinar gratis y en vivo</span>
       <h2 id="h-reg">{{titular}}</h2>
       <p class="bajada">{{fechasTexto}} · {{horaTexto}} (hora Lima) · en vivo con {{anfitrion}} · trae papel y lápiz</p>
-      <p class="mini" data-cd-corto>&nbsp;</p>
+      <p class="mini">{{{registroMiniHtml}}}</p>
     </div>
     <div>
       <form id="form" action="/api/registro" method="post" novalidate>
@@ -222,7 +236,7 @@
   <div class="wrap">
     <div class="pie">
       <div><a class="marca" href="#inicio">LA KOMU</a><p>la comunidad de futuros millonarios del Perú</p></div>
-      <ul><li><a href="#webinar">qué te llevas</a></li><li><a href="#preguntas">preguntas</a></li><li><a href="{{avisoUrl}}">aviso de privacidad</a></li><li><a href="mailto:{{contacto}}">{{contacto}}</a></li></ul>
+      <ul><li><a href="#webinar">qué te llevas</a></li><li><a href="#komunidad">la comunidad</a></li><li><a href="#preguntas">preguntas</a></li><li><a href="{{avisoUrl}}">aviso de privacidad</a></li><li><a href="mailto:{{contacto}}">{{contacto}}</a></li></ul>
     </div>
     <p class="legal">organiza {{organiza}} · RUC {{ruc}} · solo mayores de 18 · dudas a {{contacto}}</p>
   </div>

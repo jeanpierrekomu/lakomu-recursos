@@ -30,25 +30,20 @@ function estado(){
 }
 var previo = "";
 function pintar(){
-  var e = estado(), clave = e.tipo + e.i, sec = $("#fecha"), msg = $("#cd-estado");
+  var e = estado(), clave = e.tipo + e.i;
   if (e.tipo === "antes"){
-    var s = Math.floor(e.falta/1000), d = Math.floor(s/86400), h = Math.floor(s%86400/3600), m = Math.floor(s%3600/60), x = s%60;
-    $("[data-u=d]").textContent = dos(d); $("[data-u=h]").textContent = dos(h); $("[data-u=m]").textContent = dos(m); $("[data-u=s]").textContent = dos(x);
-    var pre = e.i === 0 ? "empieza en " : "la noche " + (e.i+1) + " empieza en ";
-    $$("[data-cd-corto]").forEach(function(el){ el.innerHTML = pre + "<b>" + d + " d " + dos(h) + " h " + dos(m) + " min</b>"; });
+    var s = Math.floor(e.falta/1000), v = {d: Math.floor(s/86400), h: Math.floor(s%86400/3600), m: Math.floor(s%3600/60), s: s%60};
+    $$("[data-u]").forEach(function(el){ el.textContent = dos(v[el.getAttribute("data-u")]); });
   }
   if (clave === previo) return;
   previo = clave;
-  sec.classList.toggle("sin-cd", e.tipo !== "antes");
-  if (e.tipo === "antes") msg.innerHTML = e.i === 0 ? "" : "<strong>la noche " + e.i + " ya pasó</strong> · todavía llegas a las siguientes";
-  if (e.tipo === "vivo"){
-    msg.innerHTML = "<strong>en vivo ahora · noche " + (e.i+1) + "</strong> · si te registraste, el link está en el grupo y en tu correo";
-    $$("[data-cd-corto]").forEach(function(el){ el.innerHTML = "<b>en vivo ahora · noche " + (e.i+1) + "</b>"; });
-  }
-  if (e.tipo === "paso"){
-    msg.innerHTML = "<strong>ya pasó</strong> · quienes se registraron reciben la repetición por correo";
-    $$("[data-cd-corto]").forEach(function(el){ el.innerHTML = "<b>ya pasó</b> · la repetición llega por correo"; });
-  }
+  $$("[data-cd]").forEach(function(el){ el.classList.toggle("sin-cd", e.tipo !== "antes"); });
+  $$("[data-cd-kicker]").forEach(function(k){ k.textContent = e.tipo === "antes" && e.i > 0 ? "la noche " + (e.i+1) + " empieza en" : "empieza en"; });
+  var html = "";
+  if (e.tipo === "antes" && e.i > 0) html = "<strong>la noche " + e.i + " ya pasó</strong> · todavía llegas a las siguientes";
+  if (e.tipo === "vivo") html = "<strong>en vivo ahora · noche " + (e.i+1) + "</strong> · si te registraste, el link está en el grupo y en tu correo";
+  if (e.tipo === "paso") html = "<strong>ya pasó</strong> · quienes se registraron reciben la repetición por correo";
+  $$("[data-cd-estado]").forEach(function(m){ m.innerHTML = html; });
 }
 pintar(); setInterval(pintar, 1000);
 try {
@@ -78,6 +73,27 @@ document.addEventListener("click", function(e){
   history.replaceState(null, "", "#" + id);
   if (id === "registro") setTimeout(function(){ $("#f-nombre").focus({preventScroll:true}); }, reducido.matches ? 0 : 500);
 });
+
+/* ---------- membresía: filtros y detalle ---------- */
+var rej = $(".rejilla");
+if (rej){
+  var filtros = $$(".filtros button");
+  filtros.forEach(function(f){ f.addEventListener("click", function(){
+    filtros.forEach(function(o){ o.setAttribute("aria-pressed", String(o === f)); });
+    $$("li", rej).forEach(function(li){ li.hidden = !(f.dataset.g === "todo" || li.dataset.g === f.dataset.g); });
+  }); });
+  var dlg = $("#detalle"), origen = null;
+  rej.addEventListener("click", function(ev){
+    var t = ev.target.closest(".tarjeta"); if (!t) return;
+    origen = t;
+    $("#d-img").src = t.dataset.img; $("#d-img").alt = "portada en pixel art de «" + t.dataset.titulo + "»";
+    $("#d-grupo").textContent = t.dataset.grupo; $("#d-titulo").textContent = t.dataset.titulo; $("#d-linea").textContent = t.dataset.linea;
+    if (typeof dlg.showModal === "function") dlg.showModal(); else dlg.setAttribute("open","");
+  });
+  $$("[data-cerrar]", dlg).forEach(function(x){ x.addEventListener("click", function(){ dlg.close(); }); });
+  dlg.addEventListener("click", function(ev){ if (ev.target === dlg) dlg.close(); });
+  dlg.addEventListener("close", function(){ if (origen) origen.focus({preventScroll:true}); });
+}
 
 /* ---------- formulario ---------- */
 var form = $("#form"), btn = $("#f-enviar"), t0 = Date.now();

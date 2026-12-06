@@ -2,6 +2,8 @@
 
 Base: propuesta A «el club». Este documento describe exactamente lo que está construido en código (`src/`), para que el archivo de Figma y la web coincidan. Medidas en px.
 
+> **6-dic:** el diseño que salió de Figma («Bootstrap Import Setup») ya está unido al código. Agregó la cuenta regresiva en la portada, la galería de La Komu, la membresía (16 portadas) y «así se ve una semana»; sus estilos están al final de `src/styles/landing.css` y su contenido en `config/evento.json`.
+
 ---
 
 ## 1. Archivo y páginas de Figma

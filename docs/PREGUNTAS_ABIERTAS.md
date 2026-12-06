@@ -10,7 +10,7 @@ La landing no se frenó por ninguna: cada una tiene un valor por defecto que se 
 | 4 | Tema de cada noche | Salen del guion aprobado del 19-nov repartido en 3: (1) por dónde empezar si nunca has invertido, con un experimento en vivo; (2) las 4 cosas antes de invertir tu primer sol; (3) cómo seguir después y algo nuevo que venimos armando en La Komu. **La 3 es mía, hay que confirmarla** | `noches[].tema` |
 | 5 | ¿«1.000 lugares en Zoom» en la página? | No se muestra. Se dice Zoom con YouTube de respaldo | `sala.mostrarCupo: true` |
 | 6 | ¿lakomu.org o subdominio? | Subdominio, por ejemplo `webinar.lakomu.org`, para no tumbar la calculadora | `SITE_URL` |
-| 7 | ¿Qué fotos tienen permiso? | Ninguna sale. La sección de Rodrigo y La Komu va solo con texto; testimonios ocultos | `komu.fotosPublicas`, `komu.fotos` |
+| 7 | ¿Qué fotos tienen permiso? | Ninguna sale en producción. Las 3 fotos del diseño de Figma (jardín, terraza, local) se ven solo en la vista de revisión, con un aviso; viven en `pendientes/fotos/`, fuera de git. Con el permiso escrito: copiar la foto a `public/assets/fotos/` y poner `permiso: true` | `komu.galeria.fotos[].permiso` |
 | 8 | ¿Formulario nativo de Brevo o propio? | **Propio que escribe a Brevo por API.** El nativo no garantiza guardar los UTM ni la regla de `MARKETING_OK`, y no aguanta reintentos en picos | — |
 
 ## Otras cosas que necesitan un sí
@@ -18,4 +18,5 @@ La landing no se frenó por ninguna: cada una tiene un valor por defecto que se 
 - **Línea de Rodrigo:** «soy Rodrigo y fundé La Komu. en estas 3 noches te cuento, con papel y lápiz, lo que haría si hoy empezara desde cero con mi plata». La escribí yo; Rodrigo la aprueba o la cambia (`komu.rodrigo`).
 - **Aviso de privacidad v2:** va a Legal con `docs/LEGAL_cambios_aviso_v2.md`. Sin su ok, producción no arranca.
 - **El MVP iba el sábado 5 y hoy es domingo 6:** lo que bloquea es el link del grupo, el dominio, la llave de Brevo y el ok de Legal. Lo demás está listo.
-- **Sin «portadas» de la membresía:** la propuesta A traía la rejilla de 16 portadas, pero su copy no está aprobado y pesa ~3 MB. La dejé fuera del MVP; el brief no la pide.
+- **Diseño de Figma unido (6-dic):** entran la cuenta regresiva en la portada, la galería de La Komu, la membresía (16 portadas, se cargan en diferido: ~40 KB cada una en la rejilla) y «así se ve una semana». Sus textos vienen de la propuesta A y de Figma, **no están aprobados**: se ven en revisión, pero producción no arranca hasta que Rodrigo los apruebe y se ponga `aprobado: true` en `membresia`, `semana` y `textosFigma` (o `mostrar: false` para quitar la sección).
+- **Línea vacía en «Habilidades»:** esa portada no tenía texto en la propuesta; falta uno (`membresia.portadas`).

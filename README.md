@@ -20,7 +20,7 @@ Para ver los estados de la cuenta regresiva: `/?ahora=2026-12-16T01:30:00Z` (en 
 
 | Ruta | Qué es |
 |---|---|
-| `/` | La landing: portada, qué te llevas (3 noches), fecha y cuenta regresiva, Rodrigo y La Komu, preguntas, registro, pie legal |
+| `/` | La landing: portada con cuenta regresiva, qué te llevas (3 noches), La Komu (galería de fotos + ¿quién es Rodrigo? / ¿qué es La Komu?), la membresía (16 portadas con filtros y detalle), así se ve una semana, fecha, preguntas, registro, pie legal |
 | `/gracias/` | Grupo de WhatsApp (botón grande) → calendario (Google y .ics con las 3 noches y aviso 30 min antes) → compartir por WhatsApp con UTM |
 | `/privacidad/` | Aviso de privacidad v2, **borrador para Legal** (sale con aviso rojo hasta `PRIVACIDAD_APROBADA=1`) |
 | `/calendario.ics` | Las 3 noches en un evento con repetición diaria |

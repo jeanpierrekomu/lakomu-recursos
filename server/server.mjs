@@ -7,12 +7,12 @@ import path from "node:path";
 import zlib from "node:zlib";
 import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
-import { render, minCss, contexto, ics } from "./render.mjs";
+import { render, minCss, contexto, ics, fotosVisibles } from "./render.mjs";
 import { validarRegistro } from "./validar.mjs";
 import { Cola } from "./cola.mjs";
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const TIPOS = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".json": "application/json", ".svg": "image/svg+xml", ".webp": "image/webp", ".jpg": "image/jpeg", ".png": "image/png", ".woff2": "font/woff2", ".ics": "text/calendar; charset=utf-8", ".txt": "text/plain; charset=utf-8" };
+const TIPOS = { ".jpeg": "image/jpeg", ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".json": "application/json", ".svg": "image/svg+xml", ".webp": "image/webp", ".jpg": "image/jpeg", ".png": "image/png", ".woff2": "font/woff2", ".ics": "text/calendar; charset=utf-8", ".txt": "text/plain; charset=utf-8" };
 const COMPRIMIBLE = /\.(html|css|js|json|svg|ics|txt)$/;
 
 function empaquetar(cuerpo, tipo, cache) {
@@ -39,6 +39,9 @@ export async function crearApp(env = process.env, opciones = {}) {
   if (!env.SITE_URL || !env.SITE_URL.startsWith("https://")) faltan.push("SITE_URL (https)");
   if (!env.ADMIN_TOKEN || env.ADMIN_TOKEN.length < 24) faltan.push("ADMIN_TOKEN (24+ caracteres)");
   if (env.PRIVACIDAD_APROBADA !== "1") faltan.push("PRIVACIDAD_APROBADA=1 (ok de Legal al aviso)");
+  if (cfg.membresia?.mostrar && !cfg.membresia.aprobado) faltan.push("membresia.aprobado (ok de Rodrigo a las portadas, o membresia.mostrar=false)");
+  if (cfg.semana?.mostrar && !cfg.semana.aprobado) faltan.push("semana.aprobado (ok de Rodrigo, o semana.mostrar=false)");
+  if (cfg.textosFigma && !cfg.textosFigma.aprobado) faltan.push("textosFigma.aprobado (ok de Rodrigo a las frases nuevas)");
   if (faltan.length) {
     if (produccion) throw new Error("MODO=produccion y falta: " + faltan.join(", "));
     log.warn("[modo prueba] falta para producción: " + faltan.join(", "));
@@ -56,6 +59,18 @@ export async function crearApp(env = process.env, opciones = {}) {
     versiones.set(ruta, crypto.createHash("sha1").update(buf).digest("hex").slice(0, 10));
     archivos.set(ruta, empaquetar(buf, TIPOS[path.extname(f)] || "application/octet-stream", "public, max-age=86400"));
   }
+  // Fotos de personas: viven fuera de public/ hasta tener permiso. En revisión se sirven todas;
+  // en producción solo las marcadas con permiso (y el Dockerfile no copia pendientes/).
+  // pendientes/ no va en git: en un clon sin esas fotos, la vista de revisión simplemente no las muestra.
+  const fotosServidas = new Set();
+  for (const f of fotosVisibles(cfg, produccion)) {
+    const abs = [path.join(pub, "assets/fotos", f.archivo), path.join(RAIZ, "pendientes/fotos", f.archivo)].find((x) => fs.existsSync(x));
+    if (!abs) { if (produccion) throw new Error("falta la foto " + f.archivo + " en public/assets/fotos/"); continue; }
+    fotosServidas.add(f.archivo);
+    if (produccion && !abs.startsWith(pub)) throw new Error("la foto " + f.archivo + " tiene permiso: muévela a public/assets/fotos/");
+    archivos.set("/assets/fotos/" + f.archivo, empaquetar(await fsp.readFile(abs), TIPOS[path.extname(f.archivo)] || "image/jpeg", "public, max-age=86400"));
+  }
+  if (cfg.komu.galeria) cfg.komu.galeria.fotos = cfg.komu.galeria.fotos.filter((f) => fotosServidas.has(f.archivo));
   const asset = (p) => (versiones.has(p) ? `${p}?v=${versiones.get(p)}` : p);
   const css = minCss((await fsp.readFile(path.join(RAIZ, "src/styles/tokens.css"), "utf8")) + (await fsp.readFile(path.join(RAIZ, "src/styles/landing.css"), "utf8")));
   const ctx = contexto(cfg, env, css);

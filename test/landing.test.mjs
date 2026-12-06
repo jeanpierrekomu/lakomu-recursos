@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
+import { existsSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { calcularFuente } from "../server/fuente.mjs";
@@ -166,4 +167,28 @@ test("páginas: Open Graph, textos legales y sin marcas pendientes visibles", as
 
 test("producción no arranca si falta algo", async () => {
   await assert.rejects(crearApp({ MODO: "produccion", DATA_DIR: os.tmpdir() }, { log: silencio, sinWorker: true }), /falta/);
+});
+
+test("diseño de Figma: galería, membresía y semana se ven en revisión; las fotos se sirven", async () => {
+  const app = await levantar({});
+  try {
+    const html = await (await fetch(app.url + "/")).text();
+    // las fotos de personas viven en pendientes/ (fuera de git): solo se prueban si están en esta máquina
+    if (existsSync(new URL("../pendientes/fotos/komu-terraza.jpg", import.meta.url))) {
+      assert.match(html, /esto ya está pasando/);
+      assert.match(html, /vista de revisión: estas fotos no salen/);
+      assert.equal((await fetch(app.url + "/assets/fotos/komu-terraza.jpg")).status, 200);
+    } else {
+      assert.doesNotMatch(html, /\/assets\/fotos\//);
+    }
+    assert.match(html, /todo lo que hay adentro/);
+    assert.equal((html.match(/class="tarjeta"/g) || []).length, 16);
+    assert.match(html, /así se ve una semana/);
+    assert.match(html, /class="hero-cd" data-cd/);
+  } finally { app.cerrar(); }
+});
+
+test("producción no muestra fotos sin permiso ni secciones sin aprobar", async () => {
+  const env = { MODO: "produccion", SITE_URL: "https://x.lakomu.org", BREVO_API_KEY: "k", BREVO_LIST_ID: "1", WHATSAPP_GRUPO_URL: "https://chat.whatsapp.com/A", ADMIN_TOKEN: "x".repeat(24), PRIVACIDAD_APROBADA: "1", DATA_DIR: os.tmpdir() };
+  await assert.rejects(crearApp(env, { log: silencio, sinWorker: true }), /membresia\.aprobado/);
 });
