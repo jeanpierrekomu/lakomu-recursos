@@ -15,6 +15,8 @@ const ATRIBUTOS = [
   ["FUENTE", "text"], // valores: correo · manychat · anuncio · dario · organico
   ["UTM_SOURCE", "text"], ["UTM_MEDIUM", "text"], ["UTM_CAMPAIGN", "text"], ["UTM_CONTENT", "text"],
   ["OCUPACION", "text"], // valores: dependiente · independiente · negocio · estudiante · estudia_trabaja · sin_trabajo · otro
+  ["AHORRO_MES", "text"], // menos_100 · 100_300 · 300_800 · 800_2000 · mas_2000 · prefiero_no (soles al mes)
+  ["INVERTIR_AHORA", "text"], // ya · pronto · primero_ordenarme · prefiero_no
   ["MAYOR_18", "boolean"],
   ["MARKETING_OK", "boolean"],
   ["CASILLA_MARKETING_VERSION", "text"],

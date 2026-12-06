@@ -2,6 +2,13 @@
 
 ## Qué hace
 - Landing de registro (propuesta A «el club»), celular primero: portada con cuenta regresiva y un solo botón, las 3 noches, La Komu (galería + quién es Rodrigo / qué es La Komu), la membresía (16 portadas con filtros y detalle), así se ve una semana, fecha, preguntas, formulario y pie legal.
+- Cambios de la revisión con Rodrigo (7-dic):
+  - Calendario interactivo de las 3 noches.
+  - Las fotos se abren y cuentan qué pasó.
+  - Sección de Rodrigo con foto y trayectoria.
+  - Membresía con las clases en vivo primero y el resto plegado.
+  - Registro como onboarding por pasos, con las preguntas de ahorro mensual e intención de invertir.
+  - Animaciones al hacer scroll.
 - Une el diseño hecho en Figma («Bootstrap Import Setup») con este backend: mismo servidor, misma API y mismas reglas legales.
 - Formulario propio → API → cola en disco → Brevo, con UTM, `FUENTE`, `OCUPACION`, `MAYOR_18`, `MARKETING_OK` (nunca baja de sí a no) y la respuesta abierta guardada aparte, sin nombre.
 - Página de gracias: grupo de WhatsApp primero, después calendario (3 noches, aviso 30 min antes) y compartir con UTM.
@@ -30,6 +37,8 @@ Registrarse con datos de prueba → mirar `data/cola/*.json` (sin `BREVO_API_KEY
 - [ ] Ok de Legal al aviso v2
 - [ ] Prueba final (`docs/PRUEBA_FINAL.md`)
 - [ ] Ok de Rodrigo a los textos de la membresía, la semana y los de Figma (`aprobado: true` en `config/evento.json`)
+- [ ] Ok de Legal a las preguntas de ahorro e inversión del onboarding (o `mostrarPerfil: false`)
+- [ ] Foto y trayectoria de Rodrigo
 - [ ] Permiso escrito de las fotos de personas (si no, la galería no sale en producción)
 - [ ] Ok de Rodrigo
 

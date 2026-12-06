@@ -13,19 +13,25 @@
       "fecha": "2026-12-15",
       "dia": "martes 15",
       "diaCorto": "mar 15",
-      "tema": "por dónde empezar si nunca has invertido, con un experimento que hacemos juntos en vivo"
+      "tema": "por dónde empezar si nunca has invertido, con un experimento que hacemos juntos en vivo",
+      "paso": "empiezas",
+      "resultado": "sales sabiendo cuál es tu primer paso"
     },
     {
       "fecha": "2026-12-16",
       "dia": "miércoles 16",
       "diaCorto": "mié 16",
-      "tema": "las 4 cosas que conviene tener listas antes de invertir tu primer sol (y cuántas ya tienes)"
+      "tema": "las 4 cosas que conviene tener listas antes de invertir tu primer sol (y cuántas ya tienes)",
+      "paso": "te preparas",
+      "resultado": "revisas qué te falta antes de poner tu primer sol"
     },
     {
       "fecha": "2026-12-17",
       "dia": "jueves 17",
       "diaCorto": "jue 17",
-      "tema": "cómo seguir después del webinar, y algo nuevo que venimos armando en La Komu"
+      "tema": "cómo seguir después del webinar, y algo nuevo que venimos armando en La Komu",
+      "paso": "sigues",
+      "resultado": "te llevas un plan para después del webinar"
     }
   ],
   "fechasTexto": "martes 15, miércoles 16 y jueves 17 de diciembre",
@@ -45,7 +51,56 @@
     "casillaMarketing": "quiero recibir novedades y ofertas de La Komu y Pablo por correo y WhatsApp",
     "casillaMarketingVersion": "casilla-marketing v1 · 28-nov-2026",
     "avisoCorto": "Tus datos (nombre, correo, WhatsApp, a qué te dedicas y, si la contestas, tu respuesta a «qué esperas obtener») los trata KOMU AI E.I.R.L., RUC 20616368185, para registrarte en el webinar «Camino al Millón» del 15, 16 y 17 de diciembre de 2026, mandarte la confirmación, el link, los recordatorios y la repetición, invitarte al grupo de WhatsApp del webinar, preparar las clases y atenderte. Los procesan Brevo (Francia), Google (Estados Unidos), Zoom (Estados Unidos), Meta por el grupo de WhatsApp (Estados Unidos) y Hostinger, que aloja esta página; eso implica enviarlos fuera del Perú. Si no marcas la casilla de novedades, los borramos 30 días después del webinar. Solo si la marcas los usamos también para escribirte sobre La Komu y Pablo, incluido avisarte cuando abramos La Komu, y puedes darte de baja cuando quieras. Para pedir acceso, corrección o eliminación, escribe a rodrigo@usapablo.com.",
-    "avisoVersion": "aviso-corto v2-borrador · 6-dic-2026"
+    "avisoVersion": "aviso-corto v2-borrador · 6-dic-2026",
+    "onboarding": {
+      "mostrarPerfil": true,
+      "aprobadoLegal": false,
+      "_nota": "preguntas de ahorro mensual e intención de invertir (pedido de Rodrigo, 7-dic). Son datos financieros: Legal tiene que sumarlos al aviso antes de producción. Con mostrarPerfil=false el onboarding no las pregunta.",
+      "ahorroMes": [
+        [
+          "menos_100",
+          "menos de S/ 100"
+        ],
+        [
+          "100_300",
+          "S/ 100 a 300"
+        ],
+        [
+          "300_800",
+          "S/ 300 a 800"
+        ],
+        [
+          "800_2000",
+          "S/ 800 a 2.000"
+        ],
+        [
+          "mas_2000",
+          "más de S/ 2.000"
+        ],
+        [
+          "prefiero_no",
+          "prefiero no decirlo"
+        ]
+      ],
+      "invertir": [
+        [
+          "ya",
+          "sí, quiero empezar ya"
+        ],
+        [
+          "pronto",
+          "sí, en los próximos meses"
+        ],
+        [
+          "primero_ordenarme",
+          "primero quiero ordenar mi plata"
+        ],
+        [
+          "prefiero_no",
+          "prefiero no decirlo"
+        ]
+      ]
+    }
   },
   "komu": {
     "rodrigo": "soy Rodrigo y fundé La Komu. en estas 3 noches te cuento, con papel y lápiz, lo que haría si hoy empezara desde cero con mi plata",
@@ -54,7 +109,7 @@
     "galeria": {
       "mostrar": true,
       "titulo": "esto ya está pasando",
-      "apoyo": "no es un curso grabado. es gente que se conoce, se junta y se ayuda",
+      "apoyo": "no es un curso grabado. es gente que se conoce, se junta y se ayuda. toca una foto para ver qué pasó",
       "fotos": [
         {
           "archivo": "komu-grupo-jardin.webp",
@@ -62,7 +117,13 @@
           "alto": 1067,
           "alt": "foto grupal en blanco y negro de más de cuarenta komunitarios en un jardín de noche, con una botarga de Pablo al centro",
           "pie": "komunitarios encontrándose fuera de la pantalla",
-          "permiso": false
+          "permiso": false,
+          "historia": {
+            "titulo": "una noche en el jardín",
+            "texto": "más de cuarenta komunitarios juntos, de noche, y Pablo en persona (bueno, su botarga).",
+            "falta": "qué evento fue, cuándo y qué hicieron",
+            "mas": []
+          }
         },
         {
           "archivo": "komu-terraza.jpg",
@@ -70,7 +131,13 @@
           "alto": 500,
           "alt": "foto grupal de komunitarios de noche en una terraza, con edificios iluminados detrás",
           "pie": "una comunidad que se conoce",
-          "permiso": false
+          "permiso": false,
+          "historia": {
+            "titulo": "la terraza",
+            "texto": "komunitarios que empezaron hablando por el grupo y terminaron viéndose en persona.",
+            "falta": "qué evento fue y cuándo",
+            "mas": []
+          }
         },
         {
           "archivo": "komu-local.jpg",
@@ -78,9 +145,31 @@
           "alto": 500,
           "alt": "foto grupal de komunitarios de pie en un local, sonriendo a la cámara",
           "pie": "y construye en compañía",
-          "permiso": false
+          "permiso": false,
+          "historia": {
+            "titulo": "en el local",
+            "texto": "una de las reuniones presenciales de La Komu.",
+            "falta": "qué evento fue, cuándo y qué hicieron",
+            "mas": []
+          }
         }
       ]
+    },
+    "perfil": {
+      "aprobado": false,
+      "foto": "",
+      "fotoAlt": "foto de Rodrigo",
+      "hitos": [
+        [
+          "Pablo",
+          "creó Pablo, la IA financiera que hoy viene incluida en La Komu"
+        ],
+        [
+          "La Komu",
+          "fundó La Komu, la comunidad de futuros millonarios del Perú"
+        ]
+      ],
+      "falta": "su foto (con permiso) y su trayectoria: de dónde viene, cómo empezó, qué le salió mal y en qué va hoy. que la dicte y va acá"
     }
   },
   "legal": {
@@ -144,19 +233,13 @@
     },
     {
       "id": "fotos",
-      "que": "Permiso escrito de las personas en las 3 fotos (komu.galeria.fotos[].permiso) y evento y fecha de cada una. Sin permiso, producción no las muestra",
+      "que": "Permiso escrito de las personas en las 3 fotos (komu.galeria.fotos[].permiso), qué pasó en cada una (historia.texto) y más fotos de la comunidad (historia.mas). Sin permiso, producción no las muestra",
       "quien": "Rodrigo",
       "bloquea": false
     },
     {
       "id": "membresia",
-      "que": "Aprobar los textos de las 16 portadas (membresia.aprobado). Habilidades de alto valor no tiene descripción",
-      "quien": "Rodrigo",
-      "bloquea": false
-    },
-    {
-      "id": "semana",
-      "que": "Aprobar «así se ve una semana» y confirmar que las clases se graban (semana.aprobado)",
+      "que": "Aprobar los 4 destacados (clases en vivo primero) y los textos de las otras 12 portadas (membresia.aprobado). Habilidades de alto valor no tiene descripción",
       "quien": "Rodrigo",
       "bloquea": false
     },
@@ -165,13 +248,37 @@
       "que": "Aprobar las 2 frases nuevas de Figma (textosFigma.aprobado)",
       "quien": "Rodrigo",
       "bloquea": false
+    },
+    {
+      "id": "rodrigo_perfil",
+      "que": "Foto de Rodrigo (con permiso, en public/assets/img/) y su trayectoria completa (komu.perfil.hitos, komu.perfil.aprobado)",
+      "quien": "Rodrigo",
+      "bloquea": true
+    },
+    {
+      "id": "textos_nuevos",
+      "que": "Aprobar el calendario (paso y «te llevas» de cada noche) y las historias de las fotos (textosNuevos.aprobado)",
+      "quien": "Rodrigo",
+      "bloquea": false
+    },
+    {
+      "id": "legal_onboarding",
+      "que": "Legal suma al aviso las preguntas de ahorro mensual e intención de invertir (formulario.onboarding.aprobadoLegal). Si no, se apagan con mostrarPerfil=false",
+      "quien": "Legal",
+      "bloquea": true
+    },
+    {
+      "id": "preguntas_notion",
+      "que": "Revisar las preguntas por persona que están en el Notion de La Komu y ajustar el onboarding",
+      "quien": "Rodrigo / Jean",
+      "bloquea": false
     }
   ],
   "membresia": {
     "mostrar": true,
     "aprobado": false,
-    "titulo": "todo lo que hay adentro",
-    "apoyo": "cada portada es algo que tienes desde el primer día. toca una para verla mejor",
+    "titulo": "lo que tienes adentro",
+    "apoyo": "primero lo que más se usa: las clases en vivo. el resto está abajo, para cuando quieras verlo",
     "grupos": {
       "vivo": "en vivo, cada semana",
       "camino": "tu camino",
@@ -179,12 +286,6 @@
       "persona": "en persona y desde el día uno"
     },
     "portadas": [
-      [
-        "P12_chancho",
-        "vivo",
-        "salvando al chancho",
-        "tus finanzas de todos los días, en vivo"
-      ],
       [
         "P07_deepdive",
         "vivo",
@@ -208,18 +309,6 @@
         "vivo",
         "marketing, comunicación, IA y más",
         "clases especiales con un tema por sesión"
-      ],
-      [
-        "P09_inversiones_leo",
-        "vivo",
-        "invertir, explicado cada miércoles",
-        "Leo lo baja a tierra, en vivo, y le puedes preguntar"
-      ],
-      [
-        "P04_finanzas",
-        "camino",
-        "primero, ordena tu plata",
-        "la primera parte del Camino al Millón"
       ],
       [
         "P05_emprendimiento",
@@ -252,12 +341,6 @@
         "herramientas financieras, tablas comparativas y prompts listos para usar"
       ],
       [
-        "P14_tutorial_pablo",
-        "abierto",
-        "Pablo viene contigo",
-        "nuestra IA financiera, incluida en tu membresía"
-      ],
-      [
         "P16_marketplace",
         "abierto",
         "de komunitarios, para komunitarios",
@@ -275,10 +358,40 @@
         "tus primeros días te acompaño yo",
         "para que sepas por dónde empezar y a quién conocer"
       ]
+    ],
+    "destacadas": [
+      {
+        "img": "P12_chancho",
+        "nombre": "salvando al chancho",
+        "titulo": "clases de finanzas en vivo",
+        "linea": "tus finanzas de todos los días, explicadas en vivo y con tus preguntas",
+        "cuando": "en vivo"
+      },
+      {
+        "img": "P09_inversiones_leo",
+        "nombre": "inversiones con Leo",
+        "titulo": "clases de inversiones en vivo",
+        "linea": "Leo lo baja a tierra y le puedes preguntar lo que quieras",
+        "cuando": "cada miércoles"
+      },
+      {
+        "img": "P04_finanzas",
+        "nombre": "camino al millón",
+        "titulo": "el camino completo, paso a paso",
+        "linea": "primero ordenas tu plata, después construyes algo tuyo y al final la haces crecer",
+        "cuando": "cada jueves"
+      },
+      {
+        "img": "P14_tutorial_pablo",
+        "nombre": "Pablo",
+        "titulo": "tu IA financiera, incluida",
+        "linea": "te ayuda con tus cuentas el resto de la semana",
+        "cuando": "siempre"
+      }
     ]
   },
   "semana": {
-    "mostrar": true,
+    "mostrar": false,
     "aprobado": false,
     "filas": [
       [
@@ -308,5 +421,9 @@
     "aprobado": false,
     "fechaPromesa": "tres noches para dejar de postergar y empezar con claridad",
     "registroMini": "3 noches. una decisión: empezar."
+  },
+  "textosNuevos": {
+    "aprobado": false,
+    "_nota": "pasos y resultados de cada noche, historias de las fotos, perfil de Rodrigo y destacados de la membresía (7-dic). Rodrigo los aprueba o los cambia."
   }
 }

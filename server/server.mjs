@@ -41,6 +41,9 @@ export async function crearApp(env = process.env, opciones = {}) {
   if (env.PRIVACIDAD_APROBADA !== "1") faltan.push("PRIVACIDAD_APROBADA=1 (ok de Legal al aviso)");
   if (cfg.membresia?.mostrar && !cfg.membresia.aprobado) faltan.push("membresia.aprobado (ok de Rodrigo a las portadas, o membresia.mostrar=false)");
   if (cfg.semana?.mostrar && !cfg.semana.aprobado) faltan.push("semana.aprobado (ok de Rodrigo, o semana.mostrar=false)");
+  if (cfg.textosNuevos && !cfg.textosNuevos.aprobado) faltan.push("textosNuevos.aprobado (ok de Rodrigo al calendario, las historias de las fotos, su perfil y los destacados)");
+  if (cfg.komu.perfil && !cfg.komu.perfil.aprobado) faltan.push("komu.perfil.aprobado (foto y trayectoria de Rodrigo)");
+  if (cfg.formulario.onboarding?.mostrarPerfil && !cfg.formulario.onboarding.aprobadoLegal) faltan.push("formulario.onboarding.aprobadoLegal (Legal tiene que sumar al aviso las preguntas de ahorro e inversión)");
   if (cfg.textosFigma && !cfg.textosFigma.aprobado) faltan.push("textosFigma.aprobado (ok de Rodrigo a las frases nuevas)");
   if (faltan.length) {
     if (produccion) throw new Error("MODO=produccion y falta: " + faltan.join(", "));
@@ -184,7 +187,7 @@ export async function crearApp(env = process.env, opciones = {}) {
     const d = v.datos;
     try {
       await cola.encolar({
-        nombre: d.nombre, correo: d.correo, whatsapp: d.whatsapp, ocupacion: d.ocupacion,
+        nombre: d.nombre, correo: d.correo, whatsapp: d.whatsapp, ocupacion: d.ocupacion, ahorroMes: d.ahorroMes, invertir: d.invertir,
         marketing: d.marketing, casillaVersion: cfg.formulario.casillaMarketingVersion,
         utm: d.utm, fuente: d.fuente, fecha: new Date().toISOString(), avisoVersion: cfg.formulario.avisoVersion,
       });

@@ -19,4 +19,13 @@ La landing no se frenó por ninguna: cada una tiene un valor por defecto que se 
 - **Aviso de privacidad v2:** va a Legal con `docs/LEGAL_cambios_aviso_v2.md`. Sin su ok, producción no arranca.
 - **El MVP iba el sábado 5 y hoy es domingo 6:** lo que bloquea es el link del grupo, el dominio, la llave de Brevo y el ok de Legal. Lo demás está listo.
 - **Diseño de Figma unido (6-dic):** entran la cuenta regresiva en la portada, la galería de La Komu, la membresía (16 portadas, se cargan en diferido: ~40 KB cada una en la rejilla) y «así se ve una semana». Sus textos vienen de la propuesta A y de Figma, **no están aprobados**: se ven en revisión, pero producción no arranca hasta que Rodrigo los apruebe y se ponga `aprobado: true` en `membresia`, `semana` y `textosFigma` (o `mostrar: false` para quitar la sección).
+- **Cambios de la llamada con Rodrigo (7-dic):**
+  - «Qué te llevas» ahora es un calendario de diciembre: se toca una noche y se ve qué pasa, qué te llevas y cuántos días faltan.
+  - Las fotos se abren y cuentan qué pasó. Falta el texto real de cada una y más fotos de la comunidad.
+  - Rodrigo tiene su sección con foto y trayectoria. Falta la foto y que dicte su historia: hoy solo dice que creó Pablo y fundó La Komu.
+  - En la membresía van primero 4 destacados: clases de finanzas en vivo, clases de inversiones en vivo, el camino al millón e IA Pablo. Las otras 12 portadas quedan plegadas en «ver todo lo demás».
+  - Se quitó «así se ve una semana» porque repetía lo de arriba.
+  - El registro ahora es un onboarding por pasos en una ventana. Pregunta nombre, contacto, a qué te dedicas, cuánto podrías ahorrar o invertir al mes y si quieres empezar a invertir.
+- **Legal y las preguntas nuevas:** el ahorro mensual y la intención de invertir son datos financieros y van a Brevo (`AHORRO_MES`, `INVERTIR_AHORA`). El aviso v2 todavía no los menciona: producción no arranca hasta que Legal los sume (`formulario.onboarding.aprobadoLegal`). Para salir sin esas preguntas, se pone `mostrarPerfil: false`.
+- **Preguntas del Notion:** Rodrigo dijo que en el Notion están todas las preguntas que se le hacen a cada persona. Con esa lista se ajusta el onboarding.
 - **Línea vacía en «Habilidades»:** esa portada no tenía texto en la propuesta; falta uno (`membresia.portadas`).

@@ -68,13 +68,16 @@
 
 <!-- 2 · qué te llevas -->
 <section class="lleva cla" id="webinar" aria-labelledby="h-lleva">
-  <div class="wrap cab">
+  <div class="wrap cab revela">
     <div><span class="ceja">el webinar</span><h2 id="h-lleva">qué te llevas</h2></div>
     <div>
       <p class="bajada">{{bajada}}</p>
-      <ol class="noches">{{{nochesHtml}}}</ol>
       <div class="datos"><span>gratis</span><span>en vivo por {{plataforma}}</span><span>con {{anfitrion}}</span><span>solo mayores de 18</span></div>
     </div>
+  </div>
+  <div class="wrap">
+    {{{calendarioHtml}}}
+    <noscript><ol class="noches">{{{nochesHtml}}}</ol></noscript>
   </div>
 </section>
 
@@ -82,20 +85,13 @@
 <section class="kom cla" id="komunidad" aria-labelledby="h-kom">
   <div class="wrap">
     {{{galeriaHtml}}}
-    <div class="grid definicion">
-      <div><span class="ceja">quién te lo cuenta</span><h2 id="h-kom">{{anfitrion}} y La Komu</h2></div>
-      <div>
-        <div class="bloque"><h3>¿quién es {{anfitrion}}?</h3><p>{{komuRodrigo}}</p></div>
-        <div class="bloque"><h3>¿qué es La Komu?</h3><p>{{komuQueEs}}</p></div>
-      </div>
-    </div>
+    {{{rodrigoHtml}}}
+    <div class="que-es revela"><h3>¿y qué es La Komu?</h3><p>{{komuQueEs}}</p></div>
     {{{testimoniosHtml}}}
   </div>
 </section>
 
 {{{membresiaHtml}}}
-
-{{{semanaHtml}}}
 
 <!-- 6 · fecha y cuenta regresiva -->
 <section class="fecha osc" id="fecha" data-cd aria-labelledby="h-fecha">
@@ -140,92 +136,101 @@
   </div>
 </section>
 
-<!-- 8 · registro -->
+<!-- 8 · registro: onboarding por pasos (sin JS se ve como formulario normal) -->
 <section class="cla" id="registro" aria-labelledby="h-reg">
   <div class="wrap"><div class="tarj">
-    <div>
+    <div class="reg-intro">
       <span class="ceja" style="color:var(--lav)">webinar gratis y en vivo</span>
       <h2 id="h-reg">{{titular}}</h2>
       <p class="bajada">{{fechasTexto}} · {{horaTexto}} (hora Lima) · en vivo con {{anfitrion}} · trae papel y lápiz</p>
       <p class="mini">{{{registroMiniHtml}}}</p>
+      <button class="btn grande abrir-onb" type="button" data-cta="registro" hidden>empezar mi registro · 1 minuto</button>
     </div>
-    <div>
+    <div class="reg-form">
       <form id="form" action="/api/registro" method="post" novalidate>
+        <div class="onb-cab">
+          <button class="onb-atras" type="button" id="onb-atras" aria-label="paso anterior">‹</button>
+          <div class="onb-prog" aria-hidden="true"><span id="onb-barra"></span></div>
+          <span class="onb-n" id="onb-n" aria-live="polite"></span>
+          <button class="cerrar" type="button" id="onb-cerrar" aria-label="cerrar el registro">×</button>
+        </div>
+        <h2 class="sr" id="onb-titulo">registro al webinar</h2>
         <div class="resumen-err" id="resumen-err" role="alert" tabindex="-1" hidden></div>
 
-        <div class="campo">
-          <label for="f-nombre">¿cómo te llamas?</label>
-          <input class="ctrl" id="f-nombre" name="nombre" type="text" autocomplete="given-name" autocapitalize="words" required maxlength="60" placeholder="tu nombre" aria-describedby="a-nombre e-nombre">
-          <span class="ayuda" id="a-nombre">tu nombre, como quieres que te diga</span>
-          <span class="err" id="e-nombre"></span>
-        </div>
-
-        <div class="campo">
-          <label for="f-correo">tu correo</label>
-          <input class="ctrl" id="f-correo" name="correo" type="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" required maxlength="120" placeholder="nombre@correo.com" aria-describedby="a-correo e-correo">
-          <span class="ayuda" id="a-correo">acá te llega la confirmación y el link</span>
-          <span class="err" id="e-correo"></span>
-        </div>
-
-        <div class="campo">
-          <span class="leyenda" id="l-wa">tu WhatsApp{{#unless waObligatorio}} <span class="op">(opcional)</span>{{/unless}}</span>
-          <div class="tel" role="group" aria-labelledby="l-wa">
-            <label class="sr" for="f-pais">código de país</label>
-            <select class="ctrl" id="f-pais" name="pais" autocomplete="tel-country-code">
-              <option value="51" selected>+51 Perú</option>
-              <option value="52">+52 México</option>
-              <option value="57">+57 Colombia</option>
-              <option value="56">+56 Chile</option>
-              <option value="54">+54 Argentina</option>
-              <option value="593">+593 Ecuador</option>
-              <option value="591">+591 Bolivia</option>
-              <option value="595">+595 Paraguay</option>
-              <option value="598">+598 Uruguay</option>
-              <option value="58">+58 Venezuela</option>
-              <option value="34">+34 España</option>
-              <option value="1">+1 EE. UU.</option>
-            </select>
-            <label class="sr" for="f-wa">número de WhatsApp</label>
-            <input class="ctrl" id="f-wa" name="whatsapp" type="tel" autocomplete="tel-national" inputmode="tel" maxlength="20" placeholder="999 999 999" {{#if waObligatorio}}required{{/if}} aria-describedby="a-wa e-wa">
+        <fieldset class="paso-f" data-paso="nombre">
+          <legend class="p-preg">hola. ¿cómo te llamas?</legend>
+          <div class="campo">
+            <label class="sr" for="f-nombre">tu nombre</label>
+            <input class="ctrl" id="f-nombre" name="nombre" type="text" autocomplete="given-name" autocapitalize="words" required maxlength="60" placeholder="tu nombre" aria-describedby="a-nombre e-nombre">
+            <span class="ayuda" id="a-nombre">como quieres que te diga</span>
+            <span class="err" id="e-nombre"></span>
           </div>
-          <span class="ayuda" id="a-wa">solo para el grupo y los avisos de este webinar</span>
-          <span class="err" id="e-wa"></span>
-        </div>
+        </fieldset>
 
-        <div class="campo">
-          <label for="f-ocup">¿a qué te dedicas?</label>
-          <select class="ctrl" id="f-ocup" name="ocupacion" required aria-describedby="e-ocup">
-            <option value="" selected disabled>elige una opción</option>
-            <option value="dependiente">trabajo en una empresa</option>
-            <option value="independiente">trabajo por mi cuenta</option>
-            <option value="negocio">tengo mi negocio</option>
-            <option value="estudiante">estudio</option>
-            <option value="estudia_trabaja">estudio y trabajo</option>
-            <option value="sin_trabajo">ahora mismo no estoy trabajando</option>
-            <option value="otro">otra cosa</option>
-          </select>
+        <fieldset class="paso-f" data-paso="contacto">
+          <legend class="p-preg"><span data-hola></span>¿dónde te mandamos el link?</legend>
+          <div class="campo">
+            <label for="f-correo">tu correo</label>
+            <input class="ctrl" id="f-correo" name="correo" type="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" required maxlength="120" placeholder="nombre@correo.com" aria-describedby="a-correo e-correo">
+            <span class="ayuda" id="a-correo">acá te llega la confirmación y el link</span>
+            <span class="err" id="e-correo"></span>
+          </div>
+          <div class="campo">
+            <span class="leyenda" id="l-wa">tu WhatsApp{{#unless waObligatorio}} <span class="op">(opcional)</span>{{/unless}}</span>
+            <div class="tel" role="group" aria-labelledby="l-wa">
+              <label class="sr" for="f-pais">código de país</label>
+              <select class="ctrl" id="f-pais" name="pais" autocomplete="tel-country-code">
+                <option value="51" selected>+51 Perú</option>
+                <option value="52">+52 México</option>
+                <option value="57">+57 Colombia</option>
+                <option value="56">+56 Chile</option>
+                <option value="54">+54 Argentina</option>
+                <option value="593">+593 Ecuador</option>
+                <option value="591">+591 Bolivia</option>
+                <option value="595">+595 Paraguay</option>
+                <option value="598">+598 Uruguay</option>
+                <option value="58">+58 Venezuela</option>
+                <option value="34">+34 España</option>
+                <option value="1">+1 EE. UU.</option>
+              </select>
+              <label class="sr" for="f-wa">número de WhatsApp</label>
+              <input class="ctrl" id="f-wa" name="whatsapp" type="tel" autocomplete="tel-national" inputmode="tel" maxlength="20" placeholder="999 999 999" {{#if waObligatorio}}required{{/if}} aria-describedby="a-wa e-wa">
+            </div>
+            <span class="ayuda" id="a-wa">solo para el grupo y los avisos de este webinar</span>
+            <span class="err" id="e-wa"></span>
+          </div>
+        </fieldset>
+
+        <fieldset class="paso-f" data-paso="ocupacion" aria-describedby="e-ocup">
+          <legend class="p-preg">¿a qué te dedicas?</legend>
+          <div class="opciones">{{{opcionesOcupacion}}}</div>
           <span class="err" id="e-ocup"></span>
-        </div>
+        </fieldset>
 
-        <div class="campo">
-          <label for="f-espera">{{pregunta}} <span class="op">(opcional)</span></label>
-          <textarea class="ctrl" id="f-espera" name="espera" maxlength="280" rows="3" aria-describedby="a-espera"></textarea>
-          <span class="ayuda cuenta"><span id="a-espera">{{preguntaAyuda}}</span><span id="c-espera" aria-hidden="true">0 / 280</span></span>
-        </div>
+        {{{pasosPerfilHtml}}}
 
-        <div class="campo-ch">
-          <label class="check"><input type="checkbox" id="f-18" name="mayor18" value="si" required aria-describedby="e-18"><span>confirmo que tengo 18 años o más</span></label>
-          <span class="err" id="e-18"></span>
-        </div>
-
-        <label class="check"><input type="checkbox" id="f-mkt" name="marketing" value="si"><span>{{casillaMarketing}} <span class="op">opcional</span></span></label>
-
-        <p class="aviso">{{avisoCorto}} Detalle en el <a href="{{avisoUrl}}">aviso de privacidad</a>.</p>
+        <fieldset class="paso-f" data-paso="final">
+          <legend class="p-preg">último paso</legend>
+          <div class="campo">
+            <label for="f-espera">{{pregunta}} <span class="op">(opcional)</span></label>
+            <textarea class="ctrl" id="f-espera" name="espera" maxlength="280" rows="3" aria-describedby="a-espera"></textarea>
+            <span class="ayuda cuenta"><span id="a-espera">{{preguntaAyuda}}</span><span id="c-espera" aria-hidden="true">0 / 280</span></span>
+          </div>
+          <div class="campo-ch">
+            <label class="check"><input type="checkbox" id="f-18" name="mayor18" value="si" required aria-describedby="e-18"><span>confirmo que tengo 18 años o más</span></label>
+            <span class="err" id="e-18"></span>
+          </div>
+          <label class="check"><input type="checkbox" id="f-mkt" name="marketing" value="si"><span>{{casillaMarketing}} <span class="op">opcional</span></span></label>
+          <p class="aviso">{{avisoCorto}} Detalle en el <a href="{{avisoUrl}}">aviso de privacidad</a>.</p>
+        </fieldset>
 
         <div class="trampa" aria-hidden="true"><label for="f-web">no llenar</label><input id="f-web" name="web" type="text" tabindex="-1" autocomplete="off"></div>
 
-        <button class="btn grande" type="submit" id="f-enviar"><span class="normal">regístrame gratis</span><span class="cargando">registrando…</span></button>
-        <p class="pie-form">organiza {{organiza}} · RUC {{ruc}} · solo mayores de 18 · dudas a <a href="mailto:{{contacto}}">{{contacto}}</a></p>
+        <div class="onb-pie">
+          <button class="btn grande" type="button" id="onb-sig" hidden>seguir</button>
+          <button class="btn grande" type="submit" id="f-enviar"><span class="normal">regístrame gratis</span><span class="cargando">registrando…</span></button>
+          <p class="pie-form">organiza {{organiza}} · RUC {{ruc}} · solo mayores de 18 · dudas a <a href="mailto:{{contacto}}">{{contacto}}</a></p>
+        </div>
       </form>
     </div>
   </div></div>

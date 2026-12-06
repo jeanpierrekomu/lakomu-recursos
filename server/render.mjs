@@ -81,6 +81,10 @@ export function contexto(cfg, env, css) {
     noindex: !produccion,
     css,
     nochesHtml: cfg.noches.map((n, i) => `<li><span class="n"><small>noche ${i + 1}</small>${esc(n.dia)}</span><span>${esc(n.tema)}</span></li>`).join(""),
+    calendarioHtml: calendarioHtml(cfg),
+    opcionesOcupacion: opciones("ocupacion", "f-ocup", OCUPACION_TEXTOS, true),
+    pasosPerfilHtml: pasosPerfilHtml(cfg),
+    rodrigoHtml: rodrigoHtml(cfg, produccion),
     salaTexto: `el link de cada noche te llega al grupo de WhatsApp y a tu correo<br>la sala es ${esc(s.plataforma)}${esc(cupo)}; si se llena, lo ves en vivo por ${esc(s.respaldo)}`,
     faqComoEntro: `te registras acá y entras al grupo de WhatsApp del webinar. por ahí, y por correo, te llega el link de ${esc(s.plataforma)} de cada noche. si la sala se llena${s.mostrarCupo ? ` (son ${esc(s.cupo)} lugares)` : ""}, lo ves en vivo por ${esc(s.respaldo)}`,
     komuRodrigo: cfg.komu.rodrigo,
@@ -108,7 +112,7 @@ export function contexto(cfg, env, css) {
     googleCalUrl: googleCalUrl(cfg),
     compartirUrl: "https://wa.me/?text=" + encodeURIComponent(compartirTxt),
     borradoTexto: new Intl.DateTimeFormat("es-PE", { day: "numeric", month: "long", year: "numeric", timeZone: "America/Lima" }).format(borrado),
-    datosJson: JSON.stringify({ noches: noches.map((n) => ({ inicio: n.inicio, dia: n.dia })), duracionMin: cfg.duracionMin, waObligatorio: cfg.formulario.whatsappObligatorio }).replace(/</g, "\\u003c"),
+    datosJson: JSON.stringify({ noches: noches.map((n) => ({ inicio: n.inicio, dia: n.dia, fecha: n.fecha })), duracionMin: cfg.duracionMin, desfaseMs: cfg.desfaseUTC * 3600000, horaTexto: cfg.horaTexto, waObligatorio: cfg.formulario.whatsappObligatorio }).replace(/</g, "\\u003c"),
     jsonld: JSON.stringify({
       "@context": "https://schema.org",
       "@type": "EventSeries",
@@ -134,25 +138,126 @@ function galeriaHtml(cfg, produccion) {
   const g = cfg.komu.galeria;
   const fotos = fotosVisibles(cfg, produccion);
   if (!fotos.length) return "";
-  const fig = (f, i) => `<figure><img src="/assets/fotos/${esc(f.archivo)}" alt="${esc(f.alt)}" width="${f.ancho}" height="${f.alto}" loading="lazy" decoding="async"><figcaption><span>${esc(f.pie)}</span><span>${String(i + 1).padStart(2, "0")} / ${String(fotos.length).padStart(2, "0")}</span></figcaption></figure>`;
+  const total = String(fotos.length).padStart(2, "0");
+  const fig = (f, i) => {
+    const h = f.historia || {};
+    const n = 1 + (h.mas?.length || 0);
+    return `<figure class="foto"><button class="foto-abrir" type="button" data-h="${i}" aria-haspopup="dialog" aria-label="ver qué pasó: ${esc(h.titulo || f.pie)}"><img src="/assets/fotos/${esc(f.archivo)}" alt="${esc(f.alt)}" width="${f.ancho}" height="${f.alto}" loading="lazy" decoding="async"><span class="ver-mas" aria-hidden="true">ver qué pasó${n > 1 ? ` · ${n} fotos` : ""}</span></button><figcaption><span>${esc(f.pie)}</span><span>${String(i + 1).padStart(2, "0")} / ${total}</span></figcaption></figure>`;
+  };
   const [grande, ...resto] = fotos;
   const sinPermiso = fotos.some((f) => !f.permiso);
-  return `<div class="centro"><span class="ceja">la komu</span><h2>${esc(g.titulo)}</h2><p class="apoyo">${esc(g.apoyo)}</p></div>
-    <div class="galeria"><div class="g-ancha">${fig(grande, 0)}</div>${resto.length ? `<div class="g-par">${resto.map((f, i) => fig(f, i + 1)).join("")}</div>` : ""}</div>
-    ${sinPermiso ? `<p class="nota-revision">vista de revisión: estas fotos no salen en la web pública hasta tener el permiso escrito de las personas</p>` : ""}`;
+  const faltan = !produccion && fotos.some((f) => f.historia?.falta);
+  const datos = fotos.map((f) => ({
+    titulo: f.historia?.titulo || f.pie,
+    texto: f.historia?.texto || "",
+    falta: produccion ? "" : f.historia?.falta || "",
+    fotos: [{ src: "/assets/fotos/" + f.archivo, alt: f.alt, w: f.ancho, h: f.alto }, ...(f.historia?.mas || []).map((m) => ({ src: "/assets/fotos/" + m.archivo, alt: m.alt, w: m.ancho, h: m.alto }))],
+  }));
+  return `<div class="centro revela"><span class="ceja">la komu</span><h2>${esc(g.titulo)}</h2><p class="apoyo">${esc(g.apoyo)}</p></div>
+    <div class="galeria revela"><div class="g-ancha">${fig(grande, 0)}</div>${resto.length ? `<div class="g-par">${resto.map((f, i) => fig(f, i + 1)).join("")}</div>` : ""}</div>
+    ${sinPermiso ? `<p class="nota-revision">vista de revisión: estas fotos no salen en la web pública hasta tener el permiso escrito de las personas${faltan ? ". falta contar qué pasó en cada una (se ve al abrirlas)" : ""}</p>` : ""}
+    <dialog class="historia" id="historia" aria-labelledby="hi-titulo">
+      <button class="cerrar" type="button" data-cerrar aria-label="cerrar">×</button>
+      <div class="hi-visor"><img id="hi-img" alt="" width="1200" height="800"><button class="hi-flecha ant" type="button" data-paso="-1" aria-label="foto anterior">‹</button><button class="hi-flecha sig" type="button" data-paso="1" aria-label="foto siguiente">›</button><span class="hi-cuenta" id="hi-cuenta" aria-live="polite"></span></div>
+      <div class="cuerpo"><span class="ceja">esto ya pasó</span><h3 id="hi-titulo"></h3><p id="hi-texto"></p><p class="nota-revision" id="hi-falta" hidden></p></div>
+    </dialog>
+    <script type="application/json" id="historias-datos">${JSON.stringify(datos).replace(/</g, "\\u003c")}</script>`;
+}
+
+/** Quién te lo cuenta: foto de Rodrigo (si hay) y su trayectoria como línea de tiempo. */
+function rodrigoHtml(cfg, produccion) {
+  const p = cfg.komu.perfil || {};
+  const foto = p.foto
+    ? `<img src="/assets/img/${esc(p.foto)}" alt="${esc(p.fotoAlt)}" width="640" height="800" loading="lazy" decoding="async">`
+    : produccion ? "" : `<div class="r-vacia" role="img" aria-label="acá va la foto de ${esc(cfg.anfitrion)}"><span>R</span><small>acá va la foto de ${esc(cfg.anfitrion)}</small></div>`;
+  const hitos = (p.hitos || []).map(([t, d], i) => `<li><span class="h-n">${String(i + 1).padStart(2, "0")}</span><div><b>${esc(t)}</b><span>${esc(d)}</span></div></li>`).join("");
+  return `<div class="rodrigo${foto ? "" : " sin-foto"}">
+      ${foto ? `<figure class="r-foto revela">${foto}</figure>` : ""}
+      <div class="r-txt revela">
+        <span class="ceja">quién te lo cuenta</span>
+        <h2 id="h-kom">${esc(cfg.anfitrion)}</h2>
+        <p class="r-intro">${esc(cfg.komu.rodrigo)}</p>
+        ${hitos ? `<ol class="hitos">${hitos}</ol>` : ""}
+        ${!produccion && p.falta ? `<p class="nota-revision izq">vista de revisión · falta: ${esc(p.falta)}</p>` : ""}
+      </div>
+    </div>`;
+}
+
+const OCUPACION_TEXTOS = [["dependiente", "trabajo en una empresa"], ["independiente", "trabajo por mi cuenta"], ["negocio", "tengo mi negocio"], ["estudiante", "estudio"], ["estudia_trabaja", "estudio y trabajo"], ["sin_trabajo", "ahora mismo no estoy trabajando"], ["otro", "otra cosa"]];
+
+/** Opciones grandes para tocar (radios). La primera lleva el id que usa la validación. */
+function opciones(nombre, id, lista, requerido) {
+  return lista.map(([v, t], i) => `<label class="opcion"><input type="radio" name="${nombre}" value="${esc(v)}"${i === 0 ? ` id="${id}"` : ""}${requerido ? " required" : ""}><span>${esc(t)}</span></label>`).join("");
+}
+
+/** Preguntas de ahorro e intención de invertir (onboarding). Opcionales; se apagan con mostrarPerfil=false. */
+function pasosPerfilHtml(cfg) {
+  const o = cfg.formulario.onboarding;
+  if (!o?.mostrarPerfil) return "";
+  return `<fieldset class="paso-f" data-paso="ahorro" data-opcional>
+          <legend class="p-preg">más o menos, ¿cuánto podrías ahorrar o invertir al mes?</legend>
+          <p class="p-ayuda">no hay respuesta correcta: nos sirve para armar las clases a tu medida</p>
+          <div class="opciones">${opciones("ahorroMes", "f-ahorro", o.ahorroMes, false)}</div>
+        </fieldset>
+        <fieldset class="paso-f" data-paso="invertir" data-opcional>
+          <legend class="p-preg">¿quieres empezar a invertir?</legend>
+          <div class="opciones">${opciones("invertir", "f-invertir", o.invertir, false)}</div>
+        </fieldset>`;
+}
+
+/** Calendario de diciembre con las 3 noches: se toca un día y se ve qué pasa esa noche. */
+function calendarioHtml(cfg) {
+  const [anio, mes] = cfg.noches[0].fecha.split("-").map(Number);
+  const dias = new Date(Date.UTC(anio, mes, 0)).getUTCDate();
+  const offset = (new Date(Date.UTC(anio, mes - 1, 1)).getUTCDay() + 6) % 7; // lunes primero
+  const noche = new Map(cfg.noches.map((n, i) => [Number(n.fecha.slice(8)), i]));
+  const celdas = [...Array(offset)].map(() => `<span class="c-v" aria-hidden="true"></span>`);
+  for (let d = 1; d <= dias; d++) {
+    const i = noche.get(d);
+    const f = `${anio}-${String(mes).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+    celdas.push(i === undefined
+      ? `<span class="c-d" data-f="${f}">${d}</span>`
+      : `<button class="c-d c-n" type="button" data-f="${f}" data-noche="${i}" aria-pressed="${i === 0}" aria-controls="cal-panel" aria-label="noche ${i + 1}, ${esc(cfg.noches[i].dia)}">${d}<small>noche ${i + 1}</small></button>`);
+  }
+  const mesNombre = new Intl.DateTimeFormat("es", { month: "long", timeZone: "UTC" }).format(new Date(Date.UTC(anio, mes - 1, 1)));
+  const pasos = cfg.noches.map((n, i) => `<button class="paso" type="button" data-noche="${i}" aria-pressed="${i === 0}" aria-controls="cal-panel"><span class="p-num">${i + 1}</span><span class="p-txt">${esc(n.paso || "noche " + (i + 1))}</span></button>`).join(`<span class="p-linea" aria-hidden="true"></span>`);
+  const paneles = cfg.noches.map((n, i) => `<div class="cal-noche" data-panel="${i}"${i ? " hidden" : ""}>
+        <span class="ceja">noche ${i + 1} · ${esc(n.dia)} · ${esc(cfg.horaTexto)}</span>
+        <h3>${esc(n.paso || "noche " + (i + 1))}</h3>
+        <p class="c-tema">${esc(n.tema)}</p>
+        ${n.resultado ? `<p class="c-res"><b>te llevas:</b> ${esc(n.resultado)}</p>` : ""}
+        <p class="c-falta" data-falta="${i}"></p>
+      </div>`).join("");
+  return `<div class="cal revela">
+    <div class="cal-mes">
+      <div class="cal-cab"><b>${esc(mesNombre)}</b> ${anio}</div>
+      <div class="cal-sem" aria-hidden="true"><span>lu</span><span>ma</span><span>mi</span><span>ju</span><span>vi</span><span>sá</span><span>do</span></div>
+      <div class="cal-dias">${celdas.join("")}</div>
+      <p class="cal-ley"><span class="l-n"></span>noche del webinar <span class="l-h"></span>hoy</p>
+    </div>
+    <div class="cal-det" id="cal-panel" aria-live="polite">
+      <div class="pasos">${pasos}</div>
+      ${paneles}
+      <p class="c-trae">las 3 noches · ${esc(cfg.horaTexto)} hora Lima · trae papel y lápiz</p>
+    </div>
+  </div>`;
 }
 
 function membresiaHtml(cfg) {
   const m = cfg.membresia;
   if (!m?.mostrar) return "";
-  const filtros = `<div class="filtros" role="group" aria-label="filtrar por tipo"><button type="button" aria-pressed="true" data-g="todo">todo</button>${Object.entries(m.grupos).map(([k, v]) => `<button type="button" aria-pressed="false" data-g="${k}">${esc(v)}</button>`).join("")}</div>`;
-  const tarjetas = m.portadas.map(([img, g, titulo, linea], i) => `<li data-g="${g}"><button class="tarjeta" type="button" data-i="${i}" data-img="/assets/membresia/${img}-1460.webp" data-titulo="${esc(titulo)}" data-linea="${esc(linea)}" data-grupo="${esc(m.grupos[g])}" aria-haspopup="dialog"><span class="img"><img src="/assets/membresia/${img}-600.webp" alt="" width="600" height="296" loading="lazy" decoding="async"></span><span class="n">${String(i + 1).padStart(2, "0")}</span><span class="t"><span>${esc(titulo)}</span></span><span class="v">${esc(m.grupos[g])}</span></button></li>`).join("");
+  const destacadas = (m.destacadas || []).map((d, i) => `<li class="revela"><button class="dest" type="button" data-img="/assets/membresia/${d.img}-1460.webp" data-titulo="${esc(d.titulo)}" data-linea="${esc(d.linea)}" data-grupo="${esc(d.nombre + " · " + d.cuando)}" aria-haspopup="dialog"><span class="img"><img src="/assets/membresia/${d.img}-600.webp" alt="" width="600" height="296" loading="lazy" decoding="async"><span class="cuando">${esc(d.cuando)}</span></span><span class="d-cuerpo"><span class="n">${String(i + 1).padStart(2, "0")} · ${esc(d.nombre)}</span><span class="t">${esc(d.titulo)}</span><span class="v">${esc(d.linea)}</span></span></button></li>`).join("");
+  const base = (m.destacadas || []).length;
+  const tarjetas = m.portadas.map(([img, g, titulo, linea], i) => `<li><button class="tarjeta" type="button" data-img="/assets/membresia/${img}-1460.webp" data-titulo="${esc(titulo)}" data-linea="${esc(linea)}" data-grupo="${esc(m.grupos[g])}" aria-haspopup="dialog"><span class="img"><img src="/assets/membresia/${img}-600.webp" alt="" width="600" height="296" loading="lazy" decoding="async"></span><span class="n">${String(base + i + 1).padStart(2, "0")}</span><span class="t"><span>${esc(titulo)}</span></span><span class="v">${esc(m.grupos[g])}</span></button></li>`).join("");
   return `<!-- 4 · la membresía -->
 <section class="ben osc" id="adentro" aria-labelledby="h-ben">
   <div class="wrap">
-    <div class="cab ben-cab"><div><span class="ceja">la membresía</span><h2 id="h-ben">${esc(m.titulo)}</h2></div><p>${esc(m.apoyo)}</p></div>
-    ${filtros}
-    <ul class="rejilla">${tarjetas}</ul>
+    <div class="cab ben-cab revela"><div><span class="ceja">la membresía</span><h2 id="h-ben">${esc(m.titulo)}</h2></div><p>${esc(m.apoyo)}</p></div>
+    <ul class="destacadas">${destacadas}</ul>
+    <div class="resto">
+      <button class="btn linea ver-todo" type="button" aria-expanded="false" aria-controls="resto-lista"><span class="cerrado">ver todo lo demás (${m.portadas.length})</span><span class="abierto">ocultar</span></button>
+      <ul class="rejilla" id="resto-lista" hidden>${tarjetas}</ul>
+    </div>
     <p class="ben-acc"><a class="btn" href="#registro" data-cta="membresia">regístrame gratis al webinar</a></p>
   </div>
   <dialog class="detalle" id="detalle" aria-labelledby="d-titulo">

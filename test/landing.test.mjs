@@ -169,7 +169,7 @@ test("producción no arranca si falta algo", async () => {
   await assert.rejects(crearApp({ MODO: "produccion", DATA_DIR: os.tmpdir() }, { log: silencio, sinWorker: true }), /falta/);
 });
 
-test("diseño de Figma: galería, membresía y semana se ven en revisión; las fotos se sirven", async () => {
+test("diseño: galería, membresía destacada; las fotos se sirven en revisión", async () => {
   const app = await levantar({});
   try {
     const html = await (await fetch(app.url + "/")).text();
@@ -181,11 +181,41 @@ test("diseño de Figma: galería, membresía y semana se ven en revisión; las f
     } else {
       assert.doesNotMatch(html, /\/assets\/fotos\//);
     }
-    assert.match(html, /todo lo que hay adentro/);
-    assert.equal((html.match(/class="tarjeta"/g) || []).length, 16);
-    assert.match(html, /así se ve una semana/);
+    assert.match(html, /lo que tienes adentro/);
+    assert.equal((html.match(/class="dest"/g) || []).length, 4, "4 destacadas: las clases en vivo primero");
+    assert.ok(html.indexOf("clases de finanzas en vivo") < html.indexOf("clases de inversiones en vivo"));
+    assert.equal((html.match(/class="tarjeta"/g) || []).length, 12);
+    assert.match(html, /id="resto-lista" hidden/);
+    assert.doesNotMatch(html, /así se ve una semana/);
     assert.match(html, /class="hero-cd" data-cd/);
   } finally { app.cerrar(); }
+});
+
+test("calendario de diciembre, perfil de Rodrigo y onboarding por pasos", async () => {
+  const app = await levantar({});
+  try {
+    const html = await (await fetch(app.url + "/")).text();
+    assert.equal((html.match(/class="c-d c-n"/g) || []).length, 3, "las 3 noches marcadas");
+    assert.match(html, /data-f="2026-12-15" data-noche="0"/);
+    assert.equal((html.match(/class="c-v"/g) || []).length, 1, "diciembre 2026 empieza martes");
+    assert.match(html, /acá va la foto de Rodrigo/);
+    assert.match(html, /class="hitos"/);
+    for (const paso of ["nombre", "contacto", "ocupacion", "ahorro", "invertir", "final"]) assert.match(html, new RegExp(`data-paso="${paso}"`));
+    assert.match(html, /name="ahorroMes" value="300_800"/);
+    assert.match(html, /name="ocupacion" value="dependiente" id="f-ocup" required/);
+  } finally { app.cerrar(); }
+});
+
+test("onboarding: ahorro e intención de invertir son opcionales y van a Brevo solo si se contestan", () => {
+  const base = { nombre: "Ana", correo: "ana@example.com", whatsapp: "987654321", ocupacion: "negocio", mayor18: true };
+  const sin = validarRegistro(base);
+  assert.ok(sin.ok);
+  assert.equal(contactoBrevo({ ...sin.datos, fecha: "x" }, { attrNombre: "NOMBRE", attrWhatsapp: "WHATSAPP", attrFechaRegistro: "F", listId: 1 }).attributes.AHORRO_MES, undefined);
+  const con = validarRegistro({ ...base, ahorroMes: "800_2000", invertir: "ya" });
+  const a = contactoBrevo({ ...con.datos, fecha: "x" }, { attrNombre: "NOMBRE", attrWhatsapp: "WHATSAPP", attrFechaRegistro: "F", listId: 1 }).attributes;
+  assert.equal(a.AHORRO_MES, "800_2000");
+  assert.equal(a.INVERTIR_AHORA, "ya");
+  assert.ok(validarRegistro({ ...base, ahorroMes: "un_millon" }).errores.ahorroMes);
 });
 
 test("producción no muestra fotos sin permiso ni secciones sin aprobar", async () => {
