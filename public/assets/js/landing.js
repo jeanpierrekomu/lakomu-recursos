@@ -72,17 +72,13 @@ if ("IntersectionObserver" in window && !reducido.matches){
 }
 
 /* ---------- calendario de las 3 noches ---------- */
-var cal = $("#webinar");
-if (cal && $(".cal", cal)){
+var cal = $(".cal");
+if (cal){
   var selNoche = function(i){
     $$("[data-noche]", cal).forEach(function(b){ b.setAttribute("aria-pressed", String(+b.dataset.noche === i)); });
     $$(".cal-noche", cal).forEach(function(pn){ pn.hidden = +pn.dataset.panel !== i; });
   };
-  cal.addEventListener("click", function(e){
-    var b = e.target.closest("[data-noche]"); if (!b) return;
-    selNoche(+b.dataset.noche);
-    if (b.classList.contains("banner")) $(".cal-det", cal).scrollIntoView({behavior: reducido.matches ? "auto" : "smooth", block:"center"});
-  });
+  cal.addEventListener("click", function(e){ var b = e.target.closest("[data-noche]"); if (b) selNoche(+b.dataset.noche); });
   var hoy = new Date(ahora() + D.desfaseMs).toISOString().slice(0,10);
   var celdaHoy = $('[data-f="' + hoy + '"]', cal); if (celdaHoy) celdaHoy.classList.add("hoy");
   var textoFalta = function(i){

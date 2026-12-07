@@ -13,31 +13,25 @@
       "fecha": "2026-12-15",
       "dia": "martes 15",
       "diaCorto": "mar 15",
-      "tema": "finanzas: por qué no te alcanza para ahorrar y cómo cambiarlo desde este mes",
-      "paso": "ordenas tu plata",
-      "resultado": "sabes en qué se te va la plata y cuánto puedes separar cada mes",
-      "area": "finanzas",
-      "img": "P04_finanzas"
+      "tema": "por dónde empezar si nunca has invertido, con un experimento que hacemos juntos en vivo",
+      "paso": "empiezas",
+      "resultado": "sales sabiendo cuál es tu primer paso"
     },
     {
       "fecha": "2026-12-16",
       "dia": "miércoles 16",
       "diaCorto": "mié 16",
-      "tema": "emprendimiento: startups, negocios y cómo automatizar con IA para empezar algo propio",
-      "paso": "construyes algo tuyo",
-      "resultado": "una forma concreta de generar un ingreso extra",
-      "area": "emprendimiento",
-      "img": "P05_emprendimiento"
+      "tema": "las 4 cosas que conviene tener listas antes de invertir tu primer sol (y cuántas ya tienes)",
+      "paso": "te preparas",
+      "resultado": "revisas qué te falta antes de poner tu primer sol"
     },
     {
       "fecha": "2026-12-17",
       "dia": "jueves 17",
       "diaCorto": "jue 17",
-      "tema": "inversiones: dónde poner tu plata para que trabaje por ti, aunque empieces con poco",
-      "paso": "la haces crecer",
-      "resultado": "sabes dónde poner tu plata y por dónde empezar",
-      "area": "inversiones",
-      "img": "P06_inversiones_fm"
+      "tema": "cómo seguir después del webinar, y algo nuevo que venimos armando en La Komu",
+      "paso": "sigues",
+      "resultado": "te llevas un plan para después del webinar"
     }
   ],
   "fechasTexto": "martes 15, miércoles 16 y jueves 17 de diciembre",
@@ -48,7 +42,7 @@
     "plataforma": "Zoom",
     "respaldo": "YouTube",
     "mostrarCupo": false,
-    "cupo": "500"
+    "cupo": "1.000"
   },
   "formulario": {
     "whatsappObligatorio": true,
@@ -533,18 +527,6 @@
       "que": "Revisar las preguntas por persona que están en el Notion de La Komu y ajustar el onboarding",
       "quien": "Rodrigo / Jean",
       "bloquea": false
-    },
-    {
-      "id": "oferta",
-      "que": "Aprobar la oferta de la cohort (oferta.aprobado): beneficios, los 4 negocios del marketplace y si los 50 cupos van (tope real)",
-      "quien": "Rodrigo / Darío",
-      "bloquea": false
-    },
-    {
-      "id": "legal_darío",
-      "que": "Legal confirma a quién puede contactar Darío para cerrar: sin la casilla de novedades marcada, el aviso solo permite escribir sobre el webinar",
-      "quien": "Legal",
-      "bloquea": true
     }
   ],
   "membresia": {
@@ -559,18 +541,6 @@
       "persona": "en persona y desde el día uno"
     },
     "portadas": [
-      [
-        "P04_finanzas",
-        "camino",
-        "finanzas de un futuro millonario",
-        "ordena tu plata: la base de todo lo demás"
-      ],
-      [
-        "P05_emprendimiento",
-        "camino",
-        "después, construye algo tuyo",
-        "la segunda parte del Camino al Millón"
-      ],
       [
         "P07_deepdive",
         "vivo",
@@ -594,6 +564,18 @@
         "vivo",
         "marketing, comunicación, IA y más",
         "clases especiales con un tema por sesión"
+      ],
+      [
+        "P05_emprendimiento",
+        "camino",
+        "después, construye algo tuyo",
+        "la segunda parte del Camino al Millón"
+      ],
+      [
+        "P06_inversiones_fm",
+        "camino",
+        "y aprende a hacerla crecer",
+        "la tercera parte del Camino al Millón"
       ],
       [
         "P15_habilidades",
@@ -634,25 +616,25 @@
     ],
     "destacadas": [
       {
-        "img": "P06_inversiones_fm",
-        "nombre": "inversiones de un futuro millonario",
-        "titulo": "clases de inversiones en vivo",
-        "linea": "dónde poner tu plata para que crezca, explicado paso a paso",
-        "cuando": "cada jueves"
-      },
-      {
-        "img": "P09_inversiones_leo",
-        "nombre": "inversiones con Leo",
-        "titulo": "pregúntale a quien invierte",
-        "linea": "Leo lo baja a tierra y le puedes preguntar lo que quieras",
-        "cuando": "cada miércoles"
-      },
-      {
         "img": "P12_chancho",
         "nombre": "salvando al chancho",
         "titulo": "clases de finanzas en vivo",
         "linea": "tus finanzas de todos los días, explicadas en vivo y con tus preguntas. ya van 28 volúmenes",
         "cuando": "en vivo"
+      },
+      {
+        "img": "P09_inversiones_leo",
+        "nombre": "inversiones con Leo",
+        "titulo": "clases de inversiones en vivo",
+        "linea": "Leo lo baja a tierra y le puedes preguntar lo que quieras",
+        "cuando": "cada miércoles"
+      },
+      {
+        "img": "P04_finanzas",
+        "nombre": "camino al millón",
+        "titulo": "el camino completo, paso a paso",
+        "linea": "primero ordenas tu plata, después construyes algo tuyo y al final la haces crecer",
+        "cuando": "cada jueves"
       },
       {
         "img": "P14_tutorial_pablo",
@@ -698,74 +680,5 @@
   "textosNuevos": {
     "aprobado": false,
     "_nota": "pasos y resultados de cada noche, historias de las fotos, perfil de Rodrigo y destacados de la membresía (7-dic). Rodrigo los aprueba o los cambia."
-  },
-  "dolor": {
-    "mostrar": true,
-    "titulo": "¿cuál de estas te pasa?",
-    "casos": [
-      [
-        "no me alcanza para ahorrar",
-        "trabajas, te pagan y a fin de mes no queda nada. ni sabes bien en qué se fue"
-      ],
-      [
-        "tengo plata, pero no sé dónde invertirla",
-        "la tienes quieta en el banco porque no sabes en qué confiar ni por dónde empezar"
-      ],
-      [
-        "las dos",
-        "no sabes ahorrar y tampoco dónde invertir. es lo más común, y tiene arreglo"
-      ]
-    ],
-    "cierre": "en estas 3 noches vemos las tres. y lo hacemos con gente que está en lo mismo que tú",
-    "gancho": "la gratificación de diciembre se paga hasta el 15. y para enero, ¿cuánto te queda? la noche 1 es ese mismo martes 15: el momento justo para aprender a guardarla"
-  },
-  "oferta": {
-    "mostrar": true,
-    "aprobado": false,
-    "_nota": "oferta de la cohort de diciembre (llamada 7-dic). Sin precio en la página: se presenta en vivo. cupos solo si es un tope real.",
-    "ceja": "lo que se abre al final del webinar",
-    "titulo": "un año en la red de futuros millonarios",
-    "apoyo": "la oferta es la comunidad: un club privado de gente que ya está cambiando sus hábitos con la plata. lo que más valoran los komunitarios es la gente",
-    "cupos": 50,
-    "cuposTexto": "50 cupos para la cohort de diciembre. si se llenan, la siguiente abre en enero",
-    "items": [
-      [
-        "un año de Pablo",
-        "nuestra IA financiera, para tus cuentas de todos los días",
-        "pablo"
-      ],
-      [
-        "las clases semanales",
-        "inversiones de un futuro millonario los jueves, inversiones con Leo y Salvando al Chancho. todas quedan grabadas",
-        ""
-      ],
-      [
-        "una asesoría 1 a 1",
-        "con Rodrigo o con alguien del equipo que sepa de lo que tú necesitas",
-        ""
-      ],
-      [
-        "el marketplace komunitario",
-        "descuentos en negocios de komunitarios (ya son 4) y, si tienes negocio, un lugar para conseguir clientes adentro",
-        ""
-      ]
-    ],
-    "pie": "cómo entrar y cuánto cuesta lo cuenta Rodrigo en vivo. cada noche, desde un ángulo distinto",
-    "falta": "confirmar que el 50% es sobre el precio que de verdad se cobra (si no, Indecopi lo considera engañoso), los 4 negocios del marketplace, que los 50 cupos son un tope real y el número de Darío (VENTAS_WHATSAPP)",
-    "principal": {
-      "titulo": "un año en La Komu",
-      "texto": "eventos en vivo, encuentros en persona y un grupo cerrado de gente que quiere lo mismo que tú. entras con la cohort de diciembre: un grupo que empieza junto y avanza junto"
-    },
-    "bonosTitulo": "y encima, de regalo",
-    "condiciones": "Rodrigo la presenta en vivo con 50% de descuento y en 3 cuotas sin intereses",
-    "cuotas": {
-      "texto": "¿prefieres pagar en cuotas? escríbele a Darío",
-      "mensaje": "hola Darío, vengo de la página del webinar Camino al Millón y quiero saber de las cuotas de La Komu",
-      "_nota": "el número va en la variable de entorno VENTAS_WHATSAPP (el repo es público). sin ella, el botón no sale"
-    }
-  },
-  "pablo": {
-    "url": "https://usapablo.com",
-    "pie": "La Komu y Pablo son del mismo equipo"
   }
 }
