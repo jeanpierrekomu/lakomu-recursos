@@ -409,7 +409,7 @@
     },
     "perfil": {
       "aprobado": false,
-      "foto": "",
+      "foto": "rodrigo-retiro.webp",
       "fotoAlt": "Rodrigo en el escenario del retiro de La Komu",
       "hitos": [
         [
@@ -423,7 +423,7 @@
           "logo-komu"
         ]
       ],
-      "falta": "la foto de Rodrigo en el escenario del retiro (carpeta «videodiarios» del Drive) y su trayectoria"
+      "falta": "su trayectoria: de dónde viene, cómo empezó, qué le salió mal y en qué va hoy. que la dicte y va acá"
     },
     "web": "https://lakomu.org",
     "logoQueEs": "logo-komu"
