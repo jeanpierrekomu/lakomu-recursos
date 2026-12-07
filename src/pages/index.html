@@ -196,9 +196,14 @@
               <label class="sr" for="f-wa">número de WhatsApp</label>
               <input class="ctrl" id="f-wa" name="whatsapp" type="tel" autocomplete="tel-national" inputmode="tel" maxlength="20" placeholder="999 999 999" {{#if waObligatorio}}required{{/if}} aria-describedby="a-wa e-wa">
             </div>
-            <span class="ayuda" id="a-wa">solo para el grupo y los avisos de este bootcamp</span>
+            <span class="ayuda" id="a-wa">solo para unirte al grupo privado del bootcamp</span>
             <span class="err" id="e-wa"></span>
           </div>
+          <div class="campo-ch">
+            <label class="check"><input type="checkbox" id="f-18" name="mayor18" value="si" required aria-describedby="e-18"><span>confirmo que tengo 18 años o más</span></label>
+            <span class="err" id="e-18"></span>
+          </div>
+          <p class="aviso-c">tus datos los trata {{organiza}} según el <a href="{{avisoUrl}}" target="_blank" rel="noopener">aviso de privacidad</a></p>
         </fieldset>
 
         <fieldset class="paso-f" data-paso="ocupacion" aria-describedby="e-ocup">
@@ -210,25 +215,22 @@
         {{{pasosPerfilHtml}}}
 
         <fieldset class="paso-f" data-paso="final">
-          <legend class="p-preg">último paso</legend>
+          <legend class="p-preg"><span class="solo-pasos" id="f-felic">{{felicitaciones}}</span><span class="sin-pasos">último paso</span></legend>
+          <div class="festejo solo-pasos">{{{festejoHtml}}}</div>
           <div class="campo">
             <label for="f-espera">{{pregunta}} <span class="op">(opcional)</span></label>
-            <textarea class="ctrl" id="f-espera" name="espera" maxlength="280" rows="3" aria-describedby="a-espera"></textarea>
-            <span class="ayuda cuenta"><span id="a-espera">{{preguntaAyuda}}</span><span id="c-espera" aria-hidden="true">0 / 280</span></span>
-          </div>
-          <div class="campo-ch">
-            <label class="check"><input type="checkbox" id="f-18" name="mayor18" value="si" required aria-describedby="e-18"><span>confirmo que tengo 18 años o más</span></label>
-            <span class="err" id="e-18"></span>
+            <textarea class="ctrl" id="f-espera" name="espera" maxlength="280" rows="3" aria-describedby="c-espera"></textarea>
+            <span class="ayuda cuenta"><span></span><span id="c-espera" aria-hidden="true">0 / 280</span></span>
           </div>
           <label class="check"><input type="checkbox" id="f-mkt" name="marketing" value="si"><span>{{casillaMarketing}} <span class="op">opcional</span></span></label>
-          <p class="aviso">{{avisoCorto}} Detalle en el <a href="{{avisoUrl}}">aviso de privacidad</a>.</p>
+          <details class="leer"><summary>leer más</summary><p class="aviso">{{avisoCorto}} Detalle en el <a href="{{avisoUrl}}">aviso de privacidad</a>.</p></details>
         </fieldset>
 
         <div class="trampa" aria-hidden="true"><label for="f-web">no llenar</label><input id="f-web" name="web" type="text" tabindex="-1" autocomplete="off"></div>
 
         <div class="onb-pie">
           <button class="btn grande" type="button" id="onb-sig" hidden>seguir</button>
-          <button class="btn grande" type="submit" id="f-enviar"><span class="normal">regístrame gratis</span><span class="cargando">registrando…</span></button>
+          <button class="btn grande" type="submit" id="f-enviar"><span class="normal"><span class="solo-pasos">{{botonFinal}}</span><span class="sin-pasos">regístrame gratis</span></span><span class="cargando">un momento…</span></button>
           <p class="pie-form">organiza {{organiza}} · RUC {{ruc}} · solo mayores de 18 · dudas a <a href="mailto:{{contacto}}">{{contacto}}</a></p>
         </div>
       </form>

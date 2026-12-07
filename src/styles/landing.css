@@ -440,6 +440,53 @@ h1 .oro,h2 .oro{color:var(--oro)}
 .logo-falta{display:inline-grid;place-items:center;width:max-content;white-space:nowrap;height:32px;padding:0 12px;border:1px dashed currentColor;font:500 11px/1 var(--X);letter-spacing:.12em;text-transform:uppercase;opacity:.6}
 @media (max-width:899px){.c-portada{margin:-28px -20px 22px}}
 
+/* ---- 8-dic (ronda 3): último paso con festejo, «leer más», gracias con grupo y temporizador ---- */
+.solo-pasos{display:none}
+.modo-pasos .solo-pasos{display:inline}
+.modo-pasos .festejo.solo-pasos{display:block}
+.modo-pasos .sin-pasos{display:none}
+.festejo{margin:-8px 0 26px;border-radius:var(--radio);overflow:hidden}
+.festejo svg,.g-festejo svg{display:block;width:100%;height:auto}
+.aviso-c{margin:4px 0 0;font-size:13px;line-height:1.5;color:var(--lav)}
+.aviso-c a{color:inherit}
+.leer{margin:-4px 0 22px 36px;font-size:13px;color:var(--lav)}
+.leer summary{cursor:pointer;width:max-content;text-decoration:underline;text-underline-offset:3px}
+.leer .aviso{margin:10px 0 0}
+.g-festejo{margin-bottom:30px;border-radius:var(--radio);overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.g-ceja{font:500 12px/1.4 var(--X);letter-spacing:.22em;text-transform:uppercase;color:var(--oro);margin-bottom:12px}
+.gracias-pag h1{color:var(--crema)}
+.g-grupo{margin-top:36px;padding:30px 30px 26px;border:1px solid var(--oro);border-radius:var(--radio);background:rgba(251,169,32,.07)}
+.g-grupo h2{font-size:26px;line-height:1.2}
+.g-grupo > p{margin-top:10px;color:var(--lav);font-size:16px}
+.g-timer[hidden]{display:none}
+.g-timer{display:flex;align-items:center;gap:16px;margin-top:22px}
+.g-timer svg{flex:none;width:56px;height:56px;transform:rotate(-90deg)}
+.g-t-fondo{fill:none;stroke:var(--linea-o);stroke-width:4}
+.g-t-arco{fill:none;stroke:var(--oro);stroke-width:4;stroke-linecap:round;transition:stroke-dashoffset 1s linear}
+.g-timer p{display:flex;align-items:baseline;gap:12px;margin:0}
+.g-timer p > span{font:700 34px/1 var(--H);color:var(--oro);min-width:1.2em}
+.g-timer small{font-size:15px;color:var(--crema)}
+.g-timer .g-check{display:none;transform:none}
+.g-timer.ok svg:not(.g-check),.g-timer.ok p > span{display:none}
+.g-timer.ok .g-check{display:block;width:44px;height:44px;animation:entra .3s ease}
+.g-parar[hidden]{display:none}
+.g-wa{display:flex;justify-content:center;width:100%;margin-top:20px}
+.g-parar{display:block;margin:14px auto 0;background:none;border:0;color:var(--lav);font:inherit;font-size:14px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.g-nota{margin-top:10px;color:var(--lav);font-size:14px}
+.g-noches{list-style:none;margin:34px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.g-noches li{padding:16px;border:1px solid var(--linea-o);border-radius:var(--radio)}
+.g-noches .gn-n{display:block;font:500 11px/1.4 var(--X);letter-spacing:.14em;text-transform:uppercase;color:var(--lav)}
+.g-noches b{display:block;margin-top:6px;font:700 18px/1.2 var(--H);color:var(--crema)}
+.g-correo{color:var(--lav);font-size:15px}
+@media (max-width:899px){
+  .g-festejo{margin-bottom:22px}.g-festejo svg{height:120px}
+  .gracias-pag{padding-top:calc(var(--barra) + 24px)}
+  .gracias-pag .sub{font-size:17px}
+  .g-grupo{margin-top:26px;padding:24px 18px 20px}.g-grupo h2{font-size:22px}
+  .g-noches{grid-template-columns:1fr}
+  .leer{margin-left:0}
+}
+
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
   *,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important}

@@ -1,7 +1,8 @@
 import { calcularFuente, limpiarUtm } from "./fuente.mjs";
 
 /**
- * Preguntas del onboarding (config: formulario.onboarding.preguntas). Todas opcionales.
+ * Preguntas del onboarding (config: formulario.onboarding.preguntas). En la página son obligatorias; acá se
+ * aceptan vacías para no perder un registro que llegue sin JavaScript.
  * Se guarda una respuesta solo si es una de sus opciones y si su condición «si» se cumple
  * con lo que la persona contestó antes (así una rama que no le tocaba no se cuela).
  */
@@ -18,7 +19,7 @@ export function validarPerfil(perfil, ocupacion, preguntas) {
   return ok;
 }
 
-export const OCUPACIONES = ["dependiente", "independiente", "negocio", "estudiante", "estudia_trabaja", "sin_trabajo", "otro"];
+export const OCUPACIONES = ["dependiente", "independiente", "negocio", "estudiante", "estudia_trabaja", "sin_trabajo"];
 
 const si = (v) => v === true || v === "si" || v === "on" || v === "true" || v === "1";
 

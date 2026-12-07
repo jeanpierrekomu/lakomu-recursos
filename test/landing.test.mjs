@@ -202,7 +202,7 @@ test("calendario de diciembre, perfil de Rodrigo y onboarding por pasos", async 
     assert.match(html, /class="hitos"/);
     for (const paso of ["nombre", "contacto", "ocupacion", "negocioEtapa", "rubro", "ahorroMes", "invertir", "experiencia", "dolor", "meta", "final"]) assert.match(html, new RegExp(`data-paso="${paso}"`));
     assert.match(html, /name="p_ahorroMes" value="300_800"/);
-    assert.match(html, /data-paso="negocioEtapa" data-opcional data-si='\{&quot;ocupacion&quot;:\[&quot;negocio&quot;/);
+    assert.match(html, /data-paso="negocioEtapa" data-perfil data-si='\{&quot;ocupacion&quot;:\[&quot;negocio&quot;/);
     assert.match(html, /name="ocupacion" value="dependiente" id="f-ocup" required/);
   } finally { app.cerrar(); }
 });
@@ -236,4 +236,27 @@ test("onboarding con ramas: solo se guarda lo que le tocaba contestar y va a Bre
 test("producción no muestra fotos sin permiso ni secciones sin aprobar", async () => {
   const env = { MODO: "produccion", SITE_URL: "https://x.lakomu.org", BREVO_API_KEY: "k", BREVO_LIST_ID: "1", WHATSAPP_GRUPO_URL: "https://chat.whatsapp.com/A", ADMIN_TOKEN: "x".repeat(24), PRIVACIDAD_APROBADA: "1", DATA_DIR: os.tmpdir() };
   await assert.rejects(crearApp(env, { log: silencio, sinWorker: true }), /membresia\.aprobado/);
+});
+
+test("ronda 3: grupos repartidos parejo, el mismo correo no cambia de grupo, sin «otra cosa»", async () => {
+  const grupos = ["A1", "A2", "B1", "B2", "C1", "C2"].map((x) => "https://chat.whatsapp.com/" + x);
+  const app = await levantar({ WHATSAPP_GRUPOS: grupos.join(",") });
+  try {
+    const manda = async (correo, extra = {}) => (await fetch(app.url + "/api/registro", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...base, correo, ...extra }) })).json();
+    const r = [];
+    for (let i = 0; i < 7; i++) r.push((await manda(`p${i}@ejemplo.com`)).grupo);
+    assert.deepEqual(r, [0, 1, 2, 3, 4, 5, 0]);
+    assert.equal((await manda("p1@ejemplo.com", { espera: "algo", marketing: true })).grupo, 1, "el último paso no mueve el reparto");
+    assert.equal((await fetch(app.url + "/api/registro", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...base, ocupacion: "otro" }) })).status, 422);
+    const html = await (await fetch(app.url + "/")).text();
+    assert.doesNotMatch(html, /otra cosa|prefiero no decirlo|no estoy seguro|saltar"/);
+    assert.match(html, /empieza mi camino/);
+    assert.match(html, /<details class="leer"><summary>leer más<\/summary>/);
+    assert.match(html, /solo para unirte al grupo privado del bootcamp/);
+    assert.match(html, /team@lakomu\.org/);
+    const g = await (await fetch(app.url + "/gracias/")).text();
+    assert.match(g, /¡felicitaciones/);
+    assert.match(g, /id="g-timer"/);
+    assert.ok(g.includes(JSON.stringify(grupos)), "los 6 links van a la página de gracias");
+  } finally { app.cerrar(); }
 });

@@ -7,7 +7,7 @@ import path from "node:path";
 import zlib from "node:zlib";
 import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
-import { render, minCss, contexto, ics, fotosVisibles } from "./render.mjs";
+import { render, minCss, contexto, ics, fotosVisibles, gruposWhatsapp } from "./render.mjs";
 import { validarRegistro } from "./validar.mjs";
 import { Cola } from "./cola.mjs";
 
@@ -34,8 +34,9 @@ export async function crearApp(env = process.env, opciones = {}) {
   const faltan = [];
   if (!env.BREVO_API_KEY) faltan.push("BREVO_API_KEY");
   if (!env.BREVO_LIST_ID) faltan.push("BREVO_LIST_ID");
-  if (!env.WHATSAPP_GRUPO_URL) faltan.push("WHATSAPP_GRUPO_URL");
-  else if (!/^https:\/\/(chat\.whatsapp\.com|wa\.me|whatsapp\.com)\//.test(env.WHATSAPP_GRUPO_URL)) faltan.push("WHATSAPP_GRUPO_URL (tiene que ser un link https de WhatsApp)");
+  const grupos = gruposWhatsapp(env);
+  if (!grupos.length) faltan.push("WHATSAPP_GRUPOS (o WHATSAPP_GRUPO_URL)");
+  else if (!grupos.every((g) => /^https:\/\/(chat\.whatsapp\.com|wa\.me|whatsapp\.com)\//.test(g))) faltan.push("WHATSAPP_GRUPOS (cada uno tiene que ser un link https de WhatsApp)");
   if (!env.SITE_URL || !env.SITE_URL.startsWith("https://")) faltan.push("SITE_URL (https)");
   if (!env.ADMIN_TOKEN || env.ADMIN_TOKEN.length < 24) faltan.push("ADMIN_TOKEN (24+ caracteres)");
   if (env.PRIVACIDAD_APROBADA !== "1") faltan.push("PRIVACIDAD_APROBADA=1 (ok de Legal al aviso)");
@@ -199,7 +200,16 @@ export async function crearApp(env = process.env, opciones = {}) {
       return json(res, 503, { ok: false, error: "no pudimos registrarte. intenta de nuevo en un momento" });
     }
     if (esForm) { res.writeHead(303, { location: "/gracias/" }); return res.end(); }
-    return json(res, 200, { ok: true });
+    // Reparto parejo entre los grupos: el que vuelve con el mismo correo (el último paso) no mueve la cuenta.
+    return json(res, 200, { ok: true, grupo: grupoDe(d.correo) });
+  }
+
+  const asignados = new Map();
+  let siguienteGrupo = 0;
+  function grupoDe(correo) {
+    if (grupos.length < 2) return 0;
+    if (!asignados.has(correo)) { asignados.set(correo, siguienteGrupo++ % grupos.length); if (asignados.size > 50000) asignados.clear(); }
+    return asignados.get(correo);
   }
 
   function autorizado(req) {

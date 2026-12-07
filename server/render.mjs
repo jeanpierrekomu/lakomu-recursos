@@ -113,7 +113,13 @@ export function contexto(cfg, env, css) {
     ruc: cfg.legal.ruc,
     contacto: cfg.legal.contacto,
     avisoUrl: cfg.legal.avisoUrl,
-    grupoUrl: env.WHATSAPP_GRUPO_URL || "",
+    grupoUrl: gruposWhatsapp(env)[0] || "",
+    gruposJson: JSON.stringify(gruposWhatsapp(env)).replace(/</g, "\\u003c"),
+    felicitaciones: cfg.formulario.felicitaciones || "¡felicitaciones, ya estás registrado! un paso más",
+    botonFinal: cfg.formulario.botonFinal || "empieza mi camino",
+    festejoHtml: festejoSvg("f"),
+    festejoGraciasHtml: festejoSvg("g"),
+    nochesGraciasHtml: cfg.noches.map((n, i) => `<li><span class="gn-n">noche ${i + 1} · ${esc(n.dia)}</span><b>${esc(n.titulo || n.tema)}</b></li>`).join(""),
     googleCalUrl: googleCalUrl(cfg),
     compartirUrl: "https://wa.me/?text=" + encodeURIComponent(compartirTxt),
     borradoTexto: new Intl.DateTimeFormat("es-PE", { day: "numeric", month: "long", year: "numeric", timeZone: "America/Lima" }).format(borrado),
@@ -197,22 +203,40 @@ function rodrigoHtml(cfg, produccion) {
     </div>`;
 }
 
-const OCUPACION_TEXTOS = [["dependiente", "trabajo en una empresa"], ["independiente", "trabajo por mi cuenta"], ["negocio", "tengo mi negocio"], ["estudiante", "estudio"], ["estudia_trabaja", "estudio y trabajo"], ["sin_trabajo", "ahora mismo no estoy trabajando"], ["otro", "otra cosa"]];
+const OCUPACION_TEXTOS = [["dependiente", "trabajo en una empresa"], ["independiente", "trabajo por mi cuenta"], ["negocio", "tengo mi negocio"], ["estudiante", "estudio"], ["estudia_trabaja", "estudio y trabajo"], ["sin_trabajo", "ahora mismo no estoy trabajando"]];
 
 /** Opciones grandes para tocar (radios). La primera lleva el id que usa la validación. */
 function opciones(nombre, id, lista, requerido) {
   return lista.map(([v, t], i) => `<label class="opcion"><input type="radio" name="${nombre}" value="${esc(v)}"${i === 0 && id ? ` id="${id}"` : ""}${requerido ? " required" : ""}><span>${esc(t)}</span></label>`).join("");
 }
 
-/** Preguntas del onboarding con ramas: cada una dice en «si» cuándo aparece. Todas opcionales. */
+/** Preguntas del onboarding con ramas: cada una dice en «si» cuándo aparece. Todas obligatorias (ronda 3). */
 function pasosPerfilHtml(cfg) {
   const o = cfg.formulario.onboarding;
   if (!o?.mostrarPerfil) return "";
-  return (o.preguntas || []).map((q) => `<fieldset class="paso-f" data-paso="${esc(q.id)}" data-opcional${q.si ? ` data-si='${esc(JSON.stringify(q.si))}'` : ""}>
+  return (o.preguntas || []).map((q) => `<fieldset class="paso-f" data-paso="${esc(q.id)}" data-perfil${q.si ? ` data-si='${esc(JSON.stringify(q.si))}'` : ""} aria-describedby="e-p-${esc(q.id)}">
           <legend class="p-preg">${esc(q.pregunta)}</legend>
           ${q.ayuda ? `<p class="p-ayuda">${esc(q.ayuda)}</p>` : ""}
           <div class="opciones">${opciones("p_" + q.id, "", q.opciones, false)}</div>
+          <span class="err" id="e-p-${esc(q.id)}"></span>
         </fieldset>`).join("\n        ");
+}
+
+/** Links de los grupos de WhatsApp (6 grupos, 2 por kasa). WHATSAPP_GRUPOS separados por coma o salto de línea; WHATSAPP_GRUPO_URL sigue sirviendo para uno solo. */
+export function gruposWhatsapp(env) {
+  return String(env.WHATSAPP_GRUPOS || env.WHATSAPP_GRUPO_URL || "").split(/[\s,]+/).map((x) => x.trim()).filter(Boolean);
+}
+
+/** Imagen del último paso y de la página de gracias: el mismo cielo de la portada, con monedas que caen como confeti. */
+function festejoSvg(id) {
+  const conf = [[60, 40, 0], [120, 92, 1], [180, 30, 2], [250, 70, 0], [318, 28, 1], [380, 86, 2], [440, 44, 0], [96, 150, 2], [410, 150, 1], [30, 110, 1], [470, 112, 2]]
+    .map(([x, y, k]) => k === 0 ? `<ellipse cx="${x}" cy="${y}" rx="9" ry="9" fill="#FBA920" stroke="#101130" stroke-width="1.6"/>` : k === 1 ? `<rect x="${x - 4}" y="${y - 9}" width="8" height="18" rx="2" fill="#FFF7E6" opacity=".8" transform="rotate(${(x * 7) % 60 - 30} ${x} ${y})"/>` : `<path d="M${x} ${y - 8}l2.4 5.6 5.6 2.4-5.6 2.4-2.4 5.6-2.4-5.6-5.6-2.4 5.6-2.4z" fill="#FBA920"/>`).join("");
+  return `<svg viewBox="0 0 500 200" preserveAspectRatio="xMidYMid slice" role="img" aria-label="festejo: monedas y estrellas sobre el cielo de noche" xmlns="http://www.w3.org/2000/svg">
+    <defs><linearGradient id="fc${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#101130"/><stop offset="1" stop-color="#262A6B"/></linearGradient></defs>
+    <rect width="500" height="200" fill="url(#fc${id})"/>${conf}
+    <path d="M0 176 Q90 150 180 166 T340 160 T500 156 V200 H0z" fill="#0B0C24"/>
+    <g transform="translate(250 104)"><circle r="44" fill="#FBA920"/><circle r="44" fill="none" stroke="#FFF7E6" stroke-opacity=".35" stroke-width="10"/><path d="M-19 1l13 13 26-28" stroke="#101130" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+  </svg>`;
 }
 
 /** Calendario de diciembre con las 3 noches: se toca un día y se ve qué pasa esa noche. */

@@ -34,7 +34,32 @@ La landing no se frenó por ninguna: cada una tiene un valor por defecto que se 
   - «Camino al millón» sale en amarillo en el titular.
   - Las noches son «controla tus gastos», «aumenta tus ingresos» y «multiplica tu capital». Cada una tiene su portada hecha en código, con el mismo cielo de la página. Se quitaron «empiezas / te preparas / sigues». **Las frases debajo de cada título las escribí yo: que Rodrigo las confirme** (`noches[].tema`).
   - Se quitó el «solo mayores de 18» de la portada. La casilla del formulario y el pie legal se quedan.
-  - El correo de contacto es rodrigo@lakomu.org, también en el aviso de privacidad. **Avisar a Legal**: cambian el correo y el nombre del evento en el aviso.
+  - El correo de contacto era rodrigo@lakomu.org; desde la ronda 3 es team@lakomu.org, también en el aviso de privacidad. **Avisar a Legal**: cambian el correo y el nombre del evento en el aviso.
   - En el pie hay un link a lakomu.org (`komu.web`).
   - Logos: Pablo (`public/assets/img/logo-pablo.webp`) y el emblema de La Komu (`logo-komu.png`, sin fondo) ya están.
   - La foto de Rodrigo es la del escenario del retiro, solo él con los brazos abiertos frente al cartel «libertad financiera» (`public/assets/img/rodrigo-libertad.webp`). En computadora va recortada en vertical; en celular se ve completa y a todo el ancho.
+- **Ronda 3 (8-dic):**
+  - Ya no se pueden saltar preguntas. Si alguien toca «seguir» sin elegir, le sale «elige una opción para seguir». Solo la pregunta abierta del final es opcional.
+  - Ayuda del WhatsApp: «solo para unirte al grupo privado del bootcamp».
+  - Se quitaron estas opciones:
+    - «otra cosa» en a qué te dedicas; queda «ahora mismo no estoy trabajando».
+    - «prefiero no decirlo».
+    - «no estoy seguro».
+  - Ahorro al mes: menos de S/ 300 · 300 a 800 · 800 a 2.000 · más de 2.000.
+  - Se agregó «sí, en mi propio proyecto» a «¿ya invertiste alguna vez?».
+  - Cambiaron dos preguntas: «¿quieres empezar ya?» y «¿qué te gustaría lograr en los próximos 3 meses?».
+  - **Cuándo se registra:** el registro se manda al pasar al último paso, para que «¡felicitaciones, ya estás registrado!» sea verdad. El último paso manda de nuevo la respuesta abierta y la casilla, y eso actualiza el mismo contacto en Brevo. Si la persona cierra la ventana en ese paso, igual la llevamos a gracias.
+  - La casilla «confirmo que tengo 18 años» y la línea «tus datos los trata KOMU AI según el aviso de privacidad» pasaron al paso del correo y WhatsApp. Esto es porque el registro ahora sale antes del último paso.
+  - Casilla de novedades: el texto es «quiero recibir novedades y ofertas de La Komu y Pablo», con el aviso debajo de un «leer más». La versión de la casilla pasa a v2.
+  - **Avisar a Legal:**
+    - La casilla ya no dice «por correo y WhatsApp»; eso queda solo en el aviso.
+    - El aviso ahora va plegado.
+    - Cambió el correo de contacto.
+    - La casilla de 18 años se movió de paso.
+  - El botón final dice «empieza mi camino».
+  - Página de gracias:
+    - Rediseñada con «¡felicitaciones, nombre!» y la misma imagen del último paso.
+    - El grupo de WhatsApp va primero, con un temporizador de 10 segundos que lleva solo al grupo. Se puede parar con «espera, primero quiero ver lo demás», y entonces sale un check.
+    - Debajo van las 3 noches, el calendario y compartir.
+  - **Grupos:** los 6 links van en la variable de entorno `WHATSAPP_GRUPOS`, separados por coma. No van en el repo porque es público. El servidor reparte a la gente entre los 6 por turno, así se llenan parejo. **Falta que Rodrigo diga si cada kasa tiene que recibir gente distinta** (por ejemplo, según a qué se dedica); hoy no se reparte por kasa.
+  - Lo que Rodrigo dejó para confirmar: «ahora mismo no estoy trabajando» se queda, el nombre sigue como «bootcamp» con c y el botón dice «empieza mi camino».
