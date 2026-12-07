@@ -154,7 +154,8 @@ test("páginas: Open Graph, textos legales y sin marcas pendientes visibles", as
   try {
     const html = await (await fetch(app.url + "/?utm_source=email")).text();
     assert.match(html, /og:image" content="https:\/\/webinar\.lakomu\.org\/assets\/img\/og-1200x630\.jpg"/);
-    assert.match(html, /KOMU AI E\.I\.R\.L\. · RUC 20616368185 · solo mayores de 18/);
+    assert.match(html, /KOMU AI E\.I\.R\.L\. · RUC 20616368185 · dudas a/);
+    assert.doesNotMatch(html, /RUC 20616368185 · solo mayores de 18/, "sin «solo mayores de 18» en el pie");
     assert.match(html, /martes 15, miércoles 16 y jueves 17 de diciembre/);
     assert.doesNotMatch(html.replace(/<(script|style)[\s\S]*?<\/\1>/g, ""), /\[(PENDIENTE|CONFIRMAR)/);
     assert.match(html, /name="marketing" value="si">/, "la casilla de marketing va sin marcar");
