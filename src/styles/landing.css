@@ -429,6 +429,15 @@ dialog.onb{width:min(620px,100% - 32px);max-height:calc(100svh - 32px);padding:0
   .modo-pasos .p-preg{font-size:27px}
 }
 
+/* ---- 8-dic: pedidos de Rodrigo ---- */
+h1 .oro,h2 .oro{color:var(--oro)}
+.c-portada{margin:-40px -44px 26px;border-bottom:1px solid var(--linea-o);line-height:0}
+.c-portada svg{display:block;width:100%;height:auto}
+.logo-h,.logo-qe{display:block;height:40px;width:auto;max-width:150px;margin-bottom:10px}
+.logo-qe{height:52px;margin-bottom:16px}
+.logo-falta{display:inline-grid;place-items:center;width:max-content;white-space:nowrap;height:32px;padding:0 12px;border:1px dashed currentColor;font:500 11px/1 var(--X);letter-spacing:.12em;text-transform:uppercase;opacity:.6}
+@media (max-width:899px){.c-portada{margin:-28px -20px 22px}}
+
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
   *,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important}

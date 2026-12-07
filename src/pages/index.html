@@ -3,21 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
-<title>{{nombre}} · webinar gratis con {{anfitrion}} · La Komu</title>
-<meta name="description" content="webinar gratis y en vivo con {{anfitrion}}: {{fechasTexto}}, {{horaTexto}} (hora Lima). {{bajada}}.">
+<title>{{nombre}} · bootcamp gratis con {{anfitrion}} · La Komu</title>
+<meta name="description" content="bootcamp gratis y en vivo con {{anfitrion}}: {{fechasTexto}}, {{horaTexto}} (hora Lima). {{bajada}}.">
 <link rel="canonical" href="{{siteUrl}}/">
 {{#if noindex}}<meta name="robots" content="noindex">{{/if}}
 <meta name="theme-color" content="#101130">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="es_PE">
 <meta property="og:site_name" content="La Komu">
-<meta property="og:title" content="{{nombre}} · webinar gratis con {{anfitrion}}">
+<meta property="og:title" content="{{nombre}} · bootcamp gratis con {{anfitrion}}">
 <meta property="og:description" content="3 noches en vivo: {{fechasCorto}}, {{horaTexto}} hora Lima. Regístrate gratis.">
 <meta property="og:url" content="{{siteUrl}}/">
 <meta property="og:image" content="{{siteUrl}}/assets/img/og-1200x630.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="{{nombre}}: webinar gratis y en vivo, {{fechasCorto}}">
+<meta property="og:image:alt" content="{{nombre}}: bootcamp gratis y en vivo, {{fechasCorto}}">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="{{@/assets/img/favicon.svg}}" type="image/svg+xml">
 <link rel="preload" href="/assets/fonts/special-elite.woff2" as="font" type="font/woff2" crossorigin>
@@ -32,7 +32,7 @@
 <header class="barra" id="barra">
   <div class="in">
     <nav aria-label="principal"><ul>
-      <li><a href="#webinar">el webinar</a></li>
+      <li><a href="#webinar">el bootcamp</a></li>
       <li><a href="#komunidad">la comunidad</a></li>
       <li><a href="#{{navTercero}}">{{navTerceroTexto}}</a></li>
     </ul></nav>
@@ -45,8 +45,8 @@
 <!-- 1 · portada -->
 <section class="hero osc" id="inicio" aria-labelledby="h-hero">
   <div class="txt">
-    <span class="ceja">webinar gratis y en vivo · 3 noches con {{anfitrion}}</span>
-    <h1 id="h-hero">{{titular}}</h1>
+    <span class="ceja">bootcamp gratis y en vivo · 3 noches con {{anfitrion}}</span>
+    <h1 id="h-hero">{{{titularHtml}}}</h1>
     <p class="cuando"><b>{{fechasTexto}}</b> · {{horaTexto}} (hora Lima)</p>
     <div class="hero-cd" data-cd>
       <span class="cd-kicker" data-cd-kicker>empieza en</span>
@@ -69,10 +69,10 @@
 <!-- 2 · qué te llevas -->
 <section class="lleva cla" id="webinar" aria-labelledby="h-lleva">
   <div class="wrap cab revela">
-    <div><span class="ceja">el webinar</span><h2 id="h-lleva">qué te llevas</h2></div>
+    <div><span class="ceja">el bootcamp</span><h2 id="h-lleva">qué te llevas</h2></div>
     <div>
       <p class="bajada">{{bajada}}</p>
-      <div class="datos"><span>gratis</span><span>en vivo por {{plataforma}}</span><span>con {{anfitrion}}</span><span>solo mayores de 18</span></div>
+      <div class="datos"><span>gratis</span><span>en vivo por {{plataforma}}</span><span>con {{anfitrion}}</span></div>
     </div>
   </div>
   <div class="wrap">
@@ -86,7 +86,7 @@
   <div class="wrap">
     {{{galeriaHtml}}}
     {{{rodrigoHtml}}}
-    <div class="que-es revela"><h3>¿y qué es La Komu?</h3><p>{{komuQueEs}}</p></div>
+    <div class="que-es revela">{{{logoQueEsHtml}}}<h3>¿y qué es La Komu?</h3><p>{{komuQueEs}}</p></div>
     {{{testimoniosHtml}}}
   </div>
 </section>
@@ -125,13 +125,13 @@
       <details><summary>¿cómo entro?<span class="signo" aria-hidden="true"></span></summary>
         <div class="r"><p>{{{faqComoEntro}}}</p></div></details>
       <details><summary>¿queda grabado?<span class="signo" aria-hidden="true"></span></summary>
-        <div class="r"><p>sí. si no llegas a alguna noche, después del webinar te mandamos la repetición por correo</p></div></details>
+        <div class="r"><p>sí. si no llegas a alguna noche, después del bootcamp te mandamos la repetición por correo</p></div></details>
       <details><summary>¿necesito saber de finanzas?<span class="signo" aria-hidden="true"></span></summary>
         <div class="r"><p>no. está pensado para que sepas por dónde empezar con tu plata aunque nunca hayas invertido y aunque hoy sientas que no te alcanza</p></div></details>
       <details><summary>¿para qué me piden el WhatsApp?<span class="signo" aria-hidden="true"></span></summary>
-        <div class="r"><p>para el grupo de WhatsApp del webinar: por ahí salen los avisos y el link de cada noche. solo lo usamos para este webinar, salvo que marques la casilla de novedades</p></div></details>
+        <div class="r"><p>para el grupo de WhatsApp del bootcamp: por ahí salen los avisos y el link de cada noche. solo lo usamos para este bootcamp, salvo que marques la casilla de novedades</p></div></details>
       <details><summary>¿puedo registrarme si soy menor de edad?<span class="signo" aria-hidden="true"></span></summary>
-        <div class="r"><p>no. este webinar es solo para mayores de 18</p></div></details>
+        <div class="r"><p>no. este bootcamp es solo para mayores de 18</p></div></details>
     </div>
   </div>
 </section>
@@ -140,8 +140,8 @@
 <section class="cla" id="registro" aria-labelledby="h-reg">
   <div class="wrap"><div class="tarj">
     <div class="reg-intro">
-      <span class="ceja" style="color:var(--lav)">webinar gratis y en vivo</span>
-      <h2 id="h-reg">{{titular}}</h2>
+      <span class="ceja" style="color:var(--lav)">bootcamp gratis y en vivo</span>
+      <h2 id="h-reg">{{{titularHtml}}}</h2>
       <p class="bajada">{{fechasTexto}} · {{horaTexto}} (hora Lima) · en vivo con {{anfitrion}} · trae papel y lápiz</p>
       <p class="mini">{{{registroMiniHtml}}}</p>
       <button class="btn grande abrir-onb" type="button" data-cta="registro" hidden>empezar mi registro · 1 minuto</button>
@@ -154,7 +154,7 @@
           <span class="onb-n" id="onb-n" aria-live="polite"></span>
           <button class="cerrar" type="button" id="onb-cerrar" aria-label="cerrar el registro">×</button>
         </div>
-        <h2 class="sr" id="onb-titulo">registro al webinar</h2>
+        <h2 class="sr" id="onb-titulo">registro al bootcamp</h2>
         <div class="resumen-err" id="resumen-err" role="alert" tabindex="-1" hidden></div>
 
         <fieldset class="paso-f" data-paso="nombre">
@@ -196,7 +196,7 @@
               <label class="sr" for="f-wa">número de WhatsApp</label>
               <input class="ctrl" id="f-wa" name="whatsapp" type="tel" autocomplete="tel-national" inputmode="tel" maxlength="20" placeholder="999 999 999" {{#if waObligatorio}}required{{/if}} aria-describedby="a-wa e-wa">
             </div>
-            <span class="ayuda" id="a-wa">solo para el grupo y los avisos de este webinar</span>
+            <span class="ayuda" id="a-wa">solo para el grupo y los avisos de este bootcamp</span>
             <span class="err" id="e-wa"></span>
           </div>
         </fieldset>
@@ -241,14 +241,14 @@
   <div class="wrap">
     <div class="pie">
       <div><a class="marca" href="#inicio">LA KOMU</a><p>la comunidad de futuros millonarios del Perú</p></div>
-      <ul><li><a href="#webinar">qué te llevas</a></li><li><a href="#komunidad">la comunidad</a></li><li><a href="#preguntas">preguntas</a></li><li><a href="{{avisoUrl}}">aviso de privacidad</a></li><li><a href="mailto:{{contacto}}">{{contacto}}</a></li></ul>
+      <ul><li><a href="#webinar">qué te llevas</a></li><li><a href="#komunidad">la comunidad</a></li><li><a href="#preguntas">preguntas</a></li><li><a href="{{avisoUrl}}">aviso de privacidad</a></li><li><a href="{{komuWeb}}">{{komuWebTexto}}</a></li><li><a href="mailto:{{contacto}}">{{contacto}}</a></li></ul>
     </div>
     <p class="legal">organiza {{organiza}} · RUC {{ruc}} · solo mayores de 18 · dudas a {{contacto}}</p>
   </div>
 </footer>
 
 <div class="barra-movil" id="barra-movil" aria-hidden="true">
-  <small>webinar gratis<br>{{fechasCorto}} · {{horaTexto}} Lima</small>
+  <small>bootcamp gratis<br>{{fechasCorto}} · {{horaTexto}} Lima</small>
   <a class="btn" href="#registro" tabindex="-1" data-cta="barra">regístrame gratis</a>
 </div>
 

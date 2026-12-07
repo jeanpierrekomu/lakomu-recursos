@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 // Arma las páginas a partir de config/evento.json + variables de entorno. Se hace una vez al arrancar.
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
@@ -30,8 +31,8 @@ export function calendario(cfg) {
   const n0 = inicioNoche(cfg.noches[0].fecha, cfg.hora, cfg.desfaseUTC);
   const fin0 = new Date(Date.parse(n0) + cfg.duracionMin * 60000).toISOString();
   return {
-    titulo: `${cfg.nombre} · webinar en vivo con ${cfg.anfitrion}`,
-    desc: `3 noches en vivo (${cfg.fechasCorto}). el link de cada noche llega al grupo de WhatsApp del webinar y a tu correo · trae papel y lápiz · dudas a ${cfg.legal.contacto}`,
+    titulo: `${cfg.nombre} · bootcamp en vivo con ${cfg.anfitrion}`,
+    desc: `3 noches en vivo (${cfg.fechasCorto}). el link de cada noche llega al grupo de WhatsApp del bootcamp y a tu correo · trae papel y lápiz · dudas a ${cfg.legal.contacto}`,
     ini: compacto(n0),
     fin: compacto(fin0),
     rrule: `RRULE:FREQ=DAILY;COUNT=${cfg.noches.length}`,
@@ -53,7 +54,7 @@ export function ics(cfg, ahora = new Date()) {
     "BEGIN:VEVENT", `UID:webinar-camino-al-millon-dic-2026@lakomu`, `DTSTAMP:${compacto(ahora.toISOString())}`,
     `DTSTART:${c.ini}`, `DTEND:${c.fin}`, c.rrule,
     `SUMMARY:${e(c.titulo)}`, `DESCRIPTION:${e(c.desc)}`,
-    "BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${e("en 30 minutos empieza el webinar")}`, "TRIGGER:-PT30M", "END:VALARM",
+    "BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${e("en 30 minutos empieza el bootcamp")}`, "TRIGGER:-PT30M", "END:VALARM",
     "END:VEVENT", "END:VCALENDAR",
   ].map(plegar).join("\r\n") + "\r\n";
 }
@@ -71,6 +72,10 @@ export function contexto(cfg, env, css) {
     nombre: cfg.nombre,
     anfitrion: cfg.anfitrion,
     titular: cfg.titular,
+    titularHtml: esc(cfg.titular).replace("camino al millón", '<span class="oro">camino al millón</span>'),
+    logoQueEsHtml: logoHtml(cfg.komu.logoQueEs, "La Komu", produccion, "logo-qe"),
+    komuWeb: cfg.komu.web || "https://lakomu.org",
+    komuWebTexto: (cfg.komu.web || "https://lakomu.org").replace(/^https?:\/\//, ""),
     bajada: cfg.bajada,
     fechasTexto: cfg.fechasTexto,
     fechasCorto: cfg.fechasCorto,
@@ -86,7 +91,7 @@ export function contexto(cfg, env, css) {
     pasosPerfilHtml: pasosPerfilHtml(cfg),
     rodrigoHtml: rodrigoHtml(cfg, produccion),
     salaTexto: `el link de cada noche te llega al grupo de WhatsApp y a tu correo<br>la sala es ${esc(s.plataforma)}${esc(cupo)}; si se llena, lo ves en vivo por ${esc(s.respaldo)}`,
-    faqComoEntro: `te registras acá y entras al grupo de WhatsApp del webinar. por ahí, y por correo, te llega el link de ${esc(s.plataforma)} de cada noche. si la sala se llena${s.mostrarCupo ? ` (son ${esc(s.cupo)} lugares)` : ""}, lo ves en vivo por ${esc(s.respaldo)}`,
+    faqComoEntro: `te registras acá y entras al grupo de WhatsApp del bootcamp. por ahí, y por correo, te llega el link de ${esc(s.plataforma)} de cada noche. si la sala se llena${s.mostrarCupo ? ` (son ${esc(s.cupo)} lugares)` : ""}, lo ves en vivo por ${esc(s.respaldo)}`,
     komuRodrigo: cfg.komu.rodrigo,
     komuQueEs: cfg.komu.queEs,
     galeriaHtml: galeriaHtml(cfg, produccion),
@@ -116,7 +121,7 @@ export function contexto(cfg, env, css) {
     jsonld: JSON.stringify({
       "@context": "https://schema.org",
       "@type": "EventSeries",
-      name: `${cfg.nombre} · webinar gratis con ${cfg.anfitrion}`,
+      name: `${cfg.nombre} · bootcamp gratis con ${cfg.anfitrion}`,
       description: cfg.bajada,
       eventAttendanceMode: "https://schema.org/OnlineEventAttendanceMode",
       isAccessibleForFree: true,
@@ -165,12 +170,21 @@ function galeriaHtml(cfg, produccion) {
 }
 
 /** Quién te lo cuenta: foto de Rodrigo (si hay) y su trayectoria como línea de tiempo. */
+/** Logo de /assets/img/<nombre>.svg|png|webp si existe; en revisión, un recuadro que dice qué falta. */
+const IMG_DIR = new URL("../public/assets/img/", import.meta.url);
+function logoHtml(nombre, alt, produccion, clase = "logo") {
+  if (!nombre) return "";
+  const ext = ["svg", "png", "webp"].find((e) => existsSync(new URL(`${nombre}.${e}`, IMG_DIR)));
+  if (ext) return `<img class="${clase}" src="/assets/img/${nombre}.${ext}" alt="${esc(alt)}" height="44" loading="lazy" decoding="async">`;
+  return produccion ? "" : `<span class="${clase} logo-falta" role="img" aria-label="falta el logo de ${esc(alt)}">logo ${esc(alt)}</span>`;
+}
+
 function rodrigoHtml(cfg, produccion) {
   const p = cfg.komu.perfil || {};
   const foto = p.foto
     ? `<img src="/assets/img/${esc(p.foto)}" alt="${esc(p.fotoAlt)}" width="640" height="800" loading="lazy" decoding="async">`
-    : produccion ? "" : `<div class="r-vacia" role="img" aria-label="acá va la foto de ${esc(cfg.anfitrion)}"><span>R</span><small>acá va la foto de ${esc(cfg.anfitrion)}</small></div>`;
-  const hitos = (p.hitos || []).map(([t, d], i) => `<li><span class="h-n">${String(i + 1).padStart(2, "0")}</span><div><b>${esc(t)}</b><span>${esc(d)}</span></div></li>`).join("");
+    : produccion ? "" : `<div class="r-vacia" role="img" aria-label="acá va la foto de ${esc(cfg.anfitrion)}"><span>R</span><small>acá va la foto de ${esc(cfg.anfitrion)} en el escenario del retiro</small></div>`;
+  const hitos = (p.hitos || []).map(([t, d, logo], i) => `<li><span class="h-n">${String(i + 1).padStart(2, "0")}</span><div>${logoHtml(logo, t, produccion, "logo-h")}<b>${esc(t)}</b><span>${esc(d)}</span></div></li>`).join("");
   return `<div class="rodrigo${foto ? "" : " sin-foto"}">
       ${foto ? `<figure class="r-foto revela">${foto}</figure>` : ""}
       <div class="r-txt revela">
@@ -202,6 +216,28 @@ function pasosPerfilHtml(cfg) {
 }
 
 /** Calendario de diciembre con las 3 noches: se toca un día y se ve qué pasa esa noche. */
+/** Portada de cada noche, hecha en SVG con el mismo cielo, luna y colores de la portada de la página. */
+function portadaNoche(i) {
+  const estrellas = [[40, 34], [96, 70], [150, 26], [232, 52], [300, 22], [372, 64], [430, 30], [470, 88], [60, 120], [404, 116]]
+    .map(([x, y], k) => `<circle cx="${x}" cy="${y}" r="${k % 3 ? 1.2 : 1.9}" fill="#FFF7E6" opacity="${k % 2 ? .55 : .9}"/>`).join("");
+  const motivo = [
+    // 1 · controla tus gastos: un frasco que guarda monedas
+    `<g transform="translate(250 92)"><rect x="-58" y="-10" width="116" height="20" rx="4" fill="#FBA920"/><path d="M-50 10h100v94a16 16 0 0 1-16 16h-68a16 16 0 0 1-16-16z" fill="#FFF7E6" fill-opacity=".1" stroke="#FFF7E6" stroke-width="3"/>${[[-22, 98], [6, 98], [32, 98], [-8, 84], [20, 84], [6, 70]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="15" ry="6" fill="#FBA920" stroke="#101130" stroke-width="2"/>`).join("")}<circle cx="58" cy="-34" r="12" fill="#FBA920"/><path d="M58 -40v12M54 -36h8" stroke="#101130" stroke-width="2.4" stroke-linecap="round"/><path d="M44 -24q-14 8-24 14" stroke="#FBA920" stroke-width="2.4" stroke-dasharray="4 5" fill="none"/></g>`,
+    // 2 · aumenta tus ingresos: tres torres que suben
+    `<g transform="translate(250 196)">${[[-78, 44], [-18, 80], [42, 124]].map(([x, h], k) => `<rect x="${x}" y="${-h}" width="40" height="${h}" fill="${k === 2 ? "#FBA920" : "#FFF7E6"}" fill-opacity="${k === 2 ? 1 : .16 + k * .14}"/>`).join("")}<path d="M-96 -58 L-30 -92 L22 -112 L84 -150" stroke="#FBA920" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M70 -152 L86 -151 L82 -136" stroke="#FBA920" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>`,
+    // 3 · multiplica tu capital: un árbol que da monedas
+    `<g transform="translate(250 196)"><path d="M0 0v-62M0 -40l-26 -22M0 -50l22 -20" stroke="#FFF7E6" stroke-width="6" stroke-linecap="round" fill="none"/>${[[0, -104, 20], [-40, -82, 16], [40, -86, 17], [-24, -128, 14], [26, -130, 15], [-62, -112, 12], [62, -118, 12], [0, -150, 12]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#FBA920" stroke="#101130" stroke-width="2"/><circle cx="${x}" cy="${y}" r="${r * .55}" fill="none" stroke="#101130" stroke-opacity=".35" stroke-width="1.5"/>`).join("")}</g>`,
+  ][i] || "";
+  return `<svg viewBox="0 0 500 230" role="img" aria-label="portada de la noche ${i + 1}" xmlns="http://www.w3.org/2000/svg">
+    <defs><linearGradient id="cielo${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#101130"/><stop offset="1" stop-color="#262A6B"/></linearGradient></defs>
+    <rect width="500" height="230" fill="url(#cielo${i})"/>${estrellas}
+    <circle cx="440" cy="54" r="22" fill="#F5E6C8"/><circle cx="450" cy="48" r="20" fill="url(#cielo${i})"/>
+    <path d="M0 200 Q80 176 160 192 T330 188 T500 182 V230 H0z" fill="#0B0C24"/>
+    ${motivo}
+    <text x="26" y="206" font-family="Outfit, system-ui, sans-serif" font-weight="700" font-size="44" fill="#FBA920" opacity=".95">0${i + 1}</text>
+  </svg>`;
+}
+
 function calendarioHtml(cfg) {
   const [anio, mes] = cfg.noches[0].fecha.split("-").map(Number);
   const dias = new Date(Date.UTC(anio, mes, 0)).getUTCDate();
@@ -216,12 +252,11 @@ function calendarioHtml(cfg) {
       : `<button class="c-d c-n" type="button" data-f="${f}" data-noche="${i}" aria-pressed="${i === 0}" aria-controls="cal-panel" aria-label="noche ${i + 1}, ${esc(cfg.noches[i].dia)}">${d}<small>noche ${i + 1}</small></button>`);
   }
   const mesNombre = new Intl.DateTimeFormat("es", { month: "long", timeZone: "UTC" }).format(new Date(Date.UTC(anio, mes - 1, 1)));
-  const pasos = cfg.noches.map((n, i) => `<button class="paso" type="button" data-noche="${i}" aria-pressed="${i === 0}" aria-controls="cal-panel"><span class="p-num">${i + 1}</span><span class="p-txt">${esc(n.paso || "noche " + (i + 1))}</span></button>`).join(`<span class="p-linea" aria-hidden="true"></span>`);
   const paneles = cfg.noches.map((n, i) => `<div class="cal-noche" data-panel="${i}"${i ? " hidden" : ""}>
+        <div class="c-portada">${portadaNoche(i)}</div>
         <span class="ceja">noche ${i + 1} · ${esc(n.dia)} · ${esc(cfg.horaTexto)}</span>
-        <h3>${esc(n.paso || "noche " + (i + 1))}</h3>
+        <h3>${esc(n.titulo || "noche " + (i + 1))}</h3>
         <p class="c-tema">${esc(n.tema)}</p>
-        ${n.resultado ? `<p class="c-res"><b>te llevas:</b> ${esc(n.resultado)}</p>` : ""}
         <p class="c-falta" data-falta="${i}"></p>
       </div>`).join("");
   return `<div class="cal revela">
@@ -229,10 +264,9 @@ function calendarioHtml(cfg) {
       <div class="cal-cab"><b>${esc(mesNombre)}</b> ${anio}</div>
       <div class="cal-sem" aria-hidden="true"><span>lu</span><span>ma</span><span>mi</span><span>ju</span><span>vi</span><span>sá</span><span>do</span></div>
       <div class="cal-dias">${celdas.join("")}</div>
-      <p class="cal-ley"><span class="l-n"></span>noche del webinar <span class="l-h"></span>hoy</p>
+      <p class="cal-ley"><span class="l-n"></span>noche del bootcamp <span class="l-h"></span>hoy</p>
     </div>
     <div class="cal-det" id="cal-panel" aria-live="polite">
-      <div class="pasos">${pasos}</div>
       ${paneles}
       <p class="c-trae">las 3 noches · ${esc(cfg.horaTexto)} hora Lima · trae papel y lápiz</p>
     </div>
@@ -254,12 +288,12 @@ function membresiaHtml(cfg) {
       <button class="btn linea ver-todo" type="button" aria-expanded="false" aria-controls="resto-lista"><span class="cerrado">ver todo lo demás (${m.portadas.length})</span><span class="abierto">ocultar</span></button>
       <ul class="rejilla" id="resto-lista" hidden>${tarjetas}</ul>
     </div>
-    <p class="ben-acc"><a class="btn" href="#registro" data-cta="membresia">regístrame gratis al webinar</a></p>
+    <p class="ben-acc"><a class="btn" href="#registro" data-cta="membresia">regístrame gratis al bootcamp</a></p>
   </div>
   <dialog class="detalle" id="detalle" aria-labelledby="d-titulo">
     <button class="cerrar" type="button" data-cerrar aria-label="cerrar">×</button>
     <img id="d-img" alt="" width="1460" height="720">
-    <div class="cuerpo"><span class="ceja" id="d-grupo"></span><h3 id="d-titulo"></h3><p id="d-linea"></p><a class="btn chico" href="#registro" data-cerrar>regístrame gratis al webinar</a></div>
+    <div class="cuerpo"><span class="ceja" id="d-grupo"></span><h3 id="d-titulo"></h3><p id="d-linea"></p><a class="btn chico" href="#registro" data-cerrar>regístrame gratis al bootcamp</a></div>
   </dialog>
 </section>`;
 }

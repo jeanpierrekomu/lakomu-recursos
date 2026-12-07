@@ -153,7 +153,7 @@ var MSG = {
   correo: "revisa tu correo, parece que le falta algo",
   wa: D.waObligatorio ? "pon tu WhatsApp con el código de tu país, por ejemplo +51 999 999 999" : "ponlo con el código de tu país, por ejemplo +51 999 999 999",
   ocup: "elige la opción que más se parezca a lo que haces",
-  m18: "este webinar es solo para mayores de 18"
+  m18: "este bootcamp es solo para mayores de 18"
 };
 function marcado(n){ var r = form.querySelector('input[name="' + n + '"]:checked'); return r ? r.value : ""; }
 function telLimpio(){ return $("#f-wa").value.replace(/[\s().-]/g,""); }

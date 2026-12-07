@@ -29,3 +29,11 @@ La landing no se frenó por ninguna: cada una tiene un valor por defecto que se 
 - **Legal y las preguntas nuevas:** el ahorro mensual y la intención de invertir son datos financieros y van a Brevo (`AHORRO_MES`, `INVERTIR_AHORA`). El aviso v2 todavía no los menciona: producción no arranca hasta que Legal los sume (`formulario.onboarding.aprobadoLegal`). Para salir sin esas preguntas, se pone `mostrarPerfil: false`.
 - **Preguntas del Notion:** Rodrigo dijo que en el Notion están todas las preguntas que se le hacen a cada persona. Con esa lista se ajusta el onboarding.
 - **Línea vacía en «Habilidades»:** esa portada no tenía texto en la propuesta; falta uno (`membresia.portadas`).
+- **Pedidos de Rodrigo (8-dic):**
+  - «Webinar» pasa a «bootcamp» en todo lo que se ve. Los nombres internos (lista y atributos de Brevo, UTM) no cambian.
+  - «Camino al millón» sale en amarillo en el titular.
+  - Las noches son «controla tus gastos», «aumenta tus ingresos» y «multiplica tu capital». Cada una tiene su portada hecha en código, con el mismo cielo de la página. Se quitaron «empiezas / te preparas / sigues». **Las frases debajo de cada título las escribí yo: que Rodrigo las confirme** (`noches[].tema`).
+  - Se quitó el «solo mayores de 18» de la portada. La casilla del formulario y el pie legal se quedan.
+  - El correo de contacto es rodrigo@lakomu.org, también en el aviso de privacidad. **Avisar a Legal**: cambian el correo y el nombre del evento en el aviso.
+  - En el pie hay un link a lakomu.org (`komu.web`).
+  - **Faltan archivos:** el logo de Pablo y el emblema de La Komu (van en `public/assets/img/logo-pablo.svg` y `logo-komu.svg`, o en .png) y la foto de Rodrigo en el escenario del retiro (carpeta «videodiarios» del Drive). Mientras no estén, en revisión se ve un recuadro y en producción no sale nada.
