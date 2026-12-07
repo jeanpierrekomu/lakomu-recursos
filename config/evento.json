@@ -1,4 +1,5 @@
 {
+  "_aprobaciones": "7-dic-2026, dicho por Hugo: Rodrigo aprobó los textos de la página (noches, su perfil y foto, membresía, frases de Figma, calendario e historias) y la regla de las casas; Legal aprobó el aviso v2 con las preguntas de ahorro e inversión y el píxel de Meta. Dominio: bootcamp.lakomu.org.",
   "_leeme": "Todo el contenido que puede cambiar vive acá. Lo marcado en 'pendientes' sale en `npm run check` y bloquea MODO=produccion si está en 'bloquea'. Las llaves y links privados van en variables de entorno, no acá.",
   "nombre": "Camino al Millón",
   "nombreLargo": "bootcamp Camino al Millón",
@@ -48,10 +49,10 @@
     "casillaMarketing": "quiero recibir novedades y ofertas de La Komu y Pablo",
     "casillaMarketingVersion": "casilla-marketing v2 · 8-dic-2026",
     "avisoCorto": "Tus datos (nombre, correo, WhatsApp, a qué te dedicas y, si la contestas, tu respuesta a «qué esperas obtener») los trata KOMU AI E.I.R.L., RUC 20616368185, para registrarte en el bootcamp «Camino al Millón» del 15, 16 y 17 de diciembre de 2026, mandarte la confirmación, el link, los recordatorios y la repetición, invitarte al grupo de WhatsApp del bootcamp, preparar las clases y atenderte. Los procesan Brevo (Francia), Google (Estados Unidos), Zoom (Estados Unidos), Meta por el grupo de WhatsApp y para medir los anuncios (Estados Unidos) y Hostinger, que aloja esta página; eso implica enviarlos fuera del Perú. Si no marcas la casilla de novedades, los borramos 30 días después del bootcamp. Solo si la marcas los usamos también para escribirte sobre La Komu y Pablo, incluido avisarte cuando abramos La Komu, y puedes darte de baja cuando quieras. Para pedir acceso, corrección o eliminación, escribe a team@lakomu.org.",
-    "avisoVersion": "aviso-corto v2-borrador · 6-dic-2026",
+    "avisoVersion": "aviso-corto v2 · aprobado por Legal 7-dic-2026",
     "onboarding": {
       "mostrarPerfil": true,
-      "aprobadoLegal": false,
+      "aprobadoLegal": true,
       "_nota": "preguntas que se ramifican según lo que contesta la persona (7-dic). Usan las mismas categorías del directorio de miembros (situación actual, rubro, qué espera de La Komu) para poder cruzarlas. Todas son obligatorias (ronda 3, 8-dic); solo la pregunta abierta del final es opcional. 'si' dice cuándo se pregunta: {campo: [valores]}. 'atributo' es el atributo de Brevo. Son datos financieros: Legal tiene que sumarlos al aviso antes de producción.",
       "preguntas": [
         {
@@ -343,7 +344,7 @@
     },
     "casas": {
       "_nota": "7-dic, audio de Rodrigo: los registrados se dividen en 3 casas, cada una con sus grupos de WhatsApp (un grupo aguanta 1.024). Se revisan en orden y gana la primera casa con una condición que coincide; cada condición es {campo: [valores]} con los ids de las preguntas (u 'ocupacion'). Quien no coincide con ninguna va a 'porDefecto'. La casa va a Brevo en el atributo CASA. Regla propuesta por Hugo: Rodrigo la confirma (aprobado).",
-      "aprobado": false,
+      "aprobado": true,
       "porDefecto": "ahorrador",
       "titulo": "último paso: descubre tu casa",
       "bajada": "en La Komu nos dividimos en 3 casas. según lo que respondiste, ya tienes la tuya, y cada casa tiene su grupo privado de WhatsApp: por ahí salen los avisos y el link de cada noche",
@@ -457,7 +458,7 @@
       ]
     },
     "perfil": {
-      "aprobado": false,
+      "aprobado": true,
       "foto": "rodrigo-libertad.webp",
       "fotoAlt": "Rodrigo con los brazos abiertos en el escenario del retiro, frente al cartel «libertad financiera» de Pablo",
       "hitos": [
@@ -491,14 +492,8 @@
   "borradoDatos": "2027-01-16",
   "pendientes": [
     {
-      "id": "propuesta",
-      "que": "Confirmar la propuesta A como base",
-      "quien": "Rodrigo",
-      "bloquea": false
-    },
-    {
       "id": "grupo_wa",
-      "que": "Link del grupo/comunidad de WhatsApp (variable WHATSAPP_GRUPO_URL) y si el WhatsApp es obligatorio",
+      "que": "Links de los grupos de WhatsApp de cada casa (WHATSAPP_GRUPOS_AHORRADOR, _EMPRENDEDOR, _INVERSIONISTA)",
       "quien": "Rodrigo",
       "bloquea": true
     },
@@ -509,32 +504,8 @@
       "bloquea": false
     },
     {
-      "id": "temas",
-      "que": "Tema de cada noche (noches[].tema). Hoy salen del guion aprobado del 19-nov, repartido en 3",
-      "quien": "Rodrigo",
-      "bloquea": true
-    },
-    {
       "id": "cupo",
       "que": "Mostrar «1.000 lugares en Zoom» (sala.mostrarCupo)",
-      "quien": "Rodrigo",
-      "bloquea": false
-    },
-    {
-      "id": "dominio",
-      "que": "lakomu.org o subdominio (variable SITE_URL)",
-      "quien": "Rodrigo / Rayyan",
-      "bloquea": true
-    },
-    {
-      "id": "legal_aviso",
-      "que": "Legal aprueba el aviso corto v2 y el aviso completo (/privacidad/)",
-      "quien": "Legal",
-      "bloquea": true
-    },
-    {
-      "id": "rodrigo_texto",
-      "que": "Rodrigo aprueba su línea de presentación (komu.rodrigo)",
       "quien": "Rodrigo",
       "bloquea": false
     },
@@ -545,57 +516,15 @@
       "bloquea": false
     },
     {
-      "id": "membresia",
-      "que": "Aprobar los 4 destacados (clases en vivo primero) y los textos de las otras 12 portadas (membresia.aprobado). Habilidades de alto valor no tiene descripción",
-      "quien": "Rodrigo",
-      "bloquea": false
-    },
-    {
-      "id": "textos_figma",
-      "que": "Aprobar las 2 frases nuevas de Figma (textosFigma.aprobado)",
-      "quien": "Rodrigo",
-      "bloquea": false
-    },
-    {
-      "id": "rodrigo_perfil",
-      "que": "Foto de Rodrigo (con permiso, en public/assets/img/) y su trayectoria completa (komu.perfil.hitos, komu.perfil.aprobado)",
-      "quien": "Rodrigo",
-      "bloquea": true
-    },
-    {
-      "id": "textos_nuevos",
-      "que": "Aprobar el calendario (paso y «te llevas» de cada noche) y las historias de las fotos (textosNuevos.aprobado)",
-      "quien": "Rodrigo",
-      "bloquea": false
-    },
-    {
-      "id": "legal_onboarding",
-      "que": "Legal suma al aviso las preguntas de ahorro mensual e intención de invertir (formulario.onboarding.aprobadoLegal). Si no, se apagan con mostrarPerfil=false",
-      "quien": "Legal",
-      "bloquea": true
-    },
-    {
       "id": "preguntas_notion",
       "que": "Revisar las preguntas por persona que están en el Notion de La Komu y ajustar el onboarding",
       "quien": "Rodrigo / Jean",
-      "bloquea": false
-    },
-    {
-      "id": "casas",
-      "que": "Rodrigo confirma la regla de las casas (formulario.casas: quién va al ahorrador, al emprendedor y al inversionista) y pasa los links de los grupos de cada casa (WHATSAPP_GRUPOS_AHORRADOR, _EMPRENDEDOR, _INVERSIONISTA)",
-      "quien": "Rodrigo",
-      "bloquea": false
-    },
-    {
-      "id": "pixel_meta",
-      "que": "Legal aprueba el píxel de Meta (META_PIXEL_ID): mide visitas y registros de los anuncios. El aviso corto y /privacidad/ ya lo mencionan",
-      "quien": "Legal",
       "bloquea": false
     }
   ],
   "membresia": {
     "mostrar": true,
-    "aprobado": false,
+    "aprobado": true,
     "titulo": "lo que tienes adentro",
     "apoyo": "primero lo que más se usa: las clases en vivo. el resto está abajo, para cuando quieras verlo",
     "grupos": {
@@ -737,12 +666,12 @@
     "nota": "¿no llegas a alguna? no pasa nada, queda grabada"
   },
   "textosFigma": {
-    "aprobado": false,
+    "aprobado": true,
     "fechaPromesa": "3 noches para dejar de postergar y empezar con claridad",
     "registroMini": "3 noches. una decisión: empezar."
   },
   "textosNuevos": {
-    "aprobado": false,
+    "aprobado": true,
     "_nota": "pasos y resultados de cada noche, historias de las fotos, perfil de Rodrigo y destacados de la membresía (7-dic). Rodrigo los aprueba o los cambia."
   }
 }

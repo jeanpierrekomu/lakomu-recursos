@@ -234,9 +234,23 @@ test("onboarding con ramas: solo se guarda lo que le tocaba contestar y va a Bre
   assert.deepEqual(validarRegistro({ ...base, ocupacion: "dependiente", p_rubro: "ingenieria" }, { preguntas }).datos.perfil, { rubro: "ingenieria" });
 });
 
-test("producción no muestra fotos sin permiso ni secciones sin aprobar", async () => {
-  const env = { MODO: "produccion", SITE_URL: "https://x.lakomu.org", BREVO_API_KEY: "k", BREVO_LIST_ID: "1", WHATSAPP_GRUPO_URL: "https://chat.whatsapp.com/A", ADMIN_TOKEN: "x".repeat(24), PRIVACIDAD_APROBADA: "1", DATA_DIR: os.tmpdir() };
-  await assert.rejects(crearApp(env, { log: silencio, sinWorker: true }), /membresia\.aprobado/);
+test("producción: con todo aprobado arranca, sin noindex y sin las fotos que no tienen permiso", async () => {
+  const env = { MODO: "produccion", SITE_URL: "https://x.lakomu.org", BREVO_API_KEY: "k", BREVO_LIST_ID: "1", ADMIN_TOKEN: "x".repeat(24), PRIVACIDAD_APROBADA: "1", META_PIXEL_ID: "1025306667248567",
+    WHATSAPP_GRUPOS_AHORRADOR: "https://chat.whatsapp.com/A", WHATSAPP_GRUPOS_EMPRENDEDOR: "https://chat.whatsapp.com/E", WHATSAPP_GRUPOS_INVERSIONISTA: "https://chat.whatsapp.com/I" };
+  const app = await levantar(env);
+  try {
+    const html = await (await fetch(app.url + "/")).text();
+    assert.doesNotMatch(html, /name="robots" content="noindex"/);
+    assert.doesNotMatch(html, /komu-terraza|komu-local|komu-grupo-jardin/, "las fotos sin permiso escrito no salen");
+    assert.doesNotMatch(html, /vista de revisión/);
+    assert.equal((await fetch(app.url + "/assets/fotos/komu-terraza.jpg", { redirect: "manual" })).status, 302);
+    assert.match(await (await fetch(app.url + "/robots.txt")).text(), /Allow: \//);
+  } finally { app.cerrar(); }
+  // sin las aprobaciones, no arranca
+  const cfgPath = new URL("../config/evento.json", import.meta.url);
+  const cfg = JSON.parse(await fs.readFile(cfgPath, "utf8"));
+  assert.equal(cfg.membresia.aprobado && cfg.formulario.onboarding.aprobadoLegal, true);
+  await assert.rejects(crearApp({ ...env, PRIVACIDAD_APROBADA: "0", DATA_DIR: os.tmpdir() }, { log: silencio, sinWorker: true }), /PRIVACIDAD_APROBADA/);
 });
 
 test("ronda 3: grupos repartidos parejo, el mismo correo no cambia de grupo, sin «otra cosa»", async () => {
