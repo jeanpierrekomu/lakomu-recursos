@@ -435,6 +435,7 @@ h1 .oro,h2 .oro{color:var(--oro)}
 .c-portada svg{display:block;width:100%;height:auto}
 .logo-h,.logo-qe{display:block;height:40px;width:auto;max-width:150px;margin-bottom:10px}
 .logo-qe{height:52px;margin-bottom:16px}
+.logo-h[src*="logo-pablo"]{height:48px;border-radius:12px}
 .logo-falta{display:inline-grid;place-items:center;width:max-content;white-space:nowrap;height:32px;padding:0 12px;border:1px dashed currentColor;font:500 11px/1 var(--X);letter-spacing:.12em;text-transform:uppercase;opacity:.6}
 @media (max-width:899px){.c-portada{margin:-28px -20px 22px}}
 
