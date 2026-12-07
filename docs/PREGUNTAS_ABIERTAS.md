@@ -37,4 +37,4 @@ La landing no se frenó por ninguna: cada una tiene un valor por defecto que se 
   - El correo de contacto es rodrigo@lakomu.org, también en el aviso de privacidad. **Avisar a Legal**: cambian el correo y el nombre del evento en el aviso.
   - En el pie hay un link a lakomu.org (`komu.web`).
   - Logos: Pablo (`public/assets/img/logo-pablo.webp`) y el emblema de La Komu (`logo-komu.png`, sin fondo) ya están.
-  - La foto de Rodrigo es la IMG_7396 del retiro: entrega un premio en la tarima (`public/assets/img/rodrigo-escenario.webp`). **Sale también el señor de gorra que recibe el premio: falta su permiso escrito antes de producción.**
+  - La foto de Rodrigo es la del escenario del retiro, solo él con los brazos abiertos frente al cartel «libertad financiera» (`public/assets/img/rodrigo-libertad.webp`). En computadora va recortada en vertical; en celular se ve completa y a todo el ancho.

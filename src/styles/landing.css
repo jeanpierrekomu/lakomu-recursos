@@ -417,7 +417,8 @@ dialog.onb{width:min(620px,100% - 32px);max-height:calc(100svh - 32px);padding:0
   .historia .cuerpo{padding:22px 20px 26px}.historia h3{font-size:26px}
   .hi-flecha{width:40px;height:40px;font-size:24px}
   .rodrigo{grid-template-columns:1fr;gap:36px;margin-top:64px;padding-top:44px}
-  .r-foto{max-width:320px}
+  .r-foto{max-width:none;margin-inline:-16px}
+  .r-foto img{aspect-ratio:auto;height:auto;border-radius:0;box-shadow:none}
   .r-txt h2{font-size:38px}.r-intro{font-size:18px}
   .que-es{margin-inline:-16px;padding:30px 20px;border-radius:0}
   .que-es p{font-size:17px}

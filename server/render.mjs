@@ -182,7 +182,7 @@ function logoHtml(nombre, alt, produccion, clase = "logo") {
 function rodrigoHtml(cfg, produccion) {
   const p = cfg.komu.perfil || {};
   const foto = p.foto
-    ? `<img src="/assets/img/${esc(p.foto)}" alt="${esc(p.fotoAlt)}" width="640" height="800" loading="lazy" decoding="async">`
+    ? `<img src="/assets/img/${esc(p.foto)}" alt="${esc(p.fotoAlt)}" width="${p.fotoAncho || 640}" height="${p.fotoAlto || 800}" loading="lazy" decoding="async">`
     : produccion ? "" : `<div class="r-vacia" role="img" aria-label="acá va la foto de ${esc(cfg.anfitrion)}"><span>R</span><small>acá va la foto de ${esc(cfg.anfitrion)} en el escenario del retiro</small></div>`;
   const hitos = (p.hitos || []).map(([t, d, logo], i) => `<li><span class="h-n">${String(i + 1).padStart(2, "0")}</span><div>${logoHtml(logo, t, produccion, "logo-h")}<b>${esc(t)}</b><span>${esc(d)}</span></div></li>`).join("");
   return `<div class="rodrigo${foto ? "" : " sin-foto"}">
