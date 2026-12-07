@@ -261,3 +261,68 @@ test("ronda 3: grupos repartidos parejo, el mismo correo no cambia de grupo, sin
     assert.ok(g.includes(JSON.stringify(grupos)), "los 6 links van a la página de gracias");
   } finally { app.cerrar(); }
 });
+
+test("casas: la regla del config manda a cada uno a su casa", async () => {
+  const { casaDe } = await import("../server/casas.mjs");
+  const cfg = JSON.parse(await fs.readFile(new URL("../config/evento.json", import.meta.url), "utf8")).formulario.casas;
+  assert.equal(casaDe(cfg, "negocio", { negocioEtapa: "1_3", invertir: "ya" }), "emprendedor", "tener negocio pesa más que querer invertir");
+  assert.equal(casaDe(cfg, "independiente", { invertir: "primero_ordenarme" }), "emprendedor");
+  assert.equal(casaDe(cfg, "dependiente", { emprender: "idea", invertir: "pronto" }), "emprendedor");
+  assert.equal(casaDe(cfg, "dependiente", { emprender: "sin_idea", invertir: "ya" }), "inversionista");
+  assert.equal(casaDe(cfg, "estudiante", { emprender: "no", invertir: "pronto" }), "inversionista");
+  assert.equal(casaDe(cfg, "dependiente", { emprender: "no", invertir: "primero_ordenarme" }), "ahorrador");
+  assert.equal(casaDe(cfg, "sin_trabajo", { busca: "propio" }), "emprendedor");
+  assert.equal(casaDe(cfg, "sin_trabajo", {}), "ahorrador", "sin respuestas: la casa por defecto");
+});
+
+test("casas: cada casa reparte entre sus grupos, la casa va a Brevo y gracias la revela", async () => {
+  const env = {
+    WHATSAPP_GRUPOS_AHORRADOR: "https://chat.whatsapp.com/AH1,https://chat.whatsapp.com/AH2",
+    WHATSAPP_GRUPOS_EMPRENDEDOR: "https://chat.whatsapp.com/EM1,https://chat.whatsapp.com/EM2",
+    WHATSAPP_GRUPOS_INVERSIONISTA: "https://chat.whatsapp.com/IN1,https://chat.whatsapp.com/IN2",
+  };
+  const app = await levantar(env);
+  try {
+    const manda = async (correo, extra) => (await fetch(app.url + "/api/registro", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...base, correo, ...extra }) })).json();
+    const inv = { ocupacion: "dependiente", perfil: { rubro: "sistemas", emprender: "no", ahorroMes: "300_800", invertir: "ya", experiencia: "nunca", meta: "bolsa" } };
+    const aho = { ocupacion: "dependiente", perfil: { rubro: "sistemas", emprender: "no", ahorroMes: "menos_300", invertir: "primero_ordenarme", dolor: "deudas", meta: "dinero" } };
+    const r1 = await manda("i1@ejemplo.com", inv), r2 = await manda("i2@ejemplo.com", inv), r3 = await manda("i3@ejemplo.com", inv);
+    const a1 = await manda("a1@ejemplo.com", aho);
+    assert.deepEqual([r1.casa, r1.grupo, r2.grupo, r3.grupo], ["inversionista", 0, 1, 0], "el inversionista alterna entre sus 2 grupos");
+    assert.deepEqual([a1.casa, a1.grupo], ["ahorrador", 0], "cada casa lleva su propia cuenta");
+    assert.equal((await manda("i2@ejemplo.com", { ...inv, espera: "algo" })).grupo, 1, "el último paso no lo cambia de grupo");
+    const cola = await fs.readdir(path.join(app.dir, "cola"));
+    const regs = await Promise.all(cola.map(async (f) => JSON.parse(await fs.readFile(path.join(app.dir, "cola", f), "utf8"))));
+    const i1 = regs.find((x) => x.correo === "i1@ejemplo.com");
+    assert.equal(contactoBrevo(i1, { attrNombre: "NOMBRE", attrWhatsapp: "WHATSAPP", attrFechaRegistro: "F", listId: 1 }).attributes.CASA, "inversionista");
+    const g = await (await fetch(app.url + "/gracias/")).text();
+    assert.match(g, /descubre tu casa/);
+    assert.match(g, /id="g-casas"/);
+    assert.ok(g.includes("chat.whatsapp.com/IN2") && g.includes("casa del inversionista"));
+  } finally { app.cerrar(); }
+});
+
+test("casas: producción no arranca si una casa no tiene grupo", async () => {
+  const env = { MODO: "produccion", WHATSAPP_GRUPOS_AHORRADOR: "https://chat.whatsapp.com/A", DATA_DIR: os.tmpdir() };
+  await assert.rejects(crearApp(env, { log: silencio, sinWorker: true }), /WHATSAPP_GRUPOS_EMPRENDEDOR, WHATSAPP_GRUPOS_INVERSIONISTA/);
+});
+
+test("píxel de Meta: apagado sin META_PIXEL_ID; con él se carga y la CSP lo deja pasar", async () => {
+  const sin = await levantar({});
+  try {
+    const r = await fetch(sin.url + "/");
+    assert.doesNotMatch(await r.text(), /pixel\.js|fbq|facebook/);
+    assert.doesNotMatch(r.headers.get("content-security-policy"), /facebook/);
+  } finally { sin.cerrar(); }
+  const con = await levantar({ META_PIXEL_ID: "1025306667248567" });
+  try {
+    const r = await fetch(con.url + "/");
+    const html = await r.text();
+    assert.match(html, /<script src="\/assets\/js\/pixel\.js\?v=\w+" data-pixel="1025306667248567" defer><\/script>/);
+    assert.match(r.headers.get("content-security-policy"), /script-src 'self' https:\/\/connect\.facebook\.net/);
+    assert.match(await (await fetch(con.url + "/gracias/")).text(), /data-pixel="1025306667248567"/);
+    assert.equal((await fetch(con.url + "/assets/js/pixel.js")).status, 200);
+  } finally { con.cerrar(); }
+  const malo = await levantar({ META_PIXEL_ID: "<script>" });
+  try { assert.doesNotMatch(await (await fetch(malo.url + "/")).text(), /pixel\.js/); } finally { malo.cerrar(); }
+});

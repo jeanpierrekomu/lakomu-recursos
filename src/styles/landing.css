@@ -473,6 +473,14 @@ h1 .oro,h2 .oro{color:var(--oro)}
 .g-wa{display:flex;justify-content:center;width:100%;margin-top:20px}
 .g-parar{display:block;margin:14px auto 0;background:none;border:0;color:var(--lav);font:inherit;font-size:14px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .g-nota{margin-top:10px;color:var(--lav);font-size:14px}
+/* casas: «descubre tu casa» y la revelación */
+.g-wa[hidden],.g-descubre[hidden],.g-casa[hidden]{display:none}
+.g-descubre{display:flex;justify-content:center;width:100%;margin-top:22px}
+.g-casa{margin-top:22px;padding:22px 20px;border-radius:var(--radio);background:rgba(16,17,48,.55);border:1px dashed var(--oro);text-align:center;animation:entra-arriba .45s ease}
+.g-casa-ceja{font:500 12px/1.4 var(--X);letter-spacing:.22em;text-transform:uppercase;color:var(--lav)}
+.g-casa-nombre{margin-top:8px;font:700 30px/1.15 var(--H);color:var(--oro);outline:none}
+.g-casa-linea{margin-top:8px;color:var(--crema);font-size:16px}
+@media (prefers-reduced-motion: reduce){.g-casa{animation:none}}
 .g-noches{list-style:none;margin:34px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
 .g-noches li{padding:16px;border:1px solid var(--linea-o);border-radius:var(--radio)}
 .g-noches .gn-n{display:block;font:500 11px/1.4 var(--X);letter-spacing:.14em;text-transform:uppercase;color:var(--lav)}

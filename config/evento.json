@@ -47,7 +47,7 @@
     "preguntaAyuda": "",
     "casillaMarketing": "quiero recibir novedades y ofertas de La Komu y Pablo",
     "casillaMarketingVersion": "casilla-marketing v2 · 8-dic-2026",
-    "avisoCorto": "Tus datos (nombre, correo, WhatsApp, a qué te dedicas y, si la contestas, tu respuesta a «qué esperas obtener») los trata KOMU AI E.I.R.L., RUC 20616368185, para registrarte en el bootcamp «Camino al Millón» del 15, 16 y 17 de diciembre de 2026, mandarte la confirmación, el link, los recordatorios y la repetición, invitarte al grupo de WhatsApp del bootcamp, preparar las clases y atenderte. Los procesan Brevo (Francia), Google (Estados Unidos), Zoom (Estados Unidos), Meta por el grupo de WhatsApp (Estados Unidos) y Hostinger, que aloja esta página; eso implica enviarlos fuera del Perú. Si no marcas la casilla de novedades, los borramos 30 días después del bootcamp. Solo si la marcas los usamos también para escribirte sobre La Komu y Pablo, incluido avisarte cuando abramos La Komu, y puedes darte de baja cuando quieras. Para pedir acceso, corrección o eliminación, escribe a team@lakomu.org.",
+    "avisoCorto": "Tus datos (nombre, correo, WhatsApp, a qué te dedicas y, si la contestas, tu respuesta a «qué esperas obtener») los trata KOMU AI E.I.R.L., RUC 20616368185, para registrarte en el bootcamp «Camino al Millón» del 15, 16 y 17 de diciembre de 2026, mandarte la confirmación, el link, los recordatorios y la repetición, invitarte al grupo de WhatsApp del bootcamp, preparar las clases y atenderte. Los procesan Brevo (Francia), Google (Estados Unidos), Zoom (Estados Unidos), Meta por el grupo de WhatsApp y para medir los anuncios (Estados Unidos) y Hostinger, que aloja esta página; eso implica enviarlos fuera del Perú. Si no marcas la casilla de novedades, los borramos 30 días después del bootcamp. Solo si la marcas los usamos también para escribirte sobre La Komu y Pablo, incluido avisarte cuando abramos La Komu, y puedes darte de baja cuando quieras. Para pedir acceso, corrección o eliminación, escribe a team@lakomu.org.",
     "avisoVersion": "aviso-corto v2-borrador · 6-dic-2026",
     "onboarding": {
       "mostrarPerfil": true,
@@ -341,6 +341,64 @@
         }
       ]
     },
+    "casas": {
+      "_nota": "7-dic, audio de Rodrigo: los registrados se dividen en 3 casas, cada una con sus grupos de WhatsApp (un grupo aguanta 1.024). Se revisan en orden y gana la primera casa con una condición que coincide; cada condición es {campo: [valores]} con los ids de las preguntas (u 'ocupacion'). Quien no coincide con ninguna va a 'porDefecto'. La casa va a Brevo en el atributo CASA. Regla propuesta por Hugo: Rodrigo la confirma (aprobado).",
+      "aprobado": false,
+      "porDefecto": "ahorrador",
+      "titulo": "último paso: descubre tu casa",
+      "bajada": "en La Komu nos dividimos en 3 casas. según lo que respondiste, ya tienes la tuya, y cada casa tiene su grupo privado de WhatsApp: por ahí salen los avisos y el link de cada noche",
+      "boton": "descubre tu casa",
+      "lista": [
+        {
+          "id": "emprendedor",
+          "nombre": "casa del emprendedor",
+          "linea": "para quienes tienen algo propio, o ya tienen la idea, y quieren hacerlo crecer",
+          "cuando": [
+            {
+              "ocupacion": [
+                "negocio",
+                "independiente"
+              ]
+            },
+            {
+              "emprender": [
+                "idea"
+              ]
+            },
+            {
+              "busca": [
+                "propio"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "inversionista",
+          "nombre": "casa del inversionista",
+          "linea": "para quienes ya quieren poner su plata a trabajar",
+          "cuando": [
+            {
+              "invertir": [
+                "ya",
+                "pronto"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ahorrador",
+          "nombre": "casa del ahorrador",
+          "linea": "para ordenar tu plata, saber en qué se te va y empezar a ahorrar de verdad",
+          "cuando": [
+            {
+              "invertir": [
+                "primero_ordenarme"
+              ]
+            }
+          ]
+        }
+      ]
+    },
     "felicitaciones": "¡felicitaciones, ya estás registrado! un paso más",
     "botonFinal": "empieza mi camino",
     "_ronda3": "8-dic: sin «saltar»: todas las preguntas del onboarding son obligatorias menos la abierta del final. El registro se manda al pasar al último paso (por eso ahí ya dice «ya estás registrado»); el último paso manda de nuevo la respuesta abierta y la casilla, que actualizan el mismo contacto en Brevo."
@@ -520,6 +578,18 @@
       "id": "preguntas_notion",
       "que": "Revisar las preguntas por persona que están en el Notion de La Komu y ajustar el onboarding",
       "quien": "Rodrigo / Jean",
+      "bloquea": false
+    },
+    {
+      "id": "casas",
+      "que": "Rodrigo confirma la regla de las casas (formulario.casas: quién va al ahorrador, al emprendedor y al inversionista) y pasa los links de los grupos de cada casa (WHATSAPP_GRUPOS_AHORRADOR, _EMPRENDEDOR, _INVERSIONISTA)",
+      "quien": "Rodrigo",
+      "bloquea": false
+    },
+    {
+      "id": "pixel_meta",
+      "que": "Legal aprueba el píxel de Meta (META_PIXEL_ID): mide visitas y registros de los anuncios. El aviso corto y /privacidad/ ya lo mencionan",
+      "quien": "Legal",
       "bloquea": false
     }
   ],

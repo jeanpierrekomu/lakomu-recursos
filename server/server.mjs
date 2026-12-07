@@ -7,7 +7,8 @@ import path from "node:path";
 import zlib from "node:zlib";
 import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
-import { render, minCss, contexto, ics, fotosVisibles, gruposWhatsapp } from "./render.mjs";
+import { render, minCss, contexto, ics, fotosVisibles } from "./render.mjs";
+import { casaDe, gruposWhatsapp, gruposPorCasa, todosLosGrupos, pixelMeta } from "./casas.mjs";
 import { validarRegistro } from "./validar.mjs";
 import { Cola } from "./cola.mjs";
 
@@ -34,8 +35,12 @@ export async function crearApp(env = process.env, opciones = {}) {
   const faltan = [];
   if (!env.BREVO_API_KEY) faltan.push("BREVO_API_KEY");
   if (!env.BREVO_LIST_ID) faltan.push("BREVO_LIST_ID");
-  const grupos = gruposWhatsapp(env);
-  if (!grupos.length) faltan.push("WHATSAPP_GRUPOS (o WHATSAPP_GRUPO_URL)");
+  const cfgCasas = cfg.formulario.casas;
+  const grupos = todosLosGrupos(cfgCasas, env);
+  const porCasa = gruposPorCasa(cfgCasas, env);
+  const casaSinGrupo = Object.keys(porCasa).filter((c) => !porCasa[c].grupos.length);
+  if (!grupos.length) faltan.push("WHATSAPP_GRUPOS_AHORRADOR, _EMPRENDEDOR y _INVERSIONISTA (o WHATSAPP_GRUPOS para todos)");
+  else if (casaSinGrupo.length) faltan.push("grupos de WhatsApp para: " + casaSinGrupo.map((c) => "WHATSAPP_GRUPOS_" + c.toUpperCase()).join(", "));
   else if (!grupos.every((g) => /^https:\/\/(chat\.whatsapp\.com|wa\.me|whatsapp\.com)\//.test(g))) faltan.push("WHATSAPP_GRUPOS (cada uno tiene que ser un link https de WhatsApp)");
   if (!env.SITE_URL || !env.SITE_URL.startsWith("https://")) faltan.push("SITE_URL (https)");
   if (!env.ADMIN_TOKEN || env.ADMIN_TOKEN.length < 24) faltan.push("ADMIN_TOKEN (24+ caracteres)");
@@ -128,7 +133,10 @@ export async function crearApp(env = process.env, opciones = {}) {
     "referrer-policy": "strict-origin-when-cross-origin",
     "x-frame-options": "DENY",
     "permissions-policy": "camera=(), microphone=(), geolocation=(), interest-cohort=()",
-    "content-security-policy": "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; font-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
+    // Con META_PIXEL_ID se abre lo justo para el píxel de Meta (su script y a dónde manda los eventos).
+    "content-security-policy": pixelMeta(env)
+      ? "default-src 'self'; img-src 'self' data: https://www.facebook.com; style-src 'self' 'unsafe-inline'; script-src 'self' https://connect.facebook.net; connect-src 'self' https://www.facebook.com https://connect.facebook.net; font-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+      : "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; font-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
     ...(produccion ? { "strict-transport-security": "max-age=31536000" } : {}),
   };
 
@@ -164,6 +172,7 @@ export async function crearApp(env = process.env, opciones = {}) {
     return xf || req.socket.remoteAddress || "?";
   }
 
+  const gruposWhatsappGenerales = gruposWhatsapp(env).length;
   const preguntasPerfil = cfg.formulario.onboarding?.mostrarPerfil ? cfg.formulario.onboarding.preguntas || [] : [];
 
   async function registro(req, res) {
@@ -188,9 +197,10 @@ export async function crearApp(env = process.env, opciones = {}) {
       return json(res, 422, { ok: false, error: "revisa " + Object.keys(v.errores).length + " dato(s) antes de seguir", errores: v.errores });
     }
     const d = v.datos;
+    const casa = casaDe(cfgCasas, d.ocupacion, d.perfil);
     try {
       await cola.encolar({
-        nombre: d.nombre, correo: d.correo, whatsapp: d.whatsapp, ocupacion: d.ocupacion, perfilAtributos: Object.fromEntries(preguntasPerfil.filter((q) => d.perfil[q.id]).map((q) => [q.atributo, d.perfil[q.id]])),
+        nombre: d.nombre, correo: d.correo, whatsapp: d.whatsapp, ocupacion: d.ocupacion, perfilAtributos: { ...Object.fromEntries(preguntasPerfil.filter((q) => d.perfil[q.id]).map((q) => [q.atributo, d.perfil[q.id]])), ...(casa ? { CASA: casa } : {}) },
         marketing: d.marketing, casillaVersion: cfg.formulario.casillaMarketingVersion,
         utm: d.utm, fuente: d.fuente, fecha: new Date().toISOString(), avisoVersion: cfg.formulario.avisoVersion,
       });
@@ -200,16 +210,25 @@ export async function crearApp(env = process.env, opciones = {}) {
       return json(res, 503, { ok: false, error: "no pudimos registrarte. intenta de nuevo en un momento" });
     }
     if (esForm) { res.writeHead(303, { location: "/gracias/" }); return res.end(); }
-    // Reparto parejo entre los grupos: el que vuelve con el mismo correo (el último paso) no mueve la cuenta.
-    return json(res, 200, { ok: true, grupo: grupoDe(d.correo) });
+    // Cada casa reparte parejo entre sus grupos: el que vuelve con el mismo correo (el último paso) no mueve la cuenta.
+    return json(res, 200, { ok: true, casa, grupo: grupoDe(d.correo, casa) });
   }
 
+  // Un contador por bolsa de links: la de cada casa, o la general si la casa no tiene links propios.
   const asignados = new Map();
-  let siguienteGrupo = 0;
-  function grupoDe(correo) {
-    if (grupos.length < 2) return 0;
-    if (!asignados.has(correo)) { asignados.set(correo, siguienteGrupo++ % grupos.length); if (asignados.size > 50000) asignados.clear(); }
-    return asignados.get(correo);
+  const siguiente = new Map();
+  function grupoDe(correo, casa) {
+    const bolsa = casa && porCasa[casa]?.propios ? casa : "_general";
+    const n = bolsa === "_general" ? gruposWhatsappGenerales : porCasa[casa].grupos.length;
+    if (n < 2) return 0;
+    const clave = bolsa + "|" + correo;
+    if (!asignados.has(clave)) {
+      const i = siguiente.get(bolsa) || 0;
+      siguiente.set(bolsa, i + 1);
+      asignados.set(clave, i % n);
+      if (asignados.size > 50000) asignados.clear();
+    }
+    return asignados.get(clave);
   }
 
   function autorizado(req) {

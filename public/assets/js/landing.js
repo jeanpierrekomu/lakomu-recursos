@@ -249,6 +249,7 @@ function seguir(){
       if (!ok){ var res = $("#resumen-err"); res.hidden = false; res.textContent = err; res.focus(); return; }
       $("#resumen-err").hidden = true;
       registrado = true;
+      marcarRegistroAds();
       var nom = $("#f-nombre").value.trim().split(/\s+/)[0];
       var fe = $("#f-felic"); fe.dataset.base = fe.dataset.base || fe.textContent;
       fe.textContent = (nom ? nom + ", " : "") + fe.dataset.base;
@@ -315,6 +316,17 @@ function datosForm(){
     utm_source: utm.utm_source, utm_medium: utm.utm_medium, utm_campaign: utm.utm_campaign, utm_content: utm.utm_content
   };
 }
+/* píxel de Meta: el registro cuenta una sola vez, al quedar registrado (Lead y CompleteRegistration, para que los ads elijan cuál optimizar) */
+var marcado_ads = false;
+function marcarRegistroAds(){
+  if (marcado_ads || typeof window.fbq !== "function") return;
+  marcado_ads = true;
+  var id = "reg-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  try {
+    window.fbq("track", "Lead", {content_name: "camino al millon"}, {eventID: id + "-l"});
+    window.fbq("track", "CompleteRegistration", {content_name: "camino al millon", status: true}, {eventID: id + "-r"});
+  } catch(e){}
+}
 function enviar(conFinal, listo){
   var datos = datosForm();
   if (!conFinal){ datos.espera = ""; datos.marketing = false; }
@@ -327,6 +339,7 @@ function enviar(conFinal, listo){
           try {
             sessionStorage.setItem("lk_nombre", datos.nombre.split(/\s+/)[0]);
             if (typeof x.j.grupo === "number") sessionStorage.setItem("lk_grupo", String(x.j.grupo));
+            if (x.j.casa) sessionStorage.setItem("lk_casa", x.j.casa);
           } catch(e){}
           return listo(true);
         }
@@ -360,7 +373,9 @@ form.addEventListener("submit", function(e){
   var hayExtra = esp.value.trim() || $("#f-mkt").checked;
   if (registrado && !hayExtra){ terminado = true; location.assign("/gracias/"); return; }
   enviar(true, function(ok, err){
-    if (ok || registrado){ terminado = true; location.assign("/gracias/"); return; }
+    if (ok) marcarRegistroAds();
+    /* un respiro antes de salir para que el evento del píxel alcance a irse */
+    if (ok || registrado){ terminado = true; setTimeout(function(){ location.assign("/gracias/"); }, typeof window.fbq === "function" ? 300 : 0); return; }
     enviando = false; btn.removeAttribute("aria-busy"); btn.disabled = false; res.hidden = false; res.textContent = err; res.focus();
   });
 });

@@ -25,6 +25,7 @@
 <link rel="preload" as="image" type="image/webp" imagesrcset="/assets/img/hero-640.webp 640w, /assets/img/hero-1024.webp 1024w, /assets/img/hero-1536.webp 1536w" imagesizes="(max-width: 899px) 580px, 1024px" fetchpriority="high">
 <style>{{{css}}}</style>
 <script type="application/ld+json">{{{jsonld}}}</script>
+{{#if pixelId}}<script src="{{@/assets/js/pixel.js}}" data-pixel="{{pixelId}}" defer></script>{{/if}}
 </head>
 <body>
 <a class="salto" href="#registro">saltar al registro</a>

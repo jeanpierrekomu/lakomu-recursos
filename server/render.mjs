@@ -1,4 +1,6 @@
 import { existsSync } from "node:fs";
+import { gruposWhatsapp, gruposPorCasa, pixelMeta } from "./casas.mjs";
+export { gruposWhatsapp } from "./casas.mjs";
 // Arma las páginas a partir de config/evento.json + variables de entorno. Se hace una vez al arrancar.
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
@@ -113,8 +115,15 @@ export function contexto(cfg, env, css) {
     ruc: cfg.legal.ruc,
     contacto: cfg.legal.contacto,
     avisoUrl: cfg.legal.avisoUrl,
-    grupoUrl: gruposWhatsapp(env)[0] || "",
+    grupoUrl: gruposWhatsapp(env)[0] || Object.values(gruposPorCasa(cfg.formulario.casas, env)).flatMap((c) => c.grupos)[0] || "",
     gruposJson: JSON.stringify(gruposWhatsapp(env)).replace(/</g, "\\u003c"),
+    // casas: nombre, línea y links de cada una. La página de gracias revela la casa y lleva a su grupo.
+    casasJson: JSON.stringify(Object.fromEntries((cfg.formulario.casas?.lista || []).map((c) => [c.id, { nombre: c.nombre, linea: c.linea, grupos: gruposPorCasa(cfg.formulario.casas, env)[c.id].grupos }]))).replace(/</g, "\\u003c"),
+    hayCasas: Boolean(cfg.formulario.casas?.lista?.length),
+    casasTitulo: cfg.formulario.casas?.titulo || "lo más importante: entra al grupo privado de WhatsApp",
+    casasBajada: cfg.formulario.casas?.bajada || `por ahí salen los avisos y el link de ${s.plataforma} de cada noche. sin el grupo te puedes perder el link`,
+    casasBoton: cfg.formulario.casas?.boton || "descubre tu casa",
+    pixelId: pixelMeta(env),
     felicitaciones: cfg.formulario.felicitaciones || "¡felicitaciones, ya estás registrado! un paso más",
     botonFinal: cfg.formulario.botonFinal || "empieza mi camino",
     festejoHtml: festejoSvg("f"),
@@ -222,10 +231,6 @@ function pasosPerfilHtml(cfg) {
         </fieldset>`).join("\n        ");
 }
 
-/** Links de los grupos de WhatsApp (6 grupos, 2 por kasa). WHATSAPP_GRUPOS separados por coma o salto de línea; WHATSAPP_GRUPO_URL sigue sirviendo para uno solo. */
-export function gruposWhatsapp(env) {
-  return String(env.WHATSAPP_GRUPOS || env.WHATSAPP_GRUPO_URL || "").split(/[\s,]+/).map((x) => x.trim()).filter(Boolean);
-}
 
 /** Imagen del último paso y de la página de gracias: el mismo cielo de la portada, con monedas que caen como confeti. */
 function festejoSvg(id) {

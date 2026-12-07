@@ -20,6 +20,7 @@ const ATRIBUTOS = [
   ["MARKETING_OK", "boolean"],
   ["CASILLA_MARKETING_VERSION", "text"],
   ["WEBINAR_DIC_FECHA_REGISTRO", "date"],
+  ["CASA", "text"], // valores: ahorrador · emprendedor · inversionista (formulario.casas)
 ];
 // Las preguntas del onboarding salen de config/evento.json: cada una es un atributo de texto.
 {

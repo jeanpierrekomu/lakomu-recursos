@@ -9,6 +9,7 @@
 <link rel="icon" href="{{@/assets/img/favicon.svg}}" type="image/svg+xml">
 <link rel="preload" href="/assets/fonts/special-elite.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/outfit-var.woff2" as="font" type="font/woff2" crossorigin>
+{{#if pixelId}}<script src="{{@/assets/js/pixel.js}}" data-pixel="{{pixelId}}" defer></script>{{/if}}
 <style>{{{css}}}</style>
 </head>
 <body>
@@ -21,9 +22,15 @@
     <p class="sub">ya tienes tu lugar. nos vemos el {{primeraNoche}} a las {{horaTexto}} (hora Lima), y las 3 noches: {{fechasCorto}}. trae papel y lápiz</p>
 
     <section class="g-grupo" aria-labelledby="g-grupo-t">
-      <h2 id="g-grupo-t">lo más importante: entra al grupo privado de WhatsApp</h2>
-      <p>por ahí salen los avisos y el link de {{plataforma}} de cada noche. sin el grupo te puedes perder el link</p>
+      <h2 id="g-grupo-t">{{casasTitulo}}</h2>
+      <p>{{casasBajada}}</p>
       {{#if grupoUrl}}
+      <button class="btn grande g-descubre" type="button" id="g-descubre" hidden>{{casasBoton}}</button>
+      <div class="g-casa" id="g-casa" hidden>
+        <p class="g-casa-ceja">tu casa es</p>
+        <p class="g-casa-nombre" id="g-casa-nombre" tabindex="-1"></p>
+        <p class="g-casa-linea" id="g-casa-linea"></p>
+      </div>
       <div class="g-timer" id="g-timer" hidden>
         <svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19" class="g-t-fondo"/><circle cx="22" cy="22" r="19" class="g-t-arco" id="g-arco"/></svg>
         <svg class="g-check" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20" fill="#FBA920"/><path d="M13 22.5l6 6 12-13" stroke="#101130" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -60,6 +67,7 @@
   </div>
 </main>
 <script id="g-grupos" type="application/json">{{{gruposJson}}}</script>
+<script id="g-casas" type="application/json">{{{casasJson}}}</script>
 <script src="{{@/assets/js/gracias.js}}" defer></script>
 </body>
 </html>
