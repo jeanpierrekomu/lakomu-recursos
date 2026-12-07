@@ -409,8 +409,8 @@
     },
     "perfil": {
       "aprobado": false,
-      "foto": "rodrigo-retiro.webp",
-      "fotoAlt": "Rodrigo en el escenario del retiro de La Komu",
+      "foto": "rodrigo-escenario.webp",
+      "fotoAlt": "Rodrigo entregando un premio en el escenario del retiro de La Komu",
       "hitos": [
         [
           "Pablo",
@@ -423,7 +423,7 @@
           "logo-komu"
         ]
       ],
-      "falta": "su trayectoria: de dónde viene, cómo empezó, qué le salió mal y en qué va hoy. que la dicte y va acá"
+      "falta": "el permiso escrito del señor de gorra que sale en la foto con Rodrigo, y la trayectoria de Rodrigo: de dónde viene, cómo empezó, qué le salió mal y en qué va hoy"
     },
     "web": "https://lakomu.org",
     "logoQueEs": "logo-komu"
