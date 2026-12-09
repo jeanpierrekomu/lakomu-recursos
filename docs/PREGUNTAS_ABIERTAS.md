@@ -63,3 +63,15 @@ La landing no se frenó por ninguna: cada una tiene un valor por defecto que se 
     - Debajo van las 3 noches, el calendario y compartir.
   - **Grupos:** los 6 links van en la variable de entorno `WHATSAPP_GRUPOS`, separados por coma. No van en el repo porque es público. El servidor reparte a la gente entre los 6 por turno, así se llenan parejo. **Falta que Rodrigo diga si cada kasa tiene que recibir gente distinta** (por ejemplo, según a qué se dedica); hoy no se reparte por kasa.
   - Lo que Rodrigo dejó para confirmar: «ahora mismo no estoy trabajando» se queda, el nombre sigue como «bootcamp» con c y el botón dice «empieza mi camino».
+- **Ronda 2 con el ajuste de la ronda 4 (9-dic):**
+  - «cupos limitados» va debajo de los dos contadores, sin número (`sala.cuposTexto`). Es cierto porque la sala de Zoom tiene tope; la pregunta frecuente sigue diciendo que, si se llena, se ve por YouTube.
+  - Ronda 4: «sobre La Komu» (emblema, qué es y fotos de eventos) y la membresía («lo que encuentras») pasan a la página oficial de La Komu. Acá quedan apagadas con `mostrar: false` (`komu.galeria`, `komu.mostrarQueEs`, `membresia`), por si vuelven.
+  - El bloque de la comunidad queda así: Rodrigo y, debajo, los links de Instagram. **Faltan las cuentas** (`komu.instagram.cuentas`); sin ellas el bloque no sale en producción.
+  - «Tu foto pasa a ser la foto 2»: con la ronda 4, Rodrigo queda primero en el bloque porque «sobre La Komu» salió. **Si «foto 2» era otra foto de Rodrigo, falta mandarla.**
+  - Último llamado: titular propio, «tu camino al millón empieza el martes 15». **Lo tiene que aprobar Rodrigo** (`registroFinal.aprobado`; sin eso, producción no arranca).
+  - Formulario:
+    - El correo y el WhatsApp van en pasos separados. La casilla de 18 años y la línea del aviso van en el paso del WhatsApp.
+    - Nuevo paso obligatorio «¿a qué kasa quieres entrar?», justo antes del final. Va a Brevo como `KASA` y decide el grupo: los 2 primeros links de `WHATSAPP_GRUPOS` son de la kasa 1, los 2 siguientes de la kasa 2 y los 2 últimos de la kasa 3. Dentro de cada kasa se reparte por turno. **Faltan los nombres reales de las 3 kasas** (`formulario.kasa.opciones`; sin `aprobado`, producción no arranca).
+    - El contador ya no cambia el total: cuenta el camino más largo (12). Si a alguien le toca una rama más corta, se salta un número.
+    - Al tocar una opción, la siguiente pregunta aparece a los 0,75 s (antes 0,26 s), con una entrada un poco más lenta.
+  - Ronda 3: «solo mayores de 18» se queda; volvió al pie del formulario y al pie de página.

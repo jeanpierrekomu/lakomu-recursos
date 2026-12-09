@@ -36,7 +36,7 @@ export function normalizarWhatsapp(raw, pais = "51") {
 }
 
 /** Valida lo que llega del formulario. Devuelve { ok, errores, datos, bot }. */
-export function validarRegistro(body, { waObligatorio = true, preguntas = [] } = {}) {
+export function validarRegistro(body, { waObligatorio = true, preguntas = [], kasas = [] } = {}) {
   const errores = {};
   const nombre = String(body.nombre ?? "").trim().replace(/\s+/g, " ");
   const correo = String(body.correo ?? "").trim().toLowerCase();
@@ -49,6 +49,9 @@ export function validarRegistro(body, { waObligatorio = true, preguntas = [] } =
   if (whatsapp === null || (waObligatorio && !whatsapp)) errores.whatsapp = "ponlo con el código de tu país, por ejemplo +51 999 999 999";
   if (!OCUPACIONES.includes(ocupacion)) errores.ocupacion = "elige la opción que más se parezca a lo que haces";
   if (!si(body.mayor18)) errores.mayor18 = "este bootcamp es solo para mayores de 18";
+  // kasa: en la página es obligatoria; acá se acepta vacía (registro sin JavaScript), pero si llega tiene que ser una de las opciones
+  const kasa = String(body.kasa ?? "");
+  if (kasa && !kasas.some(([v]) => v === kasa)) errores.kasa = "elige una de las kasas";
 
   // Bots: campo trampa lleno o formulario enviado en menos de 1,5 s.
   const ms = Number(body.ms);
@@ -65,6 +68,6 @@ export function validarRegistro(body, { waObligatorio = true, preguntas = [] } =
     ok: Object.keys(errores).length === 0,
     errores,
     bot,
-    datos: { nombre, correo, whatsapp: whatsapp || "", ocupacion, perfil: validarPerfil(body.perfil ?? Object.fromEntries(Object.entries(body).filter(([k]) => k.startsWith("p_")).map(([k, v]) => [k.slice(2), v])), ocupacion, preguntas), espera, marketing: si(body.marketing), utm, fuente: calcularFuente(utm) },
+    datos: { nombre, correo, whatsapp: whatsapp || "", ocupacion, perfil: validarPerfil(body.perfil ?? Object.fromEntries(Object.entries(body).filter(([k]) => k.startsWith("p_")).map(([k, v]) => [k.slice(2), v])), ocupacion, preguntas), espera, kasa, marketing: si(body.marketing), utm, fuente: calcularFuente(utm) },
   };
 }

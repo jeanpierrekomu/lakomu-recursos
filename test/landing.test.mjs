@@ -154,8 +154,7 @@ test("páginas: Open Graph, textos legales y sin marcas pendientes visibles", as
   try {
     const html = await (await fetch(app.url + "/?utm_source=email")).text();
     assert.match(html, /og:image" content="https:\/\/webinar\.lakomu\.org\/assets\/img\/og-1200x630\.jpg"/);
-    assert.match(html, /KOMU AI E\.I\.R\.L\. · RUC 20616368185 · dudas a/);
-    assert.doesNotMatch(html, /RUC 20616368185 · solo mayores de 18/, "sin «solo mayores de 18» en el pie");
+    assert.match(html, /KOMU AI E\.I\.R\.L\. · RUC 20616368185 · solo mayores de 18/, "ronda 3: «solo mayores de 18» se queda");
     assert.match(html, /martes 15, miércoles 16 y jueves 17 de diciembre/);
     assert.doesNotMatch(html.replace(/<(script|style)[\s\S]*?<\/\1>/g, ""), /\[(PENDIENTE|CONFIRMAR)/);
     assert.match(html, /name="marketing" value="si">/, "la casilla de marketing va sin marcar");
@@ -170,24 +169,18 @@ test("producción no arranca si falta algo", async () => {
   await assert.rejects(crearApp({ MODO: "produccion", DATA_DIR: os.tmpdir() }, { log: silencio, sinWorker: true }), /falta/);
 });
 
-test("diseño: galería, membresía destacada; las fotos se sirven en revisión", async () => {
+test("ronda 2 y 4: cupos limitados, Rodrigo + Instagram, sin galería ni membresía, titular propio al final", async () => {
   const app = await levantar({});
   try {
     const html = await (await fetch(app.url + "/")).text();
-    // las fotos de personas viven en pendientes/ (fuera de git): solo se prueban si están en esta máquina
-    if (existsSync(new URL("../pendientes/fotos/komu-terraza.jpg", import.meta.url))) {
-      assert.match(html, /esto ya está pasando/);
-      assert.match(html, /vista de revisión: estas fotos no salen/);
-      assert.equal((await fetch(app.url + "/assets/fotos/komu-terraza.jpg")).status, 200);
-    } else {
-      assert.doesNotMatch(html, /\/assets\/fotos\//);
-    }
-    assert.match(html, /lo que tienes adentro/);
-    assert.equal((html.match(/class="dest"/g) || []).length, 4, "4 destacadas: las clases en vivo primero");
-    assert.ok(html.indexOf("clases de finanzas en vivo") < html.indexOf("clases de inversiones en vivo"));
-    assert.equal((html.match(/class="tarjeta"/g) || []).length, 12);
-    assert.match(html, /id="resto-lista" hidden/);
-    assert.doesNotMatch(html, /así se ve una semana/);
+    assert.equal((html.match(/<p class="cupos">cupos limitados<\/p>/g) || []).length, 2, "debajo de los dos contadores");
+    assert.doesNotMatch(html, /\d+ cupos/, "sin número de cupos");
+    assert.doesNotMatch(html, /\/assets\/fotos\//, "la galería de La Komu pasa a la página oficial");
+    assert.doesNotMatch(html, /¿y qué es La Komu\?/);
+    assert.doesNotMatch(html, /class="dest"|class="tarjeta"/, "la membresía pasa a la página oficial");
+    assert.ok(html.indexOf('id="h-kom"') < html.indexOf('class="ig revela"'), "Instagram va debajo de Rodrigo");
+    assert.match(html, /<h2 id="h-reg">tu <span class="oro">camino al millón<\/span> empieza el martes 15<\/h2>/);
+    assert.match(html, /data-paso="correo"[\s\S]*data-paso="whatsapp"[\s\S]*data-paso="kasa"[\s\S]*data-paso="final"/, "correo y WhatsApp en pasos separados; kasa antes del final");
     assert.match(html, /class="hero-cd" data-cd/);
   } finally { app.cerrar(); }
 });
@@ -201,7 +194,7 @@ test("calendario de diciembre, perfil de Rodrigo y onboarding por pasos", async 
     assert.equal((html.match(/class="c-v"/g) || []).length, 1, "diciembre 2026 empieza martes");
     assert.match(html, /src="\/assets\/img\/rodrigo-libertad\.webp"/);
     assert.match(html, /class="hitos"/);
-    for (const paso of ["nombre", "contacto", "ocupacion", "negocioEtapa", "rubro", "ahorroMes", "invertir", "experiencia", "dolor", "meta", "final"]) assert.match(html, new RegExp(`data-paso="${paso}"`));
+    for (const paso of ["nombre", "correo", "whatsapp", "kasa", "ocupacion", "negocioEtapa", "rubro", "ahorroMes", "invertir", "experiencia", "dolor", "meta", "final"]) assert.match(html, new RegExp(`data-paso="${paso}"`));
     assert.match(html, /name="p_ahorroMes" value="300_800"/);
     assert.match(html, /data-paso="negocioEtapa" data-perfil data-si='\{&quot;ocupacion&quot;:\[&quot;negocio&quot;/);
     assert.match(html, /name="ocupacion" value="dependiente" id="f-ocup" required/);
@@ -236,7 +229,7 @@ test("onboarding con ramas: solo se guarda lo que le tocaba contestar y va a Bre
 
 test("producción no muestra fotos sin permiso ni secciones sin aprobar", async () => {
   const env = { MODO: "produccion", SITE_URL: "https://x.lakomu.org", BREVO_API_KEY: "k", BREVO_LIST_ID: "1", WHATSAPP_GRUPO_URL: "https://chat.whatsapp.com/A", ADMIN_TOKEN: "x".repeat(24), PRIVACIDAD_APROBADA: "1", DATA_DIR: os.tmpdir() };
-  await assert.rejects(crearApp(env, { log: silencio, sinWorker: true }), /membresia\.aprobado/);
+  await assert.rejects(crearApp(env, { log: silencio, sinWorker: true }), /registroFinal\.aprobado[\s\S]*formulario\.kasa\.aprobado/);
 });
 
 test("ronda 3: grupos repartidos parejo, el mismo correo no cambia de grupo, sin «otra cosa»", async () => {
@@ -260,4 +253,20 @@ test("ronda 3: grupos repartidos parejo, el mismo correo no cambia de grupo, sin
     assert.match(g, /id="g-timer"/);
     assert.ok(g.includes(JSON.stringify(grupos)), "los 6 links van a la página de gracias");
   } finally { app.cerrar(); }
+});
+
+
+test("ronda 2: la kasa elegida decide el grupo (2 por kasa) y va a Brevo", async () => {
+  const grupos = ["A1", "A2", "B1", "B2", "C1", "C2"].map((x) => "https://chat.whatsapp.com/" + x);
+  const app = await levantar({ WHATSAPP_GRUPOS: grupos.join(",") });
+  try {
+    const manda = async (correo, kasa) => fetch(app.url + "/api/registro", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...base, correo, kasa }) });
+    const g = [];
+    for (let i = 0; i < 3; i++) g.push((await (await manda(`k${i}@ejemplo.com`, "kasa2")).json()).grupo);
+    assert.deepEqual(g, [2, 3, 2]);
+    assert.equal((await (await manda("z@ejemplo.com", "kasa3")).json()).grupo, 4);
+    assert.equal((await manda("x@ejemplo.com", "kasa9")).status, 422);
+  } finally { app.cerrar(); }
+  const c = contactoBrevo({ ...base, correo: "a@b.co", utm: {}, kasa: "kasa1", kasaAtributo: "KASA" }, { attrNombre: "N", attrWhatsapp: "W", attrFechaRegistro: "F", listId: 1 });
+  assert.equal(c.attributes.KASA, "kasa1");
 });

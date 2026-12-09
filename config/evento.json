@@ -39,7 +39,8 @@
     "plataforma": "Zoom",
     "respaldo": "YouTube",
     "mostrarCupo": false,
-    "cupo": "1.000"
+    "cupo": "1.000",
+    "cuposTexto": "cupos limitados"
   },
   "formulario": {
     "whatsappObligatorio": true,
@@ -343,14 +344,37 @@
     },
     "felicitaciones": "¡felicitaciones, ya estás registrado! un paso más",
     "botonFinal": "empieza mi camino",
-    "_ronda3": "8-dic: sin «saltar»: todas las preguntas del onboarding son obligatorias menos la abierta del final. El registro se manda al pasar al último paso (por eso ahí ya dice «ya estás registrado»); el último paso manda de nuevo la respuesta abierta y la casilla, que actualizan el mismo contacto en Brevo."
+    "_ronda3": "8-dic: sin «saltar»: todas las preguntas del onboarding son obligatorias menos la abierta del final. El registro se manda al pasar al último paso (por eso ahí ya dice «ya estás registrado»); el último paso manda de nuevo la respuesta abierta y la casilla, que actualizan el mismo contacto en Brevo.",
+    "kasa": {
+      "mostrar": true,
+      "aprobado": false,
+      "atributo": "KASA",
+      "pregunta": "¿a qué kasa quieres entrar?",
+      "ayuda": "cada kasa tiene su propio grupo de WhatsApp",
+      "opciones": [
+        [
+          "kasa1",
+          "kasa 1"
+        ],
+        [
+          "kasa2",
+          "kasa 2"
+        ],
+        [
+          "kasa3",
+          "kasa 3"
+        ]
+      ],
+      "falta": "los nombres reales de las 3 kasas (y, si quieres, una línea de cada una)",
+      "_nota": "WHATSAPP_GRUPOS va en el mismo orden: los 2 primeros links son de la kasa 1, los 2 siguientes de la kasa 2 y los 2 últimos de la kasa 3"
+    }
   },
   "komu": {
     "rodrigo": "soy Rodrigo y fundé La Komu. en estas 3 noches te cuento, con papel y lápiz, lo que haría si hoy empezara desde cero con mi plata",
     "queEs": "una comunidad de jóvenes ambiciosos que están construyendo su carrera, su negocio o su patrimonio. nos juntamos en vivo cada semana, nos vemos en persona y nos ayudamos entre nosotros",
     "testimonios": [],
     "galeria": {
-      "mostrar": true,
+      "mostrar": false,
       "titulo": "esto ya está pasando",
       "apoyo": "no es un curso grabado. es gente que se conoce, se junta y se ayuda. toca una foto para ver qué pasó",
       "fotos": [
@@ -419,7 +443,14 @@
       "fotoAlto": 741
     },
     "web": "https://lakomu.org",
-    "logoQueEs": "logo-komu"
+    "logoQueEs": "logo-komu",
+    "mostrarQueEs": false,
+    "_ronda4": "9-dic: «sobre La Komu» (emblema, qué es y fotos de eventos) y «lo que encuentras» (membresía) pasan a la página oficial de La Komu. Acá quedan apagados con mostrar=false, listos por si vuelven.",
+    "instagram": {
+      "titulo": "síguenos en Instagram",
+      "cuentas": [],
+      "_nota": "lista de [usuario, para qué]. ej. [\"lakomu.pe\", \"la comunidad\"]. vacía = el bloque no sale en producción"
+    }
   },
   "legal": {
     "organiza": "KOMU AI E.I.R.L.",
@@ -524,7 +555,7 @@
     }
   ],
   "membresia": {
-    "mostrar": true,
+    "mostrar": false,
     "aprobado": false,
     "titulo": "lo que tienes adentro",
     "apoyo": "primero lo que más se usa: las clases en vivo. el resto está abajo, para cuando quieras verlo",
@@ -674,5 +705,10 @@
   "textosNuevos": {
     "aprobado": false,
     "_nota": "pasos y resultados de cada noche, historias de las fotos, perfil de Rodrigo y destacados de la membresía (7-dic). Rodrigo los aprueba o los cambia."
+  },
+  "registroFinal": {
+    "titular": "tu camino al millón empieza el martes 15",
+    "aprobado": false,
+    "_nota": "ronda 2: el último llamado lleva un titular distinto al de la portada. lo aprueba Rodrigo"
   }
 }

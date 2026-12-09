@@ -114,6 +114,11 @@ export function contexto(cfg, env, css) {
     contacto: cfg.legal.contacto,
     avisoUrl: cfg.legal.avisoUrl,
     grupoUrl: gruposWhatsapp(env)[0] || "",
+    cuposTexto: s.cuposTexto || "",
+    mostrarQueEs: cfg.komu.mostrarQueEs !== false,
+    instagramHtml: instagramHtml(cfg, produccion),
+    registroTitularHtml: cfg.registroFinal?.titular ? esc(cfg.registroFinal.titular).replace("camino al millón", '<span class="oro">camino al millón</span>') : esc(cfg.titular).replace("camino al millón", '<span class="oro">camino al millón</span>'),
+    pasoKasaHtml: pasoKasaHtml(cfg, produccion),
     gruposJson: JSON.stringify(gruposWhatsapp(env)).replace(/</g, "\\u003c"),
     felicitaciones: cfg.formulario.felicitaciones || "¡felicitaciones, ya estás registrado! un paso más",
     botonFinal: cfg.formulario.botonFinal || "empieza mi camino",
@@ -220,6 +225,29 @@ function pasosPerfilHtml(cfg) {
           <div class="opciones">${opciones("p_" + q.id, "", q.opciones, false)}</div>
           <span class="err" id="e-p-${esc(q.id)}"></span>
         </fieldset>`).join("\n        ");
+}
+
+/** Ronda 2: elegir kasa. Es obligatoria y decide a cuál de sus 2 grupos de WhatsApp entra la persona. */
+function pasoKasaHtml(cfg, produccion) {
+  const k = cfg.formulario.kasa;
+  if (!k?.mostrar) return "";
+  return `<fieldset class="paso-f" data-paso="kasa" data-perfil aria-describedby="e-p-kasa">
+          <legend class="p-preg">${esc(k.pregunta)}</legend>
+          ${k.ayuda ? `<p class="p-ayuda">${esc(k.ayuda)}</p>` : ""}
+          <div class="opciones">${opciones("kasa", "", k.opciones, true)}</div>
+          ${!produccion && k.falta ? `<p class="nota-revision izq">vista de revisión · falta: ${esc(k.falta)}</p>` : ""}
+          <span class="err" id="e-p-kasa"></span>
+        </fieldset>`;
+}
+
+/** Ronda 2: links a las cuentas de Instagram, debajo de Rodrigo. Sin cuentas no sale (en revisión, un aviso). */
+function instagramHtml(cfg, produccion) {
+  const ig = cfg.komu.instagram;
+  if (!ig) return "";
+  const cuentas = (ig.cuentas || []).filter(([u]) => u);
+  if (!cuentas.length) return produccion ? "" : `<div class="ig revela"><h3>${esc(ig.titulo)}</h3><p class="nota-revision izq">vista de revisión · faltan las cuentas de Instagram (komu.instagram.cuentas)</p></div>`;
+  const icono = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.4" cy="6.6" r="1.3" fill="currentColor"/></svg>`;
+  return `<div class="ig revela"><h3>${esc(ig.titulo)}</h3><ul>${cuentas.map(([u, d]) => `<li><a href="https://www.instagram.com/${encodeURIComponent(u.replace(/^@/, ""))}/" target="_blank" rel="noopener">${icono}<span><b>@${esc(u.replace(/^@/, ""))}</b>${d ? `<small>${esc(d)}</small>` : ""}</span></a></li>`).join("")}</ul></div>`;
 }
 
 /** Links de los grupos de WhatsApp (6 grupos, 2 por kasa). WHATSAPP_GRUPOS separados por coma o salto de línea; WHATSAPP_GRUPO_URL sigue sirviendo para uno solo. */

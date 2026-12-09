@@ -393,7 +393,7 @@ dialog.onb{width:min(620px,100% - 32px);max-height:calc(100svh - 32px);padding:0
 .onb-n{flex:none;font:600 13px/1 var(--H);color:var(--lav)}
 .paso-f{border:0;margin:0 0 30px;padding:0;min-width:0}
 .paso-f[hidden]{display:none}
-.modo-pasos .paso-f:not([hidden]){animation:entra .4s ease}
+.modo-pasos .paso-f:not([hidden]){animation:entra .55s ease}
 .p-preg{display:block;padding:0;font:600 30px/1.2 var(--H);color:var(--crema);margin-bottom:28px}
 .modo-pasos .p-preg{font-size:32px}
 .p-ayuda{margin:-16px 0 22px;color:var(--lav);font-size:15px}
@@ -486,6 +486,20 @@ h1 .oro,h2 .oro{color:var(--oro)}
   .g-noches{grid-template-columns:1fr}
   .leer{margin-left:0}
 }
+
+/* ---- 9-dic (ronda 2): cupos limitados, Instagram ---- */
+.cupos{display:inline-flex;align-items:center;gap:8px;margin-top:14px;padding:6px 12px;border:1px solid var(--oro);border-radius:999px;font:600 13px/1 var(--H);letter-spacing:.04em;color:var(--oro)}
+.cupos::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--oro)}
+.fecha .cupos{margin-top:18px}
+.ig{margin-top:64px}
+.ig h3{font-size:30px}
+.ig ul{list-style:none;margin:20px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:12px}
+.ig a{display:flex;align-items:center;gap:12px;padding:14px 18px;border:1px solid var(--linea-c);border-radius:var(--radio);color:inherit;text-decoration:none;transition:border-color .2s}
+.ig a:hover{border-color:var(--oro)}
+.ig svg{width:26px;height:26px;flex:none}
+.ig b{display:block;font:700 17px/1.2 var(--H)}
+.ig small{display:block;font-size:13px;opacity:.75}
+@media (max-width:899px){.ig{margin-top:44px}.ig h3{font-size:24px}.ig ul{flex-direction:column}}
 
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}

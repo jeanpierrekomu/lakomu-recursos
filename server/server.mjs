@@ -43,6 +43,8 @@ export async function crearApp(env = process.env, opciones = {}) {
   if (cfg.membresia?.mostrar && !cfg.membresia.aprobado) faltan.push("membresia.aprobado (ok de Rodrigo a las portadas, o membresia.mostrar=false)");
   if (cfg.semana?.mostrar && !cfg.semana.aprobado) faltan.push("semana.aprobado (ok de Rodrigo, o semana.mostrar=false)");
   if (cfg.textosNuevos && !cfg.textosNuevos.aprobado) faltan.push("textosNuevos.aprobado (ok de Rodrigo al calendario, las historias de las fotos, su perfil y los destacados)");
+  if (cfg.registroFinal && !cfg.registroFinal.aprobado) faltan.push("registroFinal.aprobado (ok de Rodrigo al titular del último llamado)");
+  if (cfg.formulario.kasa?.mostrar && !cfg.formulario.kasa.aprobado) faltan.push("formulario.kasa.aprobado (nombres reales de las kasas)");
   if (cfg.komu.perfil && !cfg.komu.perfil.aprobado) faltan.push("komu.perfil.aprobado (foto y trayectoria de Rodrigo)");
   if (cfg.formulario.onboarding?.mostrarPerfil && !cfg.formulario.onboarding.aprobadoLegal) faltan.push("formulario.onboarding.aprobadoLegal (Legal tiene que sumar al aviso las preguntas de ahorro e inversión)");
   if (cfg.textosFigma && !cfg.textosFigma.aprobado) faltan.push("textosFigma.aprobado (ok de Rodrigo a las frases nuevas)");
@@ -165,6 +167,7 @@ export async function crearApp(env = process.env, opciones = {}) {
   }
 
   const preguntasPerfil = cfg.formulario.onboarding?.mostrarPerfil ? cfg.formulario.onboarding.preguntas || [] : [];
+  const kasas = cfg.formulario.kasa?.mostrar ? cfg.formulario.kasa.opciones || [] : [];
 
   async function registro(req, res) {
     const origen = req.headers.origin;
@@ -178,7 +181,7 @@ export async function crearApp(env = process.env, opciones = {}) {
     } catch (e) {
       return json(res, e.status || 400, { ok: false, error: "no pudimos leer tus datos. intenta de nuevo" });
     }
-    const v = validarRegistro(body, { waObligatorio: cfg.formulario.whatsappObligatorio, preguntas: preguntasPerfil });
+    const v = validarRegistro(body, { waObligatorio: cfg.formulario.whatsappObligatorio, preguntas: preguntasPerfil, kasas });
     if (v.bot) { // al bot se le dice que sí, pero no se guarda nada
       if (esForm) { res.writeHead(303, { location: "/gracias/" }); return res.end(); }
       return json(res, 200, { ok: true });
@@ -190,7 +193,7 @@ export async function crearApp(env = process.env, opciones = {}) {
     const d = v.datos;
     try {
       await cola.encolar({
-        nombre: d.nombre, correo: d.correo, whatsapp: d.whatsapp, ocupacion: d.ocupacion, perfilAtributos: Object.fromEntries(preguntasPerfil.filter((q) => d.perfil[q.id]).map((q) => [q.atributo, d.perfil[q.id]])),
+        nombre: d.nombre, correo: d.correo, whatsapp: d.whatsapp, ocupacion: d.ocupacion, kasa: d.kasa, kasaAtributo: cfg.formulario.kasa?.atributo, perfilAtributos: Object.fromEntries(preguntasPerfil.filter((q) => d.perfil[q.id]).map((q) => [q.atributo, d.perfil[q.id]])),
         marketing: d.marketing, casillaVersion: cfg.formulario.casillaMarketingVersion,
         utm: d.utm, fuente: d.fuente, fecha: new Date().toISOString(), avisoVersion: cfg.formulario.avisoVersion,
       });
@@ -201,15 +204,25 @@ export async function crearApp(env = process.env, opciones = {}) {
     }
     if (esForm) { res.writeHead(303, { location: "/gracias/" }); return res.end(); }
     // Reparto parejo entre los grupos: el que vuelve con el mismo correo (el último paso) no mueve la cuenta.
-    return json(res, 200, { ok: true, grupo: grupoDe(d.correo) });
+    return json(res, 200, { ok: true, grupo: grupoDe(d.correo, d.kasa) });
   }
 
+  // Reparto: si eligió kasa, entra a uno de los grupos de su kasa (en orden: 2 por kasa); si no, por turno entre todos.
   const asignados = new Map();
-  let siguienteGrupo = 0;
-  function grupoDe(correo) {
+  const turno = new Map();
+  function grupoDe(correo, kasa) {
     if (grupos.length < 2) return 0;
-    if (!asignados.has(correo)) { asignados.set(correo, siguienteGrupo++ % grupos.length); if (asignados.size > 50000) asignados.clear(); }
-    return asignados.get(correo);
+    const k = kasas.findIndex(([v]) => v === kasa);
+    const porKasa = kasas.length ? Math.floor(grupos.length / kasas.length) : 0;
+    const clave = correo + "|" + (k >= 0 ? k : "");
+    if (!asignados.has(clave)) {
+      const [desde, cuantos] = k >= 0 && porKasa ? [k * porKasa, porKasa] : [0, grupos.length];
+      const t = turno.get(k) || 0;
+      turno.set(k, t + 1);
+      asignados.set(clave, desde + (t % cuantos));
+      if (asignados.size > 50000) asignados.clear();
+    }
+    return asignados.get(clave);
   }
 
   function autorizado(req) {
