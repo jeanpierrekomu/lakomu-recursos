@@ -492,12 +492,6 @@
   "borradoDatos": "2027-01-16",
   "pendientes": [
     {
-      "id": "grupo_wa",
-      "que": "Links de los grupos de WhatsApp de cada casa (WHATSAPP_GRUPOS_AHORRADOR, _EMPRENDEDOR, _INVERSIONISTA)",
-      "quien": "Rodrigo",
-      "bloquea": true
-    },
-    {
       "id": "hora",
       "que": "Hora: 20:00 o 19:30 (campos hora y horaTexto) y duración (duracionMin, hoy 90)",
       "quien": "Rodrigo",
