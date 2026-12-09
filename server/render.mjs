@@ -243,7 +243,7 @@ function pasoKasaHtml(cfg, produccion) {
 /** Ronda 2: links a las cuentas de Instagram, debajo de Rodrigo. Sin cuentas no sale (en revisión, un aviso). */
 function instagramHtml(cfg, produccion) {
   const ig = cfg.komu.instagram;
-  if (!ig) return "";
+  if (!ig || ig.mostrar === false) return "";
   const cuentas = (ig.cuentas || []).filter(([u]) => u);
   if (!cuentas.length) return produccion ? "" : `<div class="ig revela"><h3>${esc(ig.titulo)}</h3><p class="nota-revision izq">vista de revisión · faltan las cuentas de Instagram (komu.instagram.cuentas)</p></div>`;
   const icono = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.4" cy="6.6" r="1.3" fill="currentColor"/></svg>`;

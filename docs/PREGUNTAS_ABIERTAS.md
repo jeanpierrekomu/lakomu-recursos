@@ -75,3 +75,4 @@ La landing no se frenó por ninguna: cada una tiene un valor por defecto que se 
     - El contador ya no cambia el total: cuenta el camino más largo (12). Si a alguien le toca una rama más corta, se salta un número.
     - Al tocar una opción, la siguiente pregunta aparece a los 0,75 s (antes 0,26 s), con una entrada un poco más lenta.
   - Ronda 3: «solo mayores de 18» se queda; volvió al pie del formulario y al pie de página.
+- **Solo bootcamp (9-dic):** el jefe pidió que esta landing sea solo del bootcamp. Se apagó el bloque de Instagram (`komu.instagram.mostrar: false`) y el menú dice «con Rodrigo» en vez de «la comunidad». Queda: portada, qué te llevas (las 3 noches), Rodrigo, fecha, preguntas y registro. La comunidad, la membresía, los eventos y el Instagram van en otra landing de La Komu, con las secciones homepage, la comunidad, la membresía y los eventos.

@@ -178,7 +178,8 @@ test("ronda 2 y 4: cupos limitados, Rodrigo + Instagram, sin galería ni membres
     assert.doesNotMatch(html, /\/assets\/fotos\//, "la galería de La Komu pasa a la página oficial");
     assert.doesNotMatch(html, /¿y qué es La Komu\?/);
     assert.doesNotMatch(html, /class="dest"|class="tarjeta"/, "la membresía pasa a la página oficial");
-    assert.ok(html.indexOf('id="h-kom"') < html.indexOf('class="ig revela"'), "Instagram va debajo de Rodrigo");
+    assert.doesNotMatch(html, /class="ig revela"/, "solo bootcamp: el Instagram va en la landing de La Komu");
+    assert.doesNotMatch(html, />la comunidad</, "el menú ya no lleva a «la comunidad»");
     assert.match(html, /<h2 id="h-reg">tu <span class="oro">camino al millón<\/span> empieza el martes 15<\/h2>/);
     assert.match(html, /data-paso="correo"[\s\S]*data-paso="whatsapp"[\s\S]*data-paso="kasa"[\s\S]*data-paso="final"/, "correo y WhatsApp en pasos separados; kasa antes del final");
     assert.match(html, /class="hero-cd" data-cd/);

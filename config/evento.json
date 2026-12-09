@@ -449,8 +449,10 @@
     "instagram": {
       "titulo": "síguenos en Instagram",
       "cuentas": [],
-      "_nota": "lista de [usuario, para qué]. ej. [\"lakomu.pe\", \"la comunidad\"]. vacía = el bloque no sale en producción"
-    }
+      "_nota": "lista de [usuario, para qué]. ej. [\"lakomu.pe\", \"la comunidad\"]. vacía = el bloque no sale en producción",
+      "mostrar": false
+    },
+    "_soloBootcamp": "9-dic: esta landing es solo del bootcamp. La comunidad, la membresía, los eventos y el Instagram van en otra landing de La Komu (homepage, la comunidad, la membresía, los eventos). Acá quedan apagados con mostrar=false."
   },
   "legal": {
     "organiza": "KOMU AI E.I.R.L.",
