@@ -363,13 +363,16 @@ test("panel: resumen cuenta por día, casa, grupo (con tope), fuente con convers
   const casas = [{ id: "ahorrador", nombre: "casa del ahorrador" }, { id: "emprendedor", nombre: "casa del emprendedor" }, { id: "inversionista", nombre: "casa del inversionista" }];
   const preguntas = [{ id: "invertir", atributo: "INVERTIR_AHORA", pregunta: "¿quieres empezar ya?", opciones: [["ya", "sí, ya"], ["pronto", "pronto"], ["primero_ordenarme", "primero ordenarme"]] }];
   const r = resumen(contactos, dias, { meta: 10000, maxPorGrupo: 2, casas, grupos: { ahorrador: 2, emprendedor: 2, inversionista: 2 }, preguntas, ocupaciones: { dependiente: "trabajo en una empresa" }, attrFecha: "WEBINAR_DIC_FECHA_REGISTRO", hoy: "2026-12-10" });
-  assert.equal(r.total, 4);
+  assert.equal(r.avance.total, 4);
+  assert.equal(r.periodo.registros, 4);
+  assert.equal(r.anterior, null, "«todo» no tiene periodo anterior");
   assert.equal(r.hoy, 0);
   assert.equal(r.ayer, 3);
-  assert.equal(r.marketingOk, 1);
+  assert.equal(r.periodo.marketingOk, 1);
   assert.deepEqual(r.serie.map((s) => [s.dia, s.registros, s.visitas]), [["2026-12-08", 1, 20], ["2026-12-09", 3, 10], ["2026-12-10", 0, 0]]);
-  assert.equal(r.visitas.unicas, 30);
-  assert.equal(r.conversion, 4 / 30);
+  assert.equal(r.periodo.visitantes, 30);
+  assert.equal(r.periodo.conversion, 4 / 30);
+  assert.deepEqual(r.casas.map((c) => c.id), ["ahorrador", "emprendedor", "inversionista"]);
   assert.deepEqual(r.porCasa.map((x) => [x.valor, x.texto, x.n]), [["ahorrador", "casa del ahorrador", 2], ["emprendedor", "casa del emprendedor", 1], ["inversionista", "casa del inversionista", 1]]);
   // los 6 grupos aparecen aunque estén vacíos; los registros sin GRUPO quedan aparte
   assert.equal(r.grupos.length, 7);
@@ -438,9 +441,20 @@ test("panel de punta a punta: /admin, clave, Brevo simulado, GRUPO en el contact
 
     const m = await (await fetch(app.url + "/api/admin/metricas", { headers: { authorization: "Bearer " + token } })).json();
     assert.equal(m.ok, true);
-    assert.equal(m.total, 1);
-    assert.equal(m.visitas.unicas, 1);
-    assert.equal(m.visitas.vistas, 2);
+    assert.equal(m.avance.total, 1);
+    assert.equal(m.periodo.id, "todo");
+    assert.equal(m.periodo.visitantes, 1);
+    assert.equal(m.periodo.vistas, 2);
+    const hoy = await (await fetch(app.url + "/api/admin/metricas?periodo=hoy", { headers: { authorization: "Bearer " + token } })).json();
+    assert.equal(hoy.periodo.id, "hoy");
+    assert.equal(hoy.periodo.visitantes, 1);
+    assert.equal((await (await fetch(app.url + "/api/admin/metricas?periodo=xx", { headers: { authorization: "Bearer " + token } })).json()).periodo.id, "todo", "un periodo inventado vuelve a «todo»");
+    // la pregunta abierta: sin correo, la más nueva primero
+    await fetch(app.url + "/api/registro", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...base, correo: "b@ejemplo.com", espera: "aprender a invertir" }) });
+    assert.equal((await fetch(app.url + "/api/admin/respuestas")).status, 401);
+    const resp = await (await fetch(app.url + "/api/admin/respuestas", { headers: { authorization: "Bearer " + token } })).json();
+    assert.equal(resp.respuestas[0].respuesta, "aprender a invertir");
+    assert.equal(JSON.stringify(resp).includes("@"), false);
     assert.deepEqual(m.grupos.map((g) => g.valor).sort(), ["ahorrador 1", "ahorrador 2", "emprendedor 1", "inversionista 1"], "los grupos salen en el orden de las casas de la config");
     assert.match(leidas[0], /\/contacts\/lists\/45\/contacts\?limit=500&offset=0$/);
     // con caché: no vuelve a Brevo en la siguiente vista
@@ -453,4 +467,23 @@ test("producción: robots.txt cierra /admin/", async () => {
   const app = await levantar({ MODO: "produccion", SITE_URL: "https://x.lakomu.org", BREVO_API_KEY: "k", BREVO_LIST_ID: "1", ADMIN_TOKEN: "x".repeat(24), PRIVACIDAD_APROBADA: "1",
     WHATSAPP_GRUPOS_AHORRADOR: "https://chat.whatsapp.com/A", WHATSAPP_GRUPOS_EMPRENDEDOR: "https://chat.whatsapp.com/E", WHATSAPP_GRUPOS_INVERSIONISTA: "https://chat.whatsapp.com/I" });
   try { assert.match(await (await fetch(app.url + "/robots.txt")).text(), /Disallow: \/admin\//); } finally { app.cerrar(); }
+});
+
+test("panel: los periodos cuentan solo sus días y se comparan con los días de antes", () => {
+  const c = (dia, a = {}) => ({ email: "x", createdAt: dia + "T15:00:00Z", attributes: { WEBINAR_DIC_FECHA_REGISTRO: dia, CASA: "ahorrador", GRUPO: "ahorrador 1", ...a } });
+  const contactos = [c("2026-12-01"), c("2026-12-03"), c("2026-12-08"), c("2026-12-09", { CASA: "inversionista" }), c("2026-12-10"), c("2026-12-10")];
+  const dias = { "2026-12-09": { vistas: 10, unicas: 8, fuentes: {} }, "2026-12-10": { vistas: 30, unicas: 20, fuentes: { organico: 20 } } };
+  const cfg = { meta: 100, metaFecha: "2026-12-15", maxPorGrupo: 1024, casas: [{ id: "ahorrador", nombre: "a" }, { id: "inversionista", nombre: "i" }], grupos: { ahorrador: 1 }, preguntas: [], attrFecha: "WEBINAR_DIC_FECHA_REGISTRO", hoy: "2026-12-10" };
+  const hoy = resumen(contactos, dias, { ...cfg, periodo: "hoy" });
+  assert.deepEqual([hoy.periodo.desde, hoy.periodo.hasta, hoy.periodo.registros, hoy.periodo.visitantes], ["2026-12-10", "2026-12-10", 2, 20]);
+  assert.deepEqual([hoy.anterior.desde, hoy.anterior.registros, hoy.anterior.visitantes], ["2026-12-09", 1, 8]);
+  assert.equal(hoy.serie.length, 14, "un día: el gráfico muestra los últimos 14 con ese día marcado");
+  assert.deepEqual(hoy.serie.filter((s) => s.sel).map((s) => s.dia), ["2026-12-10"]);
+  assert.deepEqual(hoy.porCasa.map((x) => [x.valor, x.n]), [["ahorrador", 2]]);
+  assert.equal(hoy.grupos[0].n, 6, "los grupos se cuentan desde el inicio");
+  assert.equal(hoy.avance.total, 6, "el avance a la meta es desde el inicio");
+  const sem = resumen(contactos, dias, { ...cfg, periodo: "7d" });
+  assert.deepEqual([sem.periodo.desde, sem.periodo.registros, sem.anterior.desde, sem.anterior.hasta, sem.anterior.registros], ["2026-12-04", 4, "2026-11-27", "2026-12-03", 2]);
+  // al ritmo de los últimos 7 días (4 ÷ 7 por día), faltan 5 días para el 15
+  assert.equal(sem.avance.proyeccion, Math.round(6 + (4 / 7) * 5));
 });

@@ -11,7 +11,7 @@ import { render, minCss, contexto, ics, fotosVisibles, OCUPACION_TEXTOS } from "
 import { casaDe, gruposWhatsapp, gruposPorCasa, todosLosGrupos, pixelMeta } from "./casas.mjs";
 import { validarRegistro } from "./validar.mjs";
 import { Cola } from "./cola.mjs";
-import { Visitas, contactosDeLista, resumen, diaLima } from "./metricas.mjs";
+import { Visitas, contactosDeLista, resumen, diaLima, PERIODOS } from "./metricas.mjs";
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const TIPOS = { ".jpeg": "image/jpeg", ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".json": "application/json", ".svg": "image/svg+xml", ".webp": "image/webp", ".jpg": "image/jpeg", ".png": "image/png", ".woff2": "font/woff2", ".ics": "text/calendar; charset=utf-8", ".txt": "text/plain; charset=utf-8" };
@@ -246,6 +246,7 @@ export async function crearApp(env = process.env, opciones = {}) {
   // ---- panel: registros desde Brevo (con caché) y visitas ----
   const metricasCfg = {
     meta: cfg.metricas?.metaRegistros || 10000,
+    metaFecha: cfg.noches?.[0]?.fecha || null,
     maxPorGrupo: cfg.metricas?.maxPorGrupo || 1024,
     casas: cfgCasas?.lista || [],
     grupos: Object.fromEntries(Object.entries(porCasa).filter(([, v]) => v.propios).map(([c, v]) => [c, v.grupos.length])),
@@ -283,7 +284,14 @@ export async function crearApp(env = process.env, opciones = {}) {
       if (!cola.listo()) return json(res, 503, { ok: false, error: "Brevo no está configurado (BREVO_API_KEY y BREVO_LIST_ID)" });
       const c = await contactos(url.searchParams.has("refrescar"));
       if (!c.contactos) return json(res, 502, { ok: false, error: c.error || "no se pudo leer Brevo" });
-      return json(res, 200, { ok: true, actualizado: new Date(c.t).toISOString(), aviso: c.error ? "no se pudo actualizar desde Brevo; son los números de la última lectura" : null, ...resumen(c.contactos, visitas.dias, { ...metricasCfg, hoy: diaLima() }) });
+      const periodo = PERIODOS.includes(url.searchParams.get("periodo")) ? url.searchParams.get("periodo") : "todo";
+      return json(res, 200, { ok: true, actualizado: new Date(c.t).toISOString(), aviso: c.error ? "No se pudo actualizar desde Brevo: son los números de la última lectura." : null, ...resumen(c.contactos, visitas.dias, { ...metricasCfg, hoy: diaLima(), periodo }) });
+    }
+    if (p === "/api/admin/respuestas") {
+      if (!autorizado(req)) return json(res, 401, { ok: false });
+      const txt = await fsp.readFile(cola.respuestas, "utf8").catch(() => "");
+      const respuestas = txt.trim().split("\n").filter(Boolean).map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean).reverse();
+      return json(res, 200, { ok: true, total: respuestas.length, respuestas: respuestas.slice(0, 2000) });
     }
     if (p === "/api/admin/respuestas.csv") {
       if (!autorizado(req)) return json(res, 401, { ok: false });

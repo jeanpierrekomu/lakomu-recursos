@@ -1,199 +1,288 @@
-/* Panel /admin: pide la clave, trae /api/admin/metricas y dibuja. Sin librerías (la CSP no deja scripts de afuera). */
+/* Panel /admin de La Komu: ordenado como hugorocha.pe/admin. Pide la clave, trae /api/admin/metricas
+   por periodo y dibuja cada página. Sin librerías (la CSP no deja scripts de afuera). */
 (function(){
 "use strict";
-var $ = function(id){ return document.getElementById(id); };
-var CLAVE = "lk_admin";
+var $ = function(s){ return document.querySelector(s); };
+var $$ = function(s){ return Array.prototype.slice.call(document.querySelectorAll(s)); };
+var esc = function(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]; }); };
 /* miles con punto y decimales con coma, como se escribe en La Komu (10.000; 23,4 %) */
 var nf = new Intl.NumberFormat("es-AR");
 var pct = function(x, dec){ return x == null ? "—" : (x * 100).toLocaleString("es-AR", {maximumFractionDigits: dec == null ? 1 : dec}) + " %"; };
-var token = "";
-try { token = sessionStorage.getItem(CLAVE) || ""; } catch(e){}
-var datos = null;
+var dCorto = function(d){ return new Date(d + "T12:00:00Z").toLocaleDateString("es-PE", {weekday: "short", day: "numeric", timeZone: "UTC"}); };
+var dLargo = function(d){ return new Date(d + "T12:00:00Z").toLocaleDateString("es-PE", {weekday: "short", day: "numeric", month: "short", timeZone: "UTC"}); };
+var dNum = function(d){ var p = d.split("-"); return Number(p[2]) + "/" + Number(p[1]); };
 
-function el(tag, clase, texto){ var e = document.createElement(tag); if (clase) e.className = clase; if (texto != null) e.textContent = texto; return e; }
-function vaciar(n){ while (n.firstChild) n.removeChild(n.firstChild); }
+var CLAVE = "lk_admin", PER = "lk_admin_periodo";
+var token = "", periodo = "todo", vista = "res", metrica = "registros";
+try { token = sessionStorage.getItem(CLAVE) || ""; periodo = sessionStorage.getItem(PER) || "todo"; } catch(e){}
+var D = null, R = null;
 
-function pedir(ruta){
-  return fetch(ruta, {headers: {Authorization: "Bearer " + token}, cache: "no-store"});
-}
+var VISTAS = {
+  res: ["Resumen", function(){ var a = D && D.avance; return a && a.faltanDias > 0 ? "Faltan " + a.faltanDias + (a.faltanDias === 1 ? " día" : " días") + " para la primera noche del bootcamp (" + dLargo(a.metaFecha) + ")." : "Cómo va el registro al bootcamp."; }],
+  cas: ["Casas y grupos", "Cuántos hay en cada casa y qué tan llenos están los grupos de WhatsApp."],
+  qui: ["Quiénes son", "Lo que contestaron al registrarse."],
+  fue: ["De dónde llegan", "De dónde vino cada registro, según la UTM del link, y cuántos de cada fuente se registran."],
+  vis: ["Visitas", "Cuánta gente abre la landing y cuántos de ellos se registran."],
+  esp: ["Qué esperan", "Lo que escribieron en «¿qué esperas del bootcamp?»."]
+};
+var NOMBRE_PER = {hoy: "Hoy", ayer: "Ayer", "7d": "Últimos 7 días", "30d": "Últimos 30 días", todo: "Desde el inicio"};
+var VS = {hoy: "vs ayer", ayer: "vs el día anterior", "7d": "vs los 7 días anteriores", "30d": "vs los 30 días anteriores"};
 
-function entrar(forzar){
-  var b = $("refrescar"); b.disabled = true;
-  return pedir("/api/admin/metricas" + (forzar ? "?refrescar=1" : "")).then(function(r){
-    if (r.status === 401) { salir("esa clave no es. cópiala de Dokploy › Environment: lo que va después de ADMIN_TOKEN= (48 letras y números)"); return; }
+/* ---------- datos ---------- */
+function pedir(ruta){ return fetch(ruta, {headers: {Authorization: "Bearer " + token}, cache: "no-store"}); }
+
+function cargar(forzar){
+  var b = $("#refrescar"); b.disabled = true;
+  return pedir("/api/admin/metricas?periodo=" + encodeURIComponent(periodo) + (forzar ? "&refrescar=1" : "")).then(function(r){
+    if (r.status === 401) { cerrar("Esa clave no es. Cópiala de Dokploy › Environment: lo que va después de ADMIN_TOKEN= (48 letras y números)."); return; }
     return r.json().then(function(j){
-      if (!j.ok) throw new Error(j.error || "no se pudo cargar");
+      if (!j.ok) throw new Error(j.error || "No se pudo cargar.");
       try { sessionStorage.setItem(CLAVE, token); } catch(e){}
-      datos = j; $("login").hidden = true; $("panel").hidden = false; $("acciones").hidden = false;
-      dibujar(j);
+      D = j; abrir();
+      if (forzar) R = null;
+      dibujar();
     });
   }).catch(function(e){
-    if (!datos) { $("login").hidden = false; mostrarError(e.message || "no se pudo cargar"); }
-    else { $("aviso").textContent = e.message || "no se pudo actualizar"; $("aviso").hidden = false; }
+    if (!D) { mostrarPuerta(); $("#lk-e").textContent = e.message || "No se pudo cargar."; }
+    else avisar(e.message || "No se pudo actualizar.");
   }).then(function(){ b.disabled = false; });
 }
 
-function mostrarError(t){ var e = $("error"); e.textContent = t; e.hidden = false; }
-
-function salir(msg){
-  token = ""; datos = null;
-  try { sessionStorage.removeItem(CLAVE); } catch(e){}
-  $("panel").hidden = true; $("acciones").hidden = true; $("login").hidden = false;
-  $("token").value = "";
-  if (msg) mostrarError(msg); else $("error").hidden = true;
-  $("token").focus();
+function cargarRespuestas(){
+  if (R) return Promise.resolve(R);
+  return pedir("/api/admin/respuestas").then(function(r){ return r.json(); }).then(function(j){
+    if (!j.ok) throw new Error(j.error || "No se pudieron leer las respuestas.");
+    R = j.respuestas || []; return R;
+  });
 }
 
-/* ---- tooltip ---- */
-var tip = $("tip");
-function mostrarTip(e, texto){
-  tip.textContent = texto; tip.hidden = false;
-  var r = e.currentTarget.getBoundingClientRect();
-  var x = Math.min(window.innerWidth - tip.offsetWidth - 8, Math.max(8, r.left + r.width / 2 - tip.offsetWidth / 2));
+function avisar(t){ var a = $("#aviso"); a.textContent = t || ""; a.hidden = !t; }
+
+/* ---------- puerta ---------- */
+function mostrarPuerta(){ $("#lock").hidden = false; $("#app").hidden = true; setTimeout(function(){ $("#lk-p").focus(); }, 0); }
+function abrir(){ $("#lock").hidden = true; $("#app").hidden = false; }
+function cerrar(msg){
+  token = ""; D = null; R = null;
+  try { sessionStorage.removeItem(CLAVE); } catch(e){}
+  $("#lk-p").value = ""; $("#lk-e").textContent = msg || "";
+  mostrarPuerta();
+}
+
+/* ---------- navegación ---------- */
+function ir(v, sinHash){
+  if (!VISTAS[v]) v = "res";
+  vista = v;
+  $$(".nv").forEach(function(b){ if (b.dataset.v === v) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+  $$("[data-view]").forEach(function(s){ s.hidden = s.dataset.view !== v; });
+  $("#csv").hidden = v !== "esp";
+  if (!sinHash && location.hash !== "#" + v) history.replaceState(null, "", v === "res" ? location.pathname : "#" + v);
+  ocultarTip();
+  if (D) dibujar();
+  window.scrollTo(0, 0);
+}
+
+/* ---------- piezas ---------- */
+function delta(act, ant, puntos){
+  if (ant == null || act == null || !VS[periodo]) return "";
+  var dif = puntos ? (act - ant) * 100 : (ant ? (act - ant) / ant * 100 : null);
+  if (dif === null) return act ? "<b class=\"up\">nuevo</b> " + VS[periodo] : "";
+  if (Math.abs(dif) < 0.05) return "igual " + VS[periodo];
+  var t = (dif > 0 ? "▲ " : "▼ ") + Math.abs(dif).toLocaleString("es-AR", {maximumFractionDigits: 1}) + (puntos ? " pts" : " %");
+  return "<b class=\"" + (dif > 0 ? "up" : "down") + "\">" + t + "</b> " + VS[periodo];
+}
+
+function kpi(o){
+  var tag = o.go ? "button" : "div";
+  return "<" + tag + " class=\"kpi" + (o.hi ? " hi" : "") + "\"" + (o.go ? " data-go=\"" + o.go + "\" type=\"button\"" : "") + ">" +
+    "<span class=\"l\">" + esc(o.l) + "</span><span class=\"n\">" + esc(o.n) + "</span>" +
+    (o.meta != null ? "<span class=\"meta\"><i style=\"width:" + Math.min(100, o.meta * 100).toFixed(1) + "%\"></i></span>" : "") +
+    "<span class=\"d\">" + (o.d || "") + "</span></" + tag + ">";
+}
+
+/* barras horizontales: el nombre a la izquierda, un número en la punta y el % al lado */
+function barras(nodo, filas, op){
+  op = op || {};
+  var total = op.total != null ? op.total : filas.reduce(function(s, f){ return s + f.n; }, 0);
+  var lista = filas.slice(0, op.tope || 10);
+  if (filas.length > lista.length) lista.push({texto: "Otros (" + (filas.length - lista.length) + ")", n: filas.slice(lista.length).reduce(function(s, f){ return s + f.n; }, 0)});
+  if (!lista.length || (!total && !op.escala)) { nodo.innerHTML = "<p class=\"empty\">" + (op.vacio || "Todavía no hay datos en este periodo.") + "</p>"; return; }
+  var escala = op.escala || Math.max.apply(null, lista.map(function(f){ return f.n; })) || 1;
+  nodo.innerHTML = lista.map(function(f){
+    var p = op.escala ? f.n / op.escala : (total ? f.n / total : 0);
+    return "<div class=\"br" + (f.clase ? " " + f.clase : "") + "\" tabindex=\"0\" data-tip=\"" + esc(f.tip || (f.texto + ": " + nf.format(f.n) + (total ? " (" + pct(f.n / total) + ")" : ""))) + "\">" +
+      "<span class=\"k\"><span>" + esc(f.texto) + "</span>" + (f.chip ? "<em class=\"chip " + f.clase + "\">" + esc(f.chip) + "</em>" : "") + "</span>" +
+      "<span class=\"v\">" + nf.format(f.n) + "<small>" + pct(p, 0) + "</small></span>" +
+      "<span class=\"tr\"><i style=\"width:" + Math.min(100, f.n / escala * 100).toFixed(1) + "%\"></i></span></div>";
+  }).join("");
+}
+
+function filaGrupo(g){
+  var f = {texto: g.texto, n: g.n, tip: g.texto + ": " + nf.format(g.n) + " de " + nf.format(g.max) + " (" + pct(g.n / g.max, 0) + ")"};
+  if (g.casa && g.n >= g.max) { f.clase = "lleno"; f.chip = "lleno"; }
+  else if (g.casa && g.n >= g.max * 0.9) { f.clase = "casi"; f.chip = "casi lleno"; }
+  return f;
+}
+
+/* columnas por día: una sola medida; número solo en la más alta y en la última */
+function columnas(nodo, serie, campo){
+  var val = function(s){ return s[campo] == null ? 0 : s[campo]; };
+  var fmt = campo === "conversion" ? function(v){ return pct(v); } : function(v){ return nf.format(v); };
+  var nombre = {registros: "registros", visitas: "visitantes", conversion: "de conversión"}[campo];
+  if (!serie.length || serie.every(function(s){ return !val(s); })) { nodo.innerHTML = "<p class=\"empty\">Todavía no hay " + (campo === "conversion" ? "visitas para calcularla" : nombre) + " en estos días.</p>"; return; }
+  var max = Math.max.apply(null, serie.map(val)) || 1, iMax = serie.map(val).lastIndexOf(max);
+  nodo.innerHTML = "<div class=\"cols\">" + serie.map(function(s, i){
+    var v = val(s), h = Math.round(v / max * 168);
+    var etiqueta = (i === iMax || i === serie.length - 1) && v ? "<b style=\"bottom:" + (h + 6) + "px\">" + fmt(v) + "</b>" : "";
+    var tip = dLargo(s.dia) + "|" + fmt(v) + " " + nombre + (campo === "registros" && s.visitas ? "|" + nf.format(s.visitas) + " visitantes" : "");
+    return "<div class=\"col" + (s.sel ? "" : " off") + (v ? "" : " cero") + "\" tabindex=\"0\" data-tip2=\"" + esc(tip) + "\" aria-label=\"" + esc(tip.replace(/\|/g, ": ")) + "\"><i style=\"height:" + h + "px\"></i>" + etiqueta + "</div>";
+  }).join("") + "</div><div class=\"eje\"><span>" + dNum(serie[0].dia) + "</span><span>" + dNum(serie[serie.length - 1].dia) + "</span></div>";
+}
+
+/* ---------- tooltip ---------- */
+var tip = $("#tip");
+function mostrarTip(el){
+  var t2 = el.getAttribute("data-tip2"), t = el.getAttribute("data-tip");
+  if (t2) { var p = t2.split("|"); tip.innerHTML = "<span>" + esc(p[0]) + "</span><b>" + esc(p[1]) + "</b>" + (p[2] ? "<span>" + esc(p[2]) + "</span>" : ""); }
+  else tip.textContent = t;
+  tip.hidden = false;
+  var r = el.getBoundingClientRect(), x = r.left + r.width / 2 - tip.offsetWidth / 2;
+  x = Math.min(window.innerWidth - tip.offsetWidth - 8, Math.max(8, x));
   var y = r.top - tip.offsetHeight - 8; if (y < 8) y = r.bottom + 8;
   tip.style.left = x + "px"; tip.style.top = y + "px";
 }
 function ocultarTip(){ tip.hidden = true; }
+["mouseover", "focusin"].forEach(function(ev){ document.addEventListener(ev, function(e){ var el = e.target.closest && e.target.closest("[data-tip],[data-tip2]"); if (el) mostrarTip(el); }); });
+["mouseout", "focusout"].forEach(function(ev){ document.addEventListener(ev, function(e){ var el = e.target.closest && e.target.closest("[data-tip],[data-tip2]"); if (el) ocultarTip(); }); });
 window.addEventListener("scroll", ocultarTip, {passive: true});
 
-function diaCorto(d){ var p = d.split("-"); return Number(p[2]) + "/" + Number(p[1]); }
-function diaLargo(d){ return new Date(d + "T12:00:00Z").toLocaleDateString("es-PE", {weekday: "short", day: "numeric", month: "short", timeZone: "UTC"}); }
-
-/* Columnas por día: una sola serie, número solo en la más alta y en la última. */
-function columnas(nodo, serie, campo, nombre){
-  vaciar(nodo);
-  var padre = nodo.parentNode, ejes = padre.querySelector(".p-ejes"); if (ejes) ejes.remove();
-  if (!serie.length || serie.every(function(s){ return !s[campo]; })) { nodo.appendChild(el("p", "p-vacio", "todavía no hay " + nombre)); return; }
-  var max = Math.max.apply(null, serie.map(function(s){ return s[campo]; })) || 1;
-  var iMax = serie.map(function(s){ return s[campo]; }).lastIndexOf(max);
-  serie.forEach(function(s, i){
-    var c = el("div", "p-col"); c.tabIndex = 0;
-    var alto = Math.round(s[campo] / max * 150);
-    c.style.setProperty("--h", alto + "px");
-    var barra = el("i"); barra.style.height = alto + "px"; c.appendChild(barra);
-    if ((i === iMax || i === serie.length - 1) && s[campo]) c.appendChild(el("b", null, nf.format(s[campo])));
-    var texto = diaLargo(s.dia) + ": " + nf.format(s[campo]) + " " + nombre;
-    c.setAttribute("aria-label", texto);
-    c.addEventListener("mouseenter", function(e){ mostrarTip(e, texto); });
-    c.addEventListener("focus", function(e){ mostrarTip(e, texto); });
-    c.addEventListener("mouseleave", ocultarTip); c.addEventListener("blur", ocultarTip);
-    nodo.appendChild(c);
-  });
-  var ej = el("div", "p-ejes");
-  ej.appendChild(el("span", null, diaCorto(serie[0].dia)));
-  ej.appendChild(el("span", null, diaCorto(serie[serie.length - 1].dia)));
-  nodo.insertAdjacentElement("afterend", ej);
+/* ---------- páginas ---------- */
+function dibujar(){
+  var v = VISTAS[vista];
+  $("#ph-t").textContent = v[0];
+  $("#ph-s").textContent = typeof v[1] === "function" ? v[1]() : v[1];
+  $$("#rng button").forEach(function(b){ b.setAttribute("aria-pressed", String(b.dataset.r === periodo)); });
+  $("#upd").textContent = "Actualizado " + new Date(D.actualizado).toLocaleTimeString("es-PE", {hour: "numeric", minute: "2-digit"});
+  avisar(D.aviso);
+  var alertas = D.grupos.filter(function(g){ return g.casa && g.n >= g.max * 0.9; }).length;
+  $("#n-cas").textContent = alertas; $("#n-cas").hidden = !alertas;
+  ({res: pResumen, cas: pCasas, qui: pQuienes, fue: pFuentes, vis: pVisitas, esp: pEsperan})[vista]();
 }
 
-/* Barras horizontales: el nombre a la izquierda, un número en la punta; el % va en el tooltip. */
-function barras(nodo, filas, opciones){
-  opciones = opciones || {};
-  vaciar(nodo);
-  var total = opciones.total || filas.reduce(function(s, f){ return s + f.n; }, 0);
-  var lista = filas.slice(0, opciones.tope || 12);
-  if (filas.length > lista.length) {
-    var resto = filas.slice(lista.length).reduce(function(s, f){ return s + f.n; }, 0);
-    lista.push({texto: "otros (" + (filas.length - lista.length) + ")", n: resto});
-  }
-  if (!lista.length || !total && !opciones.escala) { nodo.appendChild(el("p", "p-vacio", "todavía no hay datos")); return; }
-  var escala = opciones.escala || Math.max.apply(null, lista.map(function(f){ return f.n; })) || 1;
-  lista.forEach(function(f){
-    var fila = el("div", "p-barra" + (f.clase ? " " + f.clase : ""));
-    var t = el("span", "t", f.texto);
-    if (f.estado) t.appendChild(el("span", "p-estado", f.estado));
-    fila.appendChild(t);
-    var n = el("span", "n", nf.format(f.n));
-    if (opciones.conPct && total) n.appendChild(el("small", null, pct(f.n / total, 0)));
-    fila.appendChild(n);
-    var r = el("div", "r"), s = el("span"); s.style.width = Math.min(100, f.n / escala * 100) + "%"; r.appendChild(s); fila.appendChild(r);
-    var texto = f.tip || (f.texto + ": " + nf.format(f.n) + (total ? " (" + pct(f.n / total) + ")" : ""));
-    fila.tabIndex = 0;
-    fila.addEventListener("mouseenter", function(e){ mostrarTip(e, texto); });
-    fila.addEventListener("focus", function(e){ mostrarTip(e, texto); });
-    fila.addEventListener("mouseleave", ocultarTip); fila.addEventListener("blur", ocultarTip);
-    nodo.appendChild(fila);
-  });
+function pResumen(){
+  var P = D.periodo, A = D.anterior, av = D.avance;
+  $("#kpis").innerHTML = [
+    kpi({hi: true, go: "cas", l: "Registrados", n: nf.format(av.total), meta: av.total / av.meta, d: pct(av.total / av.meta) + " de la meta de " + nf.format(av.meta)}),
+    kpi({go: "vis", l: "Registros · " + NOMBRE_PER[periodo], n: nf.format(P.registros), d: delta(P.registros, A && A.registros) || "hoy " + nf.format(D.hoy) + " · ayer " + nf.format(D.ayer)}),
+    kpi({go: "vis", l: "Visitantes", n: nf.format(P.visitantes), d: delta(P.visitantes, A && A.visitantes) || nf.format(P.vistas) + " vistas de la landing"}),
+    kpi({go: "fue", l: "Conversión", n: pct(P.conversion), d: delta(P.conversion, A && A.conversion, true) || "registrados ÷ visitantes"})
+  ].join("");
+  $("#ch-t").textContent = {registros: "Registros por día", visitas: "Visitantes por día", conversion: "Conversión por día"}[metrica];
+  $$("#ch-m button").forEach(function(b){ b.setAttribute("aria-pressed", String(b.dataset.m === metrica)); });
+  columnas($("#chart"), D.serie, metrica);
+  var enPer = D.serie.filter(function(s){ return s.sel; });
+  var mejor = enPer.reduce(function(m, s){ return s.registros > (m ? m.registros : -1) ? s : m; }, null);
+  var dias = enPer.length || 1;
+  $("#strip").innerHTML =
+    "<div><p>Promedio por día</p><b>" + nf.format(Math.round(P.registros / dias)) + "</b></div>" +
+    "<div><p>Mejor día" + (mejor && mejor.registros ? " · " + esc(dCorto(mejor.dia)) : "") + "</p><b>" + (mejor && mejor.registros ? nf.format(mejor.registros) : "—") + "</b></div>" +
+    (av.proyeccion != null
+      ? "<div><p>Al ritmo de los últimos 7 días, el " + esc(dLargo(av.metaFecha)) + " serían</p><b>≈ " + nf.format(av.proyeccion) + "</b></div>"
+      : "<div><p>Faltan para la meta</p><b>" + nf.format(Math.max(0, av.meta - av.total)) + "</b></div>");
+  barras($("#r-gru"), D.grupos.filter(function(g){ return g.casa; }).map(filaGrupo), {escala: (D.grupos[0] || {}).max || 1024, tope: 12, vacio: "Todavía no hay grupos configurados."});
+  barras($("#r-fue"), D.porFuente.filter(function(f){ return f.n; }), {tope: 6});
+  barras($("#r-cas"), D.porCasa, {});
 }
 
-function dibujar(d){
-  var fecha = new Date(d.actualizado);
-  $("actualizado").textContent = "actualizado " + fecha.toLocaleTimeString("es-PE", {hour: "numeric", minute: "2-digit"});
-  $("aviso").hidden = !d.aviso; $("aviso").textContent = d.aviso || "";
-
-  $("k-total").textContent = nf.format(d.total);
-  var avance = Math.min(1, d.total / d.meta);
-  $("k-relleno").style.width = (avance * 100) + "%";
-  $("k-barra").setAttribute("aria-valuemax", d.meta); $("k-barra").setAttribute("aria-valuenow", d.total);
-  $("k-meta").textContent = pct(d.total / d.meta) + " de la meta de " + nf.format(d.meta);
-  $("k-hoy").textContent = nf.format(d.hoy);
-  $("k-ayer").textContent = "ayer " + nf.format(d.ayer);
-  $("k-visitas").textContent = nf.format(d.visitas.unicas);
-  $("k-visitas-hoy").textContent = "hoy " + nf.format(d.visitas.hoy) + " · " + nf.format(d.visitas.vistas) + " vistas en total";
-  $("k-conv").textContent = pct(d.conversion);
-
-  columnas($("c-registros"), d.serie, "registros", "registros");
-  columnas($("c-visitas"), d.serie, "visitas", "visitantes");
-  var tb = $("t-dias"); vaciar(tb);
-  d.serie.slice().reverse().forEach(function(s){
-    var tr = el("tr");
-    [diaLargo(s.dia), nf.format(s.registros), nf.format(s.visitas), s.visitas ? pct(s.registros / s.visitas) : "—"].forEach(function(v){ tr.appendChild(el("td", null, v)); });
-    tb.appendChild(tr);
-  });
-
-  barras($("b-casas"), d.porCasa, {conPct: true});
-
-  var lleno = 0;
-  var grupos = d.grupos.map(function(g){
-    var f = {texto: g.texto, n: g.n, tip: g.texto + ": " + nf.format(g.n) + " de " + nf.format(g.max) + " (" + pct(g.n / g.max, 0) + ")"};
-    if (g.n >= g.max) { f.clase = "lleno"; f.estado = "lleno"; lleno++; }
-    else if (g.n >= g.max * 0.9) { f.clase = "casi"; f.estado = "casi lleno"; }
-    return f;
-  });
-  $("g-sub").textContent = "la barra completa son " + nf.format(d.grupos[0] ? d.grupos[0].max : 1024) + " personas, el tope de un grupo" + (lleno ? " · " + lleno + " lleno(s): hay que abrir otro" : "");
-  barras($("b-grupos"), grupos, {escala: d.grupos[0] ? d.grupos[0].max : 1024, tope: 30});
-
-  var tf = $("t-fuentes").tBodies[0]; vaciar(tf);
-  d.porFuente.forEach(function(f){
-    var tr = el("tr");
-    [f.texto, nf.format(f.n), f.visitas ? nf.format(f.visitas) : "—", pct(f.conversion)].forEach(function(v){ tr.appendChild(el("td", null, v)); });
-    tf.appendChild(tr);
-  });
-
-  barras($("b-source"), d.utmSource, {conPct: true});
-  barras($("b-campaign"), d.utmCampaign, {conPct: true});
-  barras($("b-content"), d.utmContent, {conPct: true});
-  barras($("b-ocupacion"), d.ocupacion, {conPct: true});
-
-  var cont = $("preguntas"); vaciar(cont);
-  d.preguntas.forEach(function(q){
-    var b = el("div");
-    b.appendChild(el("h3", null, q.pregunta));
-    b.appendChild(el("p", "p-sub", nf.format(q.respondieron) + " respondieron"));
-    var lista = el("div", "p-barras"); b.appendChild(lista);
-    barras(lista, q.opciones.map(function(o){ return {texto: o.texto, n: o.n}; }), {conPct: true, total: q.respondieron});
-    cont.appendChild(b);
-  });
+function pCasas(){
+  var tot = D.periodo.registros, por = {};
+  D.porCasa.forEach(function(c){ por[c.valor] = c.n; });
+  $("#c-kpis").innerHTML = D.casas.map(function(c){
+    var n = por[c.id] || 0;
+    return kpi({l: c.nombre, n: nf.format(n), d: (tot ? pct(n / tot, 0) + " de los registros" : "sin registros") + " · " + NOMBRE_PER[periodo].toLowerCase()});
+  }).join("");
+  barras($("#c-gru"), D.grupos.map(filaGrupo), {escala: (D.grupos[0] || {}).max || 1024, tope: 40, vacio: "Todavía no hay grupos configurados."});
 }
 
-$("login").addEventListener("submit", function(e){
+function pQuienes(){
+  $("#q-ocu-s").textContent = nf.format(D.periodo.registros) + " registros · " + NOMBRE_PER[periodo].toLowerCase();
+  barras($("#q-ocu"), D.ocupacion, {});
+  $("#q-preg").innerHTML = D.preguntas.map(function(q, i){
+    return "<div class=\"card preg\"><div class=\"ch\"><h3>" + esc(q.pregunta) + "</h3><small>" + nf.format(q.respondieron) + " respondieron</small></div><div class=\"bars\" id=\"q-" + i + "\"></div></div>";
+  }).join("");
+  D.preguntas.forEach(function(q, i){ barras($("#q-" + i), q.opciones.map(function(o){ return {texto: o.texto, n: o.n}; }), {total: q.respondieron, tope: 12, vacio: "Nadie la contestó en este periodo."}); });
+}
+
+function pFuentes(){
+  var filas = D.porFuente;
+  $("#f-rows").innerHTML = filas.length ? filas.map(function(f){
+    return "<tr><td class=\"c-main\"><b>" + esc(f.texto) + "</b></td><td class=\"num\" data-l=\"Registrados\">" + nf.format(f.n) + "</td><td class=\"num\" data-l=\"Visitantes\">" + (f.visitas ? nf.format(f.visitas) : "—") + "</td><td class=\"num\" data-l=\"Conversión\">" + pct(f.conversion) + "</td></tr>";
+  }).join("") : "<tr><td class=\"none\" colspan=\"4\">Todavía no hay registros en este periodo.</td></tr>";
+  barras($("#f-src"), D.utmSource, {});
+  barras($("#f-cam"), D.utmCampaign, {});
+  barras($("#f-con"), D.utmContent, {});
+}
+
+function pVisitas(){
+  var P = D.periodo, A = D.anterior, enPer = D.serie.filter(function(s){ return s.sel; });
+  $("#v-kpis").innerHTML = [
+    kpi({hi: true, l: "Visitantes · " + NOMBRE_PER[periodo], n: nf.format(P.visitantes), d: delta(P.visitantes, A && A.visitantes) || "personas distintas por día"}),
+    kpi({l: "Vistas", n: nf.format(P.vistas), d: "veces que se abrió la landing"}),
+    kpi({l: "Promedio por día", n: nf.format(Math.round(P.visitantes / (enPer.length || 1))), d: "visitantes"}),
+    kpi({go: "fue", l: "Conversión", n: pct(P.conversion), d: delta(P.conversion, A && A.conversion, true) || "registrados ÷ visitantes"})
+  ].join("");
+  columnas($("#v-chart"), D.serie, "visitas");
+  var filas = enPer.slice().reverse();
+  $("#v-rows").innerHTML = filas.length ? filas.map(function(s){
+    return "<tr><td class=\"c-main dt\">" + esc(dLargo(s.dia)) + "</td><td class=\"num\" data-l=\"Registros\">" + nf.format(s.registros) + "</td><td class=\"num\" data-l=\"Visitantes\">" + nf.format(s.visitas) + "</td><td class=\"num\" data-l=\"Vistas\">" + nf.format(s.vistas) + "</td><td class=\"num\" data-l=\"Conversión\">" + pct(s.conversion) + "</td></tr>";
+  }).join("") : "<tr><td class=\"none\" colspan=\"5\">Sin días en este periodo.</td></tr>";
+}
+
+var OCUP = {dependiente: "Trabajo en una empresa", independiente: "Trabajo por mi cuenta", negocio: "Tengo mi negocio", estudiante: "Estudio", estudia_trabaja: "Estudio y trabajo", sin_trabajo: "Ahora no estoy trabajando"};
+var FUENTE = {anuncio: "Anuncios", correo: "Correo", manychat: "ManyChat", dario: "Darío", organico: "Orgánico"};
+function pEsperan(){
+  var rows = $("#e-rows");
+  if (!R) { rows.innerHTML = "<tr><td class=\"none\" colspan=\"4\">Cargando…</td></tr>"; cargarRespuestas().then(function(){ if (vista === "esp") pEsperan(); }).catch(function(e){ rows.innerHTML = "<tr><td class=\"none\" colspan=\"4\">" + esc(e.message) + "</td></tr>"; }); return; }
+  var sel = $("#e-o");
+  if (sel.options.length === 1) Object.keys(OCUP).forEach(function(k){ var o = document.createElement("option"); o.value = k; o.textContent = OCUP[k]; sel.appendChild(o); });
+  var q = $("#e-q").value.trim().toLowerCase(), oc = sel.value, P = D.periodo;
+  var lista = R.filter(function(r){ return r.fecha >= P.desde && r.fecha <= P.hasta && (!oc || r.ocupacion === oc) && (!q || String(r.respuesta).toLowerCase().indexOf(q) >= 0); });
+  $("#n-esp").textContent = nf.format(R.length); $("#n-esp").hidden = !R.length;
+  $("#e-n").textContent = nf.format(lista.length) + (lista.length === 1 ? " respuesta" : " respuestas");
+  rows.innerHTML = lista.length ? lista.slice(0, 500).map(function(r){
+    return "<tr><td class=\"dt\">" + esc(dCorto(r.fecha)) + "</td><td class=\"wr\">" + esc(r.respuesta) + "</td><td data-l=\"Ocupación\">" + esc(OCUP[r.ocupacion] || r.ocupacion) + "</td><td data-l=\"Fuente\">" + esc(FUENTE[r.fuente] || r.fuente) + "</td></tr>";
+  }).join("") : "<tr><td class=\"none\" colspan=\"4\">" + (R.length ? "Ninguna respuesta con ese filtro." : "Todavía nadie contestó la pregunta abierta.") + "</td></tr>";
+}
+
+/* ---------- eventos ---------- */
+$("#lk-f").addEventListener("submit", function(e){
   e.preventDefault();
   /* acepta también la línea entera copiada de Dokploy («ADMIN_TOKEN=…»), con comillas o espacios */
-  token = $("token").value.replace(/^\s*ADMIN_TOKEN\s*=\s*/i, "").replace(/["'\s]/g, ""); $("error").hidden = true;
-  entrar(false);
+  token = $("#lk-p").value.replace(/^\s*ADMIN_TOKEN\s*=\s*/i, "").replace(/["'\s]/g, "");
+  $("#lk-e").textContent = "";
+  cargar(false);
 });
-$("refrescar").addEventListener("click", function(){ entrar(true); });
-$("salir").addEventListener("click", function(){ salir(); });
-$("csv").addEventListener("click", function(){
-  pedir("/api/admin/respuestas.csv").then(function(r){
-    if (!r.ok) throw new Error("no se pudo bajar");
-    return r.blob();
-  }).then(function(b){
+document.addEventListener("click", function(e){
+  var t = e.target.closest("[data-v],[data-go]");
+  if (t) { ir(t.dataset.v || t.dataset.go); return; }
+  var r = e.target.closest("#rng button");
+  if (r && r.dataset.r !== periodo) { periodo = r.dataset.r; try { sessionStorage.setItem(PER, periodo); } catch(x){} cargar(false); return; }
+  var m = e.target.closest("#ch-m button");
+  if (m) { metrica = m.dataset.m; pResumen(); }
+});
+$("#refrescar").addEventListener("click", function(){ cargar(true); });
+$("#salir").addEventListener("click", function(){ cerrar(""); });
+$("#e-q").addEventListener("input", function(){ if (R) pEsperan(); });
+$("#e-o").addEventListener("change", function(){ if (R) pEsperan(); });
+$("#csv").addEventListener("click", function(){
+  pedir("/api/admin/respuestas.csv").then(function(r){ if (!r.ok) throw new Error("No se pudo descargar."); return r.blob(); }).then(function(b){
     var a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "respuestas-bootcamp.csv";
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
-  }).catch(function(e){ $("aviso").textContent = e.message; $("aviso").hidden = false; });
+  }).catch(function(e){ avisar(e.message); });
 });
+window.addEventListener("hashchange", function(){ ir(location.hash.slice(1), true); });
 /* se actualiza solo cada 2 minutos mientras la pestaña está a la vista */
-setInterval(function(){ if (token && datos && !document.hidden) entrar(false); }, 120000);
+setInterval(function(){ if (token && D && !document.hidden) cargar(false); }, 120000);
 
-if (token) entrar(false); else $("token").focus();
+ir(location.hash.slice(1), true);
+if (token) cargar(false); else mostrarPuerta();
 })();

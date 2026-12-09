@@ -100,66 +100,104 @@ function rangoDias(desde, hasta, max = 60) {
 
 const SIN_DATO = "(sin dato)";
 
+const sumarDias = (dia, n) => new Date(Date.parse(dia + "T00:00:00Z") + n * 86400000).toISOString().slice(0, 10);
+const diasEntre = (a, b) => Math.round((Date.parse(b + "T00:00:00Z") - Date.parse(a + "T00:00:00Z")) / 86400000);
+
+/** Periodos del panel, como en hugorocha.pe/admin: hoy, ayer, 7 días, 30 días o todo. */
+export const PERIODOS = ["hoy", "ayer", "7d", "30d", "todo"];
+export function rangoPeriodo(id, hoy) {
+  if (id === "hoy") return { id, desde: hoy, hasta: hoy };
+  if (id === "ayer") { const d = sumarDias(hoy, -1); return { id, desde: d, hasta: d }; }
+  if (id === "7d") return { id, desde: sumarDias(hoy, -6), hasta: hoy };
+  if (id === "30d") return { id, desde: sumarDias(hoy, -29), hasta: hoy };
+  return { id: "todo", desde: null, hasta: hoy };
+}
+
 /**
  * Arma el resumen del panel a partir de los contactos de Brevo y las visitas.
- * cfg: { meta, maxPorGrupo, casas, grupos: {casa: n}, preguntas, ocupaciones, attrFecha, hoy }
+ * cfg: { meta, metaFecha, maxPorGrupo, casas, grupos: {casa: n}, preguntas, ocupaciones, attrFecha, hoy, periodo }
+ * Todo se cuenta en el periodo elegido, salvo el avance a la meta y los grupos de WhatsApp, que son desde el inicio.
  */
 export function resumen(contactos, dias, cfg) {
   const hoy = cfg.hoy || diaLima();
+  const per = rangoPeriodo(cfg.periodo || "todo", hoy);
   const attr = (c, k) => { const v = c.attributes?.[k]; return v === undefined || v === null || v === "" ? SIN_DATO : String(v); };
   const diaDe = (c) => { const f = c.attributes?.[cfg.attrFecha]; return f ? String(f).slice(0, 10) : diaLima(c.createdAt); };
+  const conDia = contactos.map((c) => ({ c, dia: diaDe(c) }));
+  const porDiaReg = contar(conDia.map((x) => x.dia));
+  const valido = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d);
+  const primero = [...porDiaReg.keys(), ...Object.keys(dias)].filter(valido).sort()[0] || hoy;
+  const desde = per.desde || primero;
+  const en = (dia, a, b) => dia >= a && dia <= b;
+  const sel = conDia.filter((x) => en(x.dia, desde, per.hasta)).map((x) => x.c);
 
-  const porDiaReg = contar(contactos.map(diaDe));
-  const diasVisita = Object.keys(dias);
-  const primero = [...porDiaReg.keys(), ...diasVisita].filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort()[0] || hoy;
-  const serie = rangoDias(primero, hoy).map((dia) => ({ dia, registros: porDiaReg.get(dia) || 0, visitas: dias[dia]?.unicas || 0, vistas: dias[dia]?.vistas || 0 }));
+  const visitasEntre = (a, b) => Object.entries(dias).filter(([d]) => en(d, a, b)).reduce((s, [, v]) => ({ unicas: s.unicas + (v.unicas || 0), vistas: s.vistas + (v.vistas || 0) }), { unicas: 0, vistas: 0 });
+  const registrosEntre = (a, b) => conDia.filter((x) => en(x.dia, a, b)).length;
+  const vis = visitasEntre(desde, per.hasta);
+  const periodo = { id: per.id, desde, hasta: per.hasta, registros: sel.length, visitantes: vis.unicas, vistas: vis.vistas, conversion: vis.unicas ? sel.length / vis.unicas : null, marketingOk: sel.filter((c) => c.attributes?.MARKETING_OK === true).length };
+  let anterior = null;
+  if (per.desde) {
+    const largo = diasEntre(per.desde, per.hasta) + 1;
+    const a = sumarDias(per.desde, -largo), b = sumarDias(per.desde, -1);
+    const va = visitasEntre(a, b), ra = registrosEntre(a, b);
+    anterior = { desde: a, hasta: b, registros: ra, visitantes: va.unicas, conversion: va.unicas ? ra / va.unicas : null };
+  }
+
+  // Gráfico: los días del periodo; si es de un día, los últimos 14 con ese día marcado.
+  const desdeSerie = per.desde && diasEntre(per.desde, per.hasta) < 6 ? sumarDias(per.hasta, -13) : desde;
+  const serie = rangoDias(desdeSerie < primero && !per.desde ? primero : desdeSerie, per.hasta, 62).map((dia) => {
+    const r = porDiaReg.get(dia) || 0, v = dias[dia]?.unicas || 0;
+    return { dia, registros: r, visitas: v, vistas: dias[dia]?.vistas || 0, conversion: v ? r / v : null, sel: en(dia, desde, per.hasta) };
+  });
+
+  // Avance a la meta (desde el inicio) y a qué número se llega el primer día al ritmo de los últimos 7.
+  const ritmo = registrosEntre(sumarDias(hoy, -6), hoy) / 7;
+  const faltanDias = cfg.metaFecha ? diasEntre(hoy, cfg.metaFecha) : -1;
+  const avance = { total: contactos.length, meta: cfg.meta, metaFecha: cfg.metaFecha || null, ritmo, proyeccion: faltanDias > 0 ? Math.round(contactos.length + ritmo * faltanDias) : null, faltanDias };
 
   const nombresCasa = Object.fromEntries((cfg.casas || []).map((c) => [c.id, c.nombre || c.id]));
-  const porCasa = ordenar(contar(contactos.map((c) => attr(c, "CASA"))), nombresCasa);
+  const porCasa = ordenar(contar(sel.map((c) => attr(c, "CASA"))), nombresCasa);
 
-  // Grupos: todos los que existen, aunque tengan 0, en el orden de las casas.
+  // Grupos: desde el inicio (es lo que se llena), todos aunque tengan 0, en el orden de las casas.
   const porGrupoCont = contar(contactos.map((c) => attr(c, "GRUPO")));
   const grupos = [];
   for (const c of cfg.casas || []) for (let i = 1; i <= (cfg.grupos?.[c.id] || 0); i++) {
     const valor = `${c.id} ${i}`;
-    grupos.push({ valor, texto: `${nombresCasa[c.id]} · grupo ${i}`, n: porGrupoCont.get(valor) || 0, max: cfg.maxPorGrupo });
+    grupos.push({ valor, casa: c.id, texto: `${nombresCasa[c.id]} · grupo ${i}`, n: porGrupoCont.get(valor) || 0, max: cfg.maxPorGrupo });
     porGrupoCont.delete(valor);
   }
-  for (const [valor, n] of porGrupoCont) grupos.push({ valor, texto: valor === SIN_DATO ? "sin grupo guardado (antes del panel)" : valor, n, max: cfg.maxPorGrupo });
+  for (const [valor, n] of porGrupoCont) grupos.push({ valor, casa: null, texto: valor === SIN_DATO ? "sin grupo guardado (antes del panel)" : valor, n, max: cfg.maxPorGrupo });
 
-  const fuentesTexto = { anuncio: "anuncios (Meta)", correo: "correo", manychat: "ManyChat", dario: "Darío", organico: "orgánico (Rodrigo y referidos)" };
-  const porFuente = ordenar(contar(contactos.map((c) => attr(c, "FUENTE"))), fuentesTexto);
-
+  const fuentesTexto = { anuncio: "Anuncios (Meta)", correo: "Correo", manychat: "ManyChat", dario: "Darío", organico: "Orgánico (Rodrigo y referidos)" };
+  const porFuente = ordenar(contar(sel.map((c) => attr(c, "FUENTE"))), fuentesTexto);
   const visitasPorFuente = new Map();
-  for (const d of Object.values(dias)) for (const [f, n] of Object.entries(d.fuentes || {})) visitasPorFuente.set(f, (visitasPorFuente.get(f) || 0) + n);
+  for (const [d, v] of Object.entries(dias)) if (en(d, desde, per.hasta)) for (const [f, n] of Object.entries(v.fuentes || {})) visitasPorFuente.set(f, (visitasPorFuente.get(f) || 0) + n);
+  for (const [f, v] of visitasPorFuente) if (!porFuente.some((x) => x.valor === f)) porFuente.push({ valor: f, texto: fuentesTexto[f] || f, n: 0 });
   for (const f of porFuente) { const v = visitasPorFuente.get(f.valor) || 0; f.visitas = v; f.conversion = v ? f.n / v : null; }
 
   const preguntas = (cfg.preguntas || []).map((q) => {
     const etiquetas = Object.fromEntries((q.opciones || []).map((o) => (Array.isArray(o) ? o : [o.valor, o.texto])));
-    const respondieron = contactos.filter((c) => attr(c, q.atributo) !== SIN_DATO);
+    const respondieron = sel.filter((c) => attr(c, q.atributo) !== SIN_DATO);
     const cont = contar(respondieron.map((c) => attr(c, q.atributo)));
     const opciones = (q.opciones || []).map((o) => { const v = Array.isArray(o) ? o[0] : o.valor; return { valor: v, texto: etiquetas[v], n: cont.get(v) || 0 }; });
     return { id: q.id, pregunta: q.pregunta, respondieron: respondieron.length, opciones };
   });
 
-  const totalVisitas = Object.values(dias).reduce((s, d) => s + (d.unicas || 0), 0);
-  const total = contactos.length;
   return {
-    meta: cfg.meta,
-    total,
+    periodo,
+    anterior,
+    avance,
+    casas: (cfg.casas || []).map((c) => ({ id: c.id, nombre: nombresCasa[c.id] })),
     hoy: porDiaReg.get(hoy) || 0,
-    ayer: porDiaReg.get(new Date(Date.parse(hoy + "T00:00:00Z") - 86400000).toISOString().slice(0, 10)) || 0,
-    marketingOk: contactos.filter((c) => c.attributes?.MARKETING_OK === true).length,
-    visitas: { unicas: totalVisitas, vistas: Object.values(dias).reduce((s, d) => s + (d.vistas || 0), 0), hoy: dias[hoy]?.unicas || 0 },
-    conversion: totalVisitas ? total / totalVisitas : null,
+    ayer: porDiaReg.get(sumarDias(hoy, -1)) || 0,
     serie,
     porCasa,
     grupos,
     porFuente,
-    utmSource: ordenar(contar(contactos.map((c) => attr(c, "UTM_SOURCE")))),
-    utmCampaign: ordenar(contar(contactos.map((c) => attr(c, "UTM_CAMPAIGN")))),
-    utmContent: ordenar(contar(contactos.map((c) => attr(c, "UTM_CONTENT")))),
-    ocupacion: ordenar(contar(contactos.map((c) => attr(c, "OCUPACION"))), cfg.ocupaciones || {}),
+    utmSource: ordenar(contar(sel.map((c) => attr(c, "UTM_SOURCE")))),
+    utmCampaign: ordenar(contar(sel.map((c) => attr(c, "UTM_CAMPAIGN")))),
+    utmContent: ordenar(contar(sel.map((c) => attr(c, "UTM_CONTENT")))),
+    ocupacion: ordenar(contar(sel.map((c) => attr(c, "OCUPACION"))), cfg.ocupaciones || {}),
     preguntas,
   };
 }
