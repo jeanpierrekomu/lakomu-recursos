@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>panel · {{nombre}} · La Komu</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#101130">
+<link rel="icon" href="{{@/assets/img/favicon.svg}}" type="image/svg+xml">
+<link rel="preload" href="/assets/fonts/outfit-var.woff2" as="font" type="font/woff2" crossorigin>
+<style>{{{css}}}</style>
+<script src="{{@/assets/js/admin.js}}" defer></script>
+</head>
+<body>
+<main class="p">
+  <header class="p-cab">
+    <div>
+      <p class="p-sobre">La Komu · panel</p>
+      <h1>{{nombre}}</h1>
+    </div>
+    <div class="p-acciones" id="acciones" hidden>
+      <span class="p-act" id="actualizado" aria-live="polite"></span>
+      <button type="button" class="p-btn" id="refrescar">actualizar</button>
+      <button type="button" class="p-btn" id="csv">bajar respuestas (CSV)</button>
+      <button type="button" class="p-btn p-btn-q" id="salir">salir</button>
+    </div>
+  </header>
+
+  <form class="p-login" id="login" autocomplete="off">
+    <label for="token">clave del panel (ADMIN_TOKEN)</label>
+    <div class="p-fila">
+      <input id="token" name="token" type="password" required minlength="24" spellcheck="false" autocomplete="current-password">
+      <button type="submit" class="p-btn p-btn-o">entrar</button>
+    </div>
+    <p class="p-error" id="error" role="alert" hidden></p>
+    <p class="p-nota">La clave se queda en esta pestaña y se borra al cerrarla.</p>
+  </form>
+
+  <div id="panel" hidden>
+    <p class="p-aviso" id="aviso" role="status" hidden></p>
+
+    <section class="p-kpis" aria-label="resumen">
+      <article class="p-kpi p-kpi-meta">
+        <h2>registrados</h2>
+        <p class="p-num" id="k-total">0</p>
+        <div class="p-meta" role="progressbar" aria-valuemin="0" id="k-barra"><span id="k-relleno"></span></div>
+        <p class="p-sub" id="k-meta"></p>
+      </article>
+      <article class="p-kpi"><h2>hoy</h2><p class="p-num" id="k-hoy">0</p><p class="p-sub" id="k-ayer"></p></article>
+      <article class="p-kpi"><h2>visitantes</h2><p class="p-num" id="k-visitas">0</p><p class="p-sub" id="k-visitas-hoy"></p></article>
+      <article class="p-kpi"><h2>conversión</h2><p class="p-num" id="k-conv">—</p><p class="p-sub">registrados / visitantes</p></article>
+    </section>
+
+    <section class="p-bloque">
+      <h2>registros por día</h2>
+      <div class="p-cols" id="c-registros"></div>
+    </section>
+    <section class="p-bloque">
+      <h2>visitantes por día</h2>
+      <p class="p-sub">personas distintas por día en la landing, sin bots (aproximado)</p>
+      <div class="p-cols p-cols-lav" id="c-visitas"></div>
+      <details class="p-tabla"><summary>ver por día en tabla</summary><table><thead><tr><th>día</th><th>registros</th><th>visitantes</th><th>conversión</th></tr></thead><tbody id="t-dias"></tbody></table></details>
+    </section>
+
+    <div class="p-dos">
+      <section class="p-bloque"><h2>por casa</h2><div class="p-barras" id="b-casas"></div></section>
+      <section class="p-bloque">
+        <h2>grupos de WhatsApp</h2>
+        <p class="p-sub" id="g-sub"></p>
+        <div class="p-barras" id="b-grupos"></div>
+      </section>
+    </div>
+
+    <section class="p-bloque">
+      <h2>por fuente</h2>
+      <table class="p-t" id="t-fuentes"><thead><tr><th>fuente</th><th>registrados</th><th>visitantes</th><th>conversión</th></tr></thead><tbody></tbody></table>
+    </section>
+
+    <div class="p-tres">
+      <section class="p-bloque"><h2>utm_source</h2><div class="p-barras" id="b-source"></div></section>
+      <section class="p-bloque"><h2>utm_campaign</h2><div class="p-barras" id="b-campaign"></div></section>
+      <section class="p-bloque"><h2>utm_content (cada anuncio)</h2><div class="p-barras" id="b-content"></div></section>
+    </div>
+
+    <section class="p-bloque"><h2>ocupación</h2><div class="p-barras" id="b-ocupacion"></div></section>
+
+    <section class="p-bloque">
+      <h2>respuestas del registro</h2>
+      <p class="p-sub">el porcentaje es sobre quienes contestaron cada pregunta</p>
+      <div class="p-preguntas" id="preguntas"></div>
+    </section>
+
+    <p class="p-nota p-pie">Solo números. Los datos de cada persona están en Brevo, en la lista del bootcamp; esta página no los muestra ni los guarda.</p>
+  </div>
+  <div class="p-tip" id="tip" role="tooltip" hidden></div>
+</main>
+</body>
+</html>

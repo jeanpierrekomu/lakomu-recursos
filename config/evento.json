@@ -490,6 +490,11 @@
     "campaign": "webinar_dic_2026"
   },
   "borradoDatos": "2027-01-16",
+  "metricas": {
+    "_nota": "panel /admin: meta de registros del bootcamp y tope de personas por grupo de WhatsApp",
+    "metaRegistros": 10000,
+    "maxPorGrupo": 1024
+  },
   "pendientes": [
     {
       "id": "hora",

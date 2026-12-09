@@ -1,4 +1,6 @@
 // Cliente mínimo de Brevo (API v3) y armado del contacto según el paquete v1.6 §5.2.
+import { diaLima as dia } from "./metricas.mjs";
+const diaLima = (f) => (Number.isFinite(Date.parse(f)) ? dia(f) : f);
 
 /** Arma el cuerpo para POST /v3/contacts. */
 export function contactoBrevo(reg, cfg) {
@@ -11,7 +13,8 @@ export function contactoBrevo(reg, cfg) {
     UTM_MEDIUM: reg.utm.utm_medium,
     UTM_CAMPAIGN: reg.utm.utm_campaign,
     UTM_CONTENT: reg.utm.utm_content,
-    [cfg.attrFechaRegistro]: reg.fecha,
+    // El día del registro en Lima (Brevo guarda solo la fecha; con la hora UTC, quien se registra después de las 7 p. m. caía al día siguiente).
+    [cfg.attrFechaRegistro]: diaLima(reg.fecha),
   };
   if (reg.whatsapp) a[cfg.attrWhatsapp] = reg.whatsapp;
   // Preguntas del onboarding: solo las que contestó (ya validadas y con su atributo de Brevo).

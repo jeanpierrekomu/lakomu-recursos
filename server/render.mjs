@@ -212,7 +212,7 @@ function rodrigoHtml(cfg, produccion) {
     </div>`;
 }
 
-const OCUPACION_TEXTOS = [["dependiente", "trabajo en una empresa"], ["independiente", "trabajo por mi cuenta"], ["negocio", "tengo mi negocio"], ["estudiante", "estudio"], ["estudia_trabaja", "estudio y trabajo"], ["sin_trabajo", "ahora mismo no estoy trabajando"]];
+export const OCUPACION_TEXTOS = [["dependiente", "trabajo en una empresa"], ["independiente", "trabajo por mi cuenta"], ["negocio", "tengo mi negocio"], ["estudiante", "estudio"], ["estudia_trabaja", "estudio y trabajo"], ["sin_trabajo", "ahora mismo no estoy trabajando"]];
 
 /** Opciones grandes para tocar (radios). La primera lleva el id que usa la validación. */
 function opciones(nombre, id, lista, requerido) {

@@ -21,6 +21,7 @@ const ATRIBUTOS = [
   ["CASILLA_MARKETING_VERSION", "text"],
   ["WEBINAR_DIC_FECHA_REGISTRO", "date"],
   ["CASA", "text"], // valores: ahorrador · emprendedor · inversionista (formulario.casas)
+  ["GRUPO", "text"], // grupo de WhatsApp que le tocó: «ahorrador 1», «emprendedor 2»… (para el panel /admin)
 ];
 // Las preguntas del onboarding salen de config/evento.json: cada una es un atributo de texto.
 {

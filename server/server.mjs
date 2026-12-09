@@ -7,10 +7,11 @@ import path from "node:path";
 import zlib from "node:zlib";
 import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
-import { render, minCss, contexto, ics, fotosVisibles } from "./render.mjs";
+import { render, minCss, contexto, ics, fotosVisibles, OCUPACION_TEXTOS } from "./render.mjs";
 import { casaDe, gruposWhatsapp, gruposPorCasa, todosLosGrupos, pixelMeta } from "./casas.mjs";
 import { validarRegistro } from "./validar.mjs";
 import { Cola } from "./cola.mjs";
+import { Visitas, contactosDeLista, resumen, diaLima } from "./metricas.mjs";
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const TIPOS = { ".jpeg": "image/jpeg", ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".json": "application/json", ".svg": "image/svg+xml", ".webp": "image/webp", ".jpg": "image/jpeg", ".png": "image/png", ".woff2": "font/woff2", ".ics": "text/calendar; charset=utf-8", ".txt": "text/plain; charset=utf-8" };
@@ -91,8 +92,11 @@ export async function crearApp(env = process.env, opciones = {}) {
     if (marca && produccion) throw new Error(`${archivo} tiene una marca sin resolver: ${marca[0]}`);
     archivos.set(ruta, empaquetar(html, TIPOS[".html"], "public, max-age=60, stale-while-revalidate=600"));
   }
+  // Panel /admin: solo la cáscara (sin datos). Los números llegan por /api/admin/metricas con el ADMIN_TOKEN.
+  const cssAdmin = minCss((await fsp.readFile(path.join(RAIZ, "src/styles/tokens.css"), "utf8")) + (await fsp.readFile(path.join(RAIZ, "src/styles/admin.css"), "utf8")));
+  archivos.set("/admin/", empaquetar(render(await fsp.readFile(path.join(RAIZ, "src/pages/admin.html"), "utf8"), { ...ctx, css: cssAdmin }, asset), TIPOS[".html"], "no-cache"));
   archivos.set("/calendario.ics", empaquetar(ics(cfg), TIPOS[".ics"], "public, max-age=3600"));
-  archivos.set("/robots.txt", empaquetar(produccion ? `User-agent: *\nAllow: /\nDisallow: /gracias/\nDisallow: /api/\n` : "User-agent: *\nDisallow: /\n", TIPOS[".txt"], "public, max-age=3600"));
+  archivos.set("/robots.txt", empaquetar(produccion ? `User-agent: *\nAllow: /\nDisallow: /gracias/\nDisallow: /api/\nDisallow: /admin/\n` : "User-agent: *\nDisallow: /\n", TIPOS[".txt"], "public, max-age=3600"));
 
   // ---- cola de registros ----
   const cola = new Cola({
@@ -109,6 +113,8 @@ export async function crearApp(env = process.env, opciones = {}) {
     },
   });
   await cola.iniciar();
+  const visitas = new Visitas({ dir: env.DATA_DIR || path.join(RAIZ, "data"), log });
+  await visitas.iniciar();
   if (!opciones.sinWorker) cola.arrancar();
   await cola.purgar(cfg.borradoDatos);
   const purga = setInterval(() => cola.purgar(cfg.borradoDatos).catch(() => {}), 6 * 3600 * 1000);
@@ -198,9 +204,11 @@ export async function crearApp(env = process.env, opciones = {}) {
     }
     const d = v.datos;
     const casa = casaDe(cfgCasas, d.ocupacion, d.perfil);
+    // Cada casa reparte parejo entre sus grupos: el que vuelve con el mismo correo (el último paso) no mueve la cuenta.
+    const grupo = grupoDe(d.correo, casa);
     try {
       await cola.encolar({
-        nombre: d.nombre, correo: d.correo, whatsapp: d.whatsapp, ocupacion: d.ocupacion, perfilAtributos: { ...Object.fromEntries(preguntasPerfil.filter((q) => d.perfil[q.id]).map((q) => [q.atributo, d.perfil[q.id]])), ...(casa ? { CASA: casa } : {}) },
+        nombre: d.nombre, correo: d.correo, whatsapp: d.whatsapp, ocupacion: d.ocupacion, perfilAtributos: { ...Object.fromEntries(preguntasPerfil.filter((q) => d.perfil[q.id]).map((q) => [q.atributo, d.perfil[q.id]])), ...(casa ? { CASA: casa } : {}), GRUPO: nombreGrupo(casa, grupo) },
         marketing: d.marketing, casillaVersion: cfg.formulario.casillaMarketingVersion,
         utm: d.utm, fuente: d.fuente, fecha: new Date().toISOString(), avisoVersion: cfg.formulario.avisoVersion,
       });
@@ -210,8 +218,7 @@ export async function crearApp(env = process.env, opciones = {}) {
       return json(res, 503, { ok: false, error: "no pudimos registrarte. intenta de nuevo en un momento" });
     }
     if (esForm) { res.writeHead(303, { location: "/gracias/" }); return res.end(); }
-    // Cada casa reparte parejo entre sus grupos: el que vuelve con el mismo correo (el último paso) no mueve la cuenta.
-    return json(res, 200, { ok: true, casa, grupo: grupoDe(d.correo, casa) });
+    return json(res, 200, { ok: true, casa, grupo });
   }
 
   // Un contador por bolsa de links: la de cada casa, o la general si la casa no tiene links propios.
@@ -231,6 +238,33 @@ export async function crearApp(env = process.env, opciones = {}) {
     return asignados.get(clave);
   }
 
+  /** Nombre del grupo para Brevo y el panel: «ahorrador 1», o «general 1» si la casa usa los links generales. */
+  function nombreGrupo(casa, i) {
+    return (casa && porCasa[casa]?.propios ? casa : "general") + " " + (i + 1);
+  }
+
+  // ---- panel: registros desde Brevo (con caché) y visitas ----
+  const metricasCfg = {
+    meta: cfg.metricas?.metaRegistros || 10000,
+    maxPorGrupo: cfg.metricas?.maxPorGrupo || 1024,
+    casas: cfgCasas?.lista || [],
+    grupos: Object.fromEntries(Object.entries(porCasa).filter(([, v]) => v.propios).map(([c, v]) => [c, v.grupos.length])),
+    preguntas: preguntasPerfil,
+    ocupaciones: Object.fromEntries(OCUPACION_TEXTOS),
+    attrFecha: env.BREVO_ATTR_FECHA || "WEBINAR_DIC_FECHA_REGISTRO",
+  };
+  const CACHE_MS = Number(env.METRICAS_CACHE_SEG || 120) * 1000;
+  let cacheContactos = { t: 0, contactos: null, error: null, promesa: null };
+  async function contactos(forzar) {
+    const c = cacheContactos;
+    if (c.promesa) return c.promesa;
+    if (c.contactos && Date.now() - c.t < (forzar ? 20000 : CACHE_MS)) return c;
+    c.promesa = contactosDeLista({ apiUrl: cola.brevo.apiUrl, apiKey: cola.brevo.apiKey, listId: cola.brevo.listId }, opciones.fetchImpl)
+      .then((lista) => { cacheContactos = { t: Date.now(), contactos: lista, error: null, promesa: null }; return cacheContactos; })
+      .catch((e) => { log.error("panel:", e.message); cacheContactos = { ...c, error: e.message, promesa: null }; return cacheContactos; });
+    return c.promesa;
+  }
+
   function autorizado(req) {
     const t = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "");
     return env.ADMIN_TOKEN && t.length === env.ADMIN_TOKEN.length && crypto.timingSafeEqual(Buffer.from(t), Buffer.from(env.ADMIN_TOKEN));
@@ -244,6 +278,13 @@ export async function crearApp(env = process.env, opciones = {}) {
       return registro(req, res);
     }
     if (p === "/healthz") return json(res, 200, { ok: true, ...(await cola.estado()) });
+    if (p === "/api/admin/metricas") {
+      if (!autorizado(req)) return json(res, 401, { ok: false });
+      if (!cola.listo()) return json(res, 503, { ok: false, error: "Brevo no está configurado (BREVO_API_KEY y BREVO_LIST_ID)" });
+      const c = await contactos(url.searchParams.has("refrescar"));
+      if (!c.contactos) return json(res, 502, { ok: false, error: c.error || "no se pudo leer Brevo" });
+      return json(res, 200, { ok: true, actualizado: new Date(c.t).toISOString(), aviso: c.error ? "no se pudo actualizar desde Brevo; son los números de la última lectura" : null, ...resumen(c.contactos, visitas.dias, { ...metricasCfg, hoy: diaLima() }) });
+    }
     if (p === "/api/admin/respuestas.csv") {
       if (!autorizado(req)) return json(res, 401, { ok: false });
       const txt = await fsp.readFile(cola.respuestas, "utf8").catch(() => "");
@@ -252,8 +293,9 @@ export async function crearApp(env = process.env, opciones = {}) {
       return res.end(csv);
     }
     if (req.method !== "GET" && req.method !== "HEAD") return json(res, 405, { ok: false });
-    if (p === "/gracias" || p === "/privacidad") { res.writeHead(301, { location: p + "/" + url.search }); return res.end(); }
+    if (p === "/gracias" || p === "/privacidad" || p === "/admin") { res.writeHead(301, { location: p + "/" + url.search }); return res.end(); }
     const e = archivos.get(p === "/index.html" ? "/" : p);
+    if (e && req.method === "GET" && (p === "/" || p === "/index.html")) visitas.contar({ ip: ipDe(req), ua: String(req.headers["user-agent"] || ""), utm_source: url.searchParams.get("utm_source") || "", utm_content: url.searchParams.get("utm_content") || "" });
     if (e) return servir(req, res, e, url.searchParams.has("v") ? { cache: "public, max-age=31536000, immutable" } : {});
     res.writeHead(302, { location: "/" });
     res.end();
@@ -264,14 +306,14 @@ export async function crearApp(env = process.env, opciones = {}) {
   });
   server.keepAliveTimeout = 65000;
   server.headersTimeout = 66000;
-  return { server, cola, ctx, cerrar: () => { cola.parar(); clearInterval(purga); clearInterval(limpieza); server.close(); } };
+  return { server, cola, ctx, visitas, cerrar: () => { cola.parar(); visitas.parar(); clearInterval(purga); clearInterval(limpieza); server.close(); } };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const { server, cola } = await crearApp();
+  const { server, cola, visitas } = await crearApp();
   const puerto = Number(process.env.PORT) || 3000;
   server.listen(puerto, () => console.log(`landing en http://localhost:${puerto} · modo ${process.env.MODO || "prueba"}`));
-  const salir = () => { cola.parar(); server.close(() => process.exit(0)); setTimeout(() => process.exit(0), 5000).unref(); };
+  const salir = async () => { cola.parar(); await visitas.parar(); server.close(() => process.exit(0)); setTimeout(() => process.exit(0), 5000).unref(); };
   process.on("SIGTERM", salir);
   process.on("SIGINT", salir);
 }

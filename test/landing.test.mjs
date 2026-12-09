@@ -340,3 +340,117 @@ test("píxel de Meta: apagado sin META_PIXEL_ID; con él se carga y la CSP lo de
   const malo = await levantar({ META_PIXEL_ID: "<script>" });
   try { assert.doesNotMatch(await (await fetch(malo.url + "/")).text(), /pixel\.js/); } finally { malo.cerrar(); }
 });
+
+// ---- panel /admin ----
+import { resumen, diaLima, Visitas } from "../server/metricas.mjs";
+
+test("diaLima: el día es el de Lima (UTC-5), y Brevo recibe ese día", () => {
+  assert.equal(diaLima("2026-12-10T01:30:00Z"), "2026-12-09"); // 8:30 p. m. del 9 en Lima
+  assert.equal(diaLima("2026-12-10T05:00:00Z"), "2026-12-10");
+  const reg = { nombre: "Ana", correo: "a@b.co", ocupacion: "otro", utm: {}, fuente: "organico", fecha: "2026-12-16T01:10:00.000Z" };
+  assert.equal(contactoBrevo(reg, brevoCfg).attributes.WEBINAR_DIC_FECHA_REGISTRO, "2026-12-15");
+});
+
+test("panel: resumen cuenta por día, casa, grupo (con tope), fuente con conversión y respuestas", () => {
+  const c = (a, createdAt = "2026-12-09T15:00:00Z") => ({ email: "x", createdAt, attributes: a });
+  const contactos = [
+    c({ WEBINAR_DIC_FECHA_REGISTRO: "2026-12-08", CASA: "ahorrador", GRUPO: "ahorrador 1", FUENTE: "anuncio", UTM_SOURCE: "meta", UTM_CONTENT: "ad-1", OCUPACION: "dependiente", INVERTIR_AHORA: "primero_ordenarme", MARKETING_OK: true }),
+    c({ WEBINAR_DIC_FECHA_REGISTRO: "2026-12-09", CASA: "ahorrador", GRUPO: "ahorrador 2", FUENTE: "anuncio", UTM_SOURCE: "meta", UTM_CONTENT: "ad-2", OCUPACION: "dependiente", INVERTIR_AHORA: "ya" }),
+    c({ WEBINAR_DIC_FECHA_REGISTRO: "2026-12-09", CASA: "emprendedor", GRUPO: "emprendedor 1", FUENTE: "organico", OCUPACION: "negocio" }),
+    c({ CASA: "inversionista" }, "2026-12-10T02:00:00Z"), // sin fecha propia: usa createdAt en hora de Lima (9 de dic.)
+  ];
+  const dias = { "2026-12-08": { vistas: 30, unicas: 20, fuentes: { anuncio: 10, organico: 10 } }, "2026-12-09": { vistas: 12, unicas: 10, fuentes: { anuncio: 5, organico: 5 } } };
+  const casas = [{ id: "ahorrador", nombre: "casa del ahorrador" }, { id: "emprendedor", nombre: "casa del emprendedor" }, { id: "inversionista", nombre: "casa del inversionista" }];
+  const preguntas = [{ id: "invertir", atributo: "INVERTIR_AHORA", pregunta: "¿quieres empezar ya?", opciones: [["ya", "sí, ya"], ["pronto", "pronto"], ["primero_ordenarme", "primero ordenarme"]] }];
+  const r = resumen(contactos, dias, { meta: 10000, maxPorGrupo: 2, casas, grupos: { ahorrador: 2, emprendedor: 2, inversionista: 2 }, preguntas, ocupaciones: { dependiente: "trabajo en una empresa" }, attrFecha: "WEBINAR_DIC_FECHA_REGISTRO", hoy: "2026-12-10" });
+  assert.equal(r.total, 4);
+  assert.equal(r.hoy, 0);
+  assert.equal(r.ayer, 3);
+  assert.equal(r.marketingOk, 1);
+  assert.deepEqual(r.serie.map((s) => [s.dia, s.registros, s.visitas]), [["2026-12-08", 1, 20], ["2026-12-09", 3, 10], ["2026-12-10", 0, 0]]);
+  assert.equal(r.visitas.unicas, 30);
+  assert.equal(r.conversion, 4 / 30);
+  assert.deepEqual(r.porCasa.map((x) => [x.valor, x.texto, x.n]), [["ahorrador", "casa del ahorrador", 2], ["emprendedor", "casa del emprendedor", 1], ["inversionista", "casa del inversionista", 1]]);
+  // los 6 grupos aparecen aunque estén vacíos; los registros sin GRUPO quedan aparte
+  assert.equal(r.grupos.length, 7);
+  assert.deepEqual(r.grupos.slice(0, 3).map((g) => [g.valor, g.n, g.max]), [["ahorrador 1", 1, 2], ["ahorrador 2", 1, 2], ["emprendedor 1", 1, 2]]);
+  assert.equal(r.grupos.at(-1).n, 1);
+  const anuncio = r.porFuente.find((f) => f.valor === "anuncio");
+  assert.equal(anuncio.n, 2); assert.equal(anuncio.visitas, 15); assert.equal(anuncio.conversion, 2 / 15);
+  assert.equal(r.ocupacion[0].texto, "trabajo en una empresa");
+  assert.deepEqual(r.preguntas[0].opciones.map((o) => o.n), [1, 0, 1]);
+  assert.equal(r.preguntas[0].respondieron, 2);
+  assert.equal(JSON.stringify(r).includes("@"), false, "el panel no lleva correos");
+});
+
+test("visitas: cuenta personas distintas por día, sin bots, y lo guarda en disco", async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "lk-v-"));
+  const v = new Visitas({ dir, log: silencio });
+  await v.iniciar();
+  const ua = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)";
+  const t = Date.parse("2026-12-09T18:00:00Z");
+  assert.equal(v.contar({ ip: "1.1.1.1", ua, utm_source: "meta", ahora: t }), true);
+  v.contar({ ip: "1.1.1.1", ua, ahora: t + 1000 });
+  v.contar({ ip: "2.2.2.2", ua, ahora: t + 2000 });
+  assert.equal(v.contar({ ip: "3.3.3.3", ua: "facebookexternalhit/1.1", ahora: t }), false);
+  assert.equal(v.contar({ ip: "3.3.3.3", ua: "", ahora: t }), false);
+  assert.deepEqual(v.dias["2026-12-09"], { vistas: 3, unicas: 2, fuentes: { anuncio: 1, organico: 1 } });
+  await v.parar();
+  const otra = new Visitas({ dir, log: silencio });
+  await otra.iniciar();
+  assert.equal(otra.dias["2026-12-09"].unicas, 2);
+});
+
+test("panel de punta a punta: /admin, clave, Brevo simulado, GRUPO en el contacto y visitas", async () => {
+  const enviados = [];
+  const lista = [{ email: "x", createdAt: "2026-12-09T15:00:00Z", attributes: { CASA: "ahorrador", GRUPO: "ahorrador 1", FUENTE: "anuncio", WEBINAR_DIC_FECHA_REGISTRO: "2026-12-09" } }];
+  const leidas = [];
+  const fetchFalso = async (u, o = {}) => {
+    if (o.method === "POST") { enviados.push(JSON.parse(o.body)); return new Response(null, { status: 201 }); }
+    leidas.push(u);
+    return Response.json({ contacts: lista, count: lista.length });
+  };
+  const token = "t".repeat(32);
+  const app = await levantar({ BREVO_API_KEY: "k", BREVO_LIST_ID: "45", ADMIN_TOKEN: token,
+    WHATSAPP_GRUPOS_AHORRADOR: "https://chat.whatsapp.com/A1,https://chat.whatsapp.com/A2", WHATSAPP_GRUPOS_EMPRENDEDOR: "https://chat.whatsapp.com/E1", WHATSAPP_GRUPOS_INVERSIONISTA: "https://chat.whatsapp.com/I1" }, { fetchImpl: fetchFalso });
+  try {
+    const pagina = await fetch(app.url + "/admin/");
+    assert.equal(pagina.status, 200);
+    const html = await pagina.text();
+    assert.match(html, /noindex/);
+    assert.match(html, /admin\.js/);
+    assert.equal((await fetch(app.url + "/admin", { redirect: "manual" })).headers.get("location"), "/admin/");
+    assert.equal((await fetch(app.url + "/api/admin/metricas")).status, 401);
+    assert.equal((await fetch(app.url + "/api/admin/metricas", { headers: { authorization: "Bearer " + "x".repeat(32) } })).status, 401);
+
+    // dos visitas de una persona y una de un bot: 1 visitante
+    const navegador = { "user-agent": "Mozilla/5.0 (Macintosh)" };
+    await fetch(app.url + "/?utm_source=meta", { headers: navegador });
+    await fetch(app.url + "/", { headers: navegador });
+    await fetch(app.url + "/", { headers: { "user-agent": "Googlebot/2.1" } });
+
+    // el registro lleva su grupo a Brevo
+    const r = await (await fetch(app.url + "/api/registro", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...base, ocupacion: "dependiente", perfil: { invertir: "primero_ordenarme" } }) })).json();
+    assert.equal(r.casa, "ahorrador");
+    await app.cola.vuelta();
+    assert.equal(enviados[0].attributes.CASA, "ahorrador");
+    assert.equal(enviados[0].attributes.GRUPO, "ahorrador " + (r.grupo + 1));
+
+    const m = await (await fetch(app.url + "/api/admin/metricas", { headers: { authorization: "Bearer " + token } })).json();
+    assert.equal(m.ok, true);
+    assert.equal(m.total, 1);
+    assert.equal(m.visitas.unicas, 1);
+    assert.equal(m.visitas.vistas, 2);
+    assert.deepEqual(m.grupos.map((g) => g.valor).sort(), ["ahorrador 1", "ahorrador 2", "emprendedor 1", "inversionista 1"], "los grupos salen en el orden de las casas de la config");
+    assert.match(leidas[0], /\/contacts\/lists\/45\/contacts\?limit=500&offset=0$/);
+    // con caché: no vuelve a Brevo en la siguiente vista
+    await fetch(app.url + "/api/admin/metricas", { headers: { authorization: "Bearer " + token } });
+    assert.equal(leidas.length, 1);
+  } finally { app.cerrar(); }
+});
+
+test("producción: robots.txt cierra /admin/", async () => {
+  const app = await levantar({ MODO: "produccion", SITE_URL: "https://x.lakomu.org", BREVO_API_KEY: "k", BREVO_LIST_ID: "1", ADMIN_TOKEN: "x".repeat(24), PRIVACIDAD_APROBADA: "1",
+    WHATSAPP_GRUPOS_AHORRADOR: "https://chat.whatsapp.com/A", WHATSAPP_GRUPOS_EMPRENDEDOR: "https://chat.whatsapp.com/E", WHATSAPP_GRUPOS_INVERSIONISTA: "https://chat.whatsapp.com/I" });
+  try { assert.match(await (await fetch(app.url + "/robots.txt")).text(), /Disallow: \/admin\//); } finally { app.cerrar(); }
+});
