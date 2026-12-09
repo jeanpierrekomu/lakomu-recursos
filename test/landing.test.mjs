@@ -463,10 +463,19 @@ test("panel de punta a punta: /admin, clave, Brevo simulado, GRUPO en el contact
   } finally { app.cerrar(); }
 });
 
-test("producción: robots.txt cierra /admin/", async () => {
+test("producción: robots.txt cierra /admin/ y apunta al sitemap", async () => {
   const app = await levantar({ MODO: "produccion", SITE_URL: "https://x.lakomu.org", BREVO_API_KEY: "k", BREVO_LIST_ID: "1", ADMIN_TOKEN: "x".repeat(24), PRIVACIDAD_APROBADA: "1",
     WHATSAPP_GRUPOS_AHORRADOR: "https://chat.whatsapp.com/A", WHATSAPP_GRUPOS_EMPRENDEDOR: "https://chat.whatsapp.com/E", WHATSAPP_GRUPOS_INVERSIONISTA: "https://chat.whatsapp.com/I" });
-  try { assert.match(await (await fetch(app.url + "/robots.txt")).text(), /Disallow: \/admin\//); } finally { app.cerrar(); }
+  try {
+    const robots = await (await fetch(app.url + "/robots.txt")).text();
+    assert.match(robots, /Disallow: \/admin\//);
+    assert.match(robots, /Sitemap: https:\/\/x\.lakomu\.org\/sitemap\.xml/);
+    const sm = await fetch(app.url + "/sitemap.xml");
+    assert.match(sm.headers.get("content-type"), /xml/);
+    const xml = await sm.text();
+    assert.match(xml, /<loc>https:\/\/x\.lakomu\.org\/<\/loc>/);
+    assert.doesNotMatch(xml, /admin|gracias/);
+  } finally { app.cerrar(); }
 });
 
 test("panel: los periodos cuentan solo sus días y se comparan con los días de antes", () => {
