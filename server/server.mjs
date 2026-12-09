@@ -44,7 +44,7 @@ export async function crearApp(env = process.env, opciones = {}) {
   else if (casaSinGrupo.length) faltan.push("grupos de WhatsApp para: " + casaSinGrupo.map((c) => "WHATSAPP_GRUPOS_" + c.toUpperCase()).join(", "));
   else if (!grupos.every((g) => /^https:\/\/(chat\.whatsapp\.com|wa\.me|whatsapp\.com)\//.test(g))) faltan.push("WHATSAPP_GRUPOS (cada uno tiene que ser un link https de WhatsApp)");
   if (!env.SITE_URL || !env.SITE_URL.startsWith("https://")) faltan.push("SITE_URL (https)");
-  if (!env.ADMIN_TOKEN || env.ADMIN_TOKEN.length < 24) faltan.push("ADMIN_TOKEN (24+ caracteres)");
+  if (!env.ADMIN_TOKEN || env.ADMIN_TOKEN.length < 8) faltan.push("ADMIN_TOKEN (8+ caracteres)");
   if (env.PRIVACIDAD_APROBADA !== "1") faltan.push("PRIVACIDAD_APROBADA=1 (ok de Legal al aviso)");
   if (cfg.membresia?.mostrar && !cfg.membresia.aprobado) faltan.push("membresia.aprobado (ok de Rodrigo a las portadas, o membresia.mostrar=false)");
   if (cfg.semana?.mostrar && !cfg.semana.aprobado) faltan.push("semana.aprobado (ok de Rodrigo, o semana.mostrar=false)");
@@ -266,9 +266,26 @@ export async function crearApp(env = process.env, opciones = {}) {
     return c.promesa;
   }
 
+  // Clave del panel: puede ser corta y fácil de recordar (pedido de Hugo, 2026-12-09), así que cada IP
+  // tiene 10 intentos fallidos cada 15 minutos; después responde 429 aunque la clave sea la buena.
+  const fallosAdmin = new Map();
   function autorizado(req) {
     const t = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "");
-    return env.ADMIN_TOKEN && t.length === env.ADMIN_TOKEN.length && crypto.timingSafeEqual(Buffer.from(t), Buffer.from(env.ADMIN_TOKEN));
+    const ip = ipDe(req), ahora = Date.now();
+    const f = fallosAdmin.get(ip);
+    if (f && ahora - f.desde > 15 * 60000) fallosAdmin.delete(ip);
+    if ((fallosAdmin.get(ip)?.n || 0) >= 10) return "bloqueado";
+    const ok = Boolean(env.ADMIN_TOKEN) && t.length === env.ADMIN_TOKEN.length && crypto.timingSafeEqual(Buffer.from(t), Buffer.from(env.ADMIN_TOKEN));
+    if (ok) fallosAdmin.delete(ip);
+    else {
+      const g = fallosAdmin.get(ip) || { n: 0, desde: ahora };
+      g.n++; fallosAdmin.set(ip, g);
+      if (fallosAdmin.size > 5000) fallosAdmin.clear();
+    }
+    return ok;
+  }
+  function rechazoAdmin(res, a) {
+    return a === "bloqueado" ? json(res, 429, { ok: false, error: "Demasiados intentos con la clave equivocada. Espera 15 minutos." }) : json(res, 401, { ok: false });
   }
 
   async function manejar(req, res) {
@@ -280,7 +297,7 @@ export async function crearApp(env = process.env, opciones = {}) {
     }
     if (p === "/healthz") return json(res, 200, { ok: true, ...(await cola.estado()) });
     if (p === "/api/admin/metricas") {
-      if (!autorizado(req)) return json(res, 401, { ok: false });
+      { const a = autorizado(req); if (a !== true) return rechazoAdmin(res, a); }
       if (!cola.listo()) return json(res, 503, { ok: false, error: "Brevo no está configurado (BREVO_API_KEY y BREVO_LIST_ID)" });
       const c = await contactos(url.searchParams.has("refrescar"));
       if (!c.contactos) return json(res, 502, { ok: false, error: c.error || "no se pudo leer Brevo" });
@@ -288,13 +305,13 @@ export async function crearApp(env = process.env, opciones = {}) {
       return json(res, 200, { ok: true, actualizado: new Date(c.t).toISOString(), aviso: c.error ? "No se pudo actualizar desde Brevo: son los números de la última lectura." : null, ...resumen(c.contactos, visitas.dias, { ...metricasCfg, hoy: diaLima(), periodo }) });
     }
     if (p === "/api/admin/respuestas") {
-      if (!autorizado(req)) return json(res, 401, { ok: false });
+      { const a = autorizado(req); if (a !== true) return rechazoAdmin(res, a); }
       const txt = await fsp.readFile(cola.respuestas, "utf8").catch(() => "");
       const respuestas = txt.trim().split("\n").filter(Boolean).map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean).reverse();
       return json(res, 200, { ok: true, total: respuestas.length, respuestas: respuestas.slice(0, 2000) });
     }
     if (p === "/api/admin/respuestas.csv") {
-      if (!autorizado(req)) return json(res, 401, { ok: false });
+      { const a = autorizado(req); if (a !== true) return rechazoAdmin(res, a); }
       const txt = await fsp.readFile(cola.respuestas, "utf8").catch(() => "");
       const csv = "fecha,ocupacion,fuente,respuesta\n" + txt.trim().split("\n").filter(Boolean).map((l) => { const o = JSON.parse(l); return [o.fecha, o.ocupacion, o.fuente, o.respuesta].map((x) => '"' + String(x).replace(/"/g, '""') + '"').join(","); }).join("\n");
       res.writeHead(200, { ...cabeceras, "content-type": "text/csv; charset=utf-8", "cache-control": "no-store", "content-disposition": "attachment; filename=respuestas.csv" });

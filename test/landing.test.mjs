@@ -487,3 +487,14 @@ test("panel: los periodos cuentan solo sus días y se comparan con los días de 
   // al ritmo de los últimos 7 días (4 ÷ 7 por día), faltan 5 días para el 15
   assert.equal(sem.avance.proyeccion, Math.round(6 + (4 / 7) * 5));
 });
+
+test("panel: acepta una clave corta y bloquea a quien prueba muchas claves", async () => {
+  const app = await levantar({ BREVO_API_KEY: "k", BREVO_LIST_ID: "45", ADMIN_TOKEN: "corta-2026x" });
+  try {
+    const pedir = (clave, ip) => fetch(app.url + "/api/admin/respuestas", { headers: { authorization: "Bearer " + clave, "x-forwarded-for": ip } });
+    assert.equal((await pedir("corta-2026x", "1.1.1.1")).status, 200);
+    for (let i = 0; i < 10; i++) assert.equal((await pedir("otra" + i, "2.2.2.2")).status, 401);
+    assert.equal((await pedir("corta-2026x", "2.2.2.2")).status, 429, "después de 10 fallos esa IP espera aunque acierte");
+    assert.equal((await pedir("corta-2026x", "1.1.1.1")).status, 200, "las demás IP siguen entrando");
+  } finally { await app.cerrar(); }
+});

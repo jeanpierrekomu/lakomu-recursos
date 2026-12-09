@@ -34,7 +34,8 @@ function pedir(ruta){ return fetch(ruta, {headers: {Authorization: "Bearer " + t
 function cargar(forzar){
   var b = $("#refrescar"); b.disabled = true;
   return pedir("/api/admin/metricas?periodo=" + encodeURIComponent(periodo) + (forzar ? "&refrescar=1" : "")).then(function(r){
-    if (r.status === 401) { cerrar("Esa clave no es. Cópiala de Dokploy › Environment: lo que va después de ADMIN_TOKEN= (48 letras y números)."); return; }
+    if (r.status === 401) { cerrar("Esa clave no es. Es lo que va después de ADMIN_TOKEN= en Dokploy › Environment."); return; }
+    if (r.status === 429) { cerrar("Demasiados intentos con la clave equivocada. Espera 15 minutos y vuelve a intentar."); return; }
     return r.json().then(function(j){
       if (!j.ok) throw new Error(j.error || "No se pudo cargar.");
       try { sessionStorage.setItem(CLAVE, token); } catch(e){}
