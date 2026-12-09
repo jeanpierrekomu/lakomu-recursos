@@ -20,7 +20,7 @@ function pedir(ruta){
 function entrar(forzar){
   var b = $("refrescar"); b.disabled = true;
   return pedir("/api/admin/metricas" + (forzar ? "?refrescar=1" : "")).then(function(r){
-    if (r.status === 401) { salir("esa clave no es"); return; }
+    if (r.status === 401) { salir("esa clave no es. cópiala de Dokploy › Environment: lo que va después de ADMIN_TOKEN= (48 letras y números)"); return; }
     return r.json().then(function(j){
       if (!j.ok) throw new Error(j.error || "no se pudo cargar");
       try { sessionStorage.setItem(CLAVE, token); } catch(e){}
@@ -177,7 +177,8 @@ function dibujar(d){
 
 $("login").addEventListener("submit", function(e){
   e.preventDefault();
-  token = $("token").value.trim(); $("error").hidden = true;
+  /* acepta también la línea entera copiada de Dokploy («ADMIN_TOKEN=…»), con comillas o espacios */
+  token = $("token").value.replace(/^\s*ADMIN_TOKEN\s*=\s*/i, "").replace(/["'\s]/g, ""); $("error").hidden = true;
   entrar(false);
 });
 $("refrescar").addEventListener("click", function(){ entrar(true); });
