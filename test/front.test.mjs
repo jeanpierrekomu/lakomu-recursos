@@ -92,6 +92,25 @@ test("envío: «atrás» no se puede usar mientras Pablo analiza y hay un solo c
   assert.match(js, /function termina\(ok, err\)\{ if \(hecho\) return; hecho = true; listo\(ok, err\); \}/);
 });
 
+test("landing: abre siempre arriba (el navegador no la devuelve a donde la dejó la vez anterior), salvo que el link traiga #", async () => {
+  const js = await leer("public/assets/js/landing.js");
+  const trozo = js.slice(js.indexOf("siempre abre arriba"), js.indexOf("/* ---------- UTM"));
+  const llamadas = [], oyentes = {};
+  const correr = (hash, estado = { scrollRestoration: "auto" }) => {
+    llamadas.length = 0;
+    vm.runInNewContext(trozo.slice(trozo.indexOf("try {")), {
+      history: estado, location: { hash },
+      window: { scrollTo: (x, y) => llamadas.push([x, y]), addEventListener: (ev, f) => { oyentes[ev] = f; } },
+    });
+    return estado;
+  };
+  assert.equal(correr("").scrollRestoration, "manual");
+  assert.deepEqual(llamadas, [[0, 0]]);
+  oyentes.pageshow({ persisted: false }); assert.equal(llamadas.length, 2, "carga normal o recarga: arriba");
+  oyentes.pageshow({ persisted: true }); assert.equal(llamadas.length, 2, "volver con atrás: se queda donde estaba");
+  correr("#registro"); assert.deepEqual(llamadas, [], "con # va a su sección");
+});
+
 // ---------------------------------------------------------------- UTM y WhatsApp (lógica copiada del archivo)
 test("UTM: UTM_SOURCE en mayúsculas o codificado también se lee; fbclid no ensucia", async () => {
   const js = await leer("public/assets/js/landing.js");

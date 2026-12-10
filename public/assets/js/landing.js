@@ -6,6 +6,14 @@ var $ = function(s,c){ return (c||document).querySelector(s); }, $$ = function(s
 var params = new URLSearchParams(location.search);
 var reducido = window.matchMedia("(prefers-reduced-motion: reduce)");
 
+/* ---------- siempre abre arriba ---------- */
+/* si la persona ya había entrado y bajado, el navegador (y el de Instagram o WhatsApp) le devuelve la página donde la dejó:
+   quien toca el link de nuevo caía en la última sección. un link con # (por ejemplo #registro) sí va a su sección */
+try { if ("scrollRestoration" in history) history.scrollRestoration = "manual"; } catch(e){}
+function arriba(){ if (!location.hash) window.scrollTo(0, 0); }
+arriba();
+window.addEventListener("pageshow", function(e){ if (!e.persisted) arriba(); }); /* volver con «atrás» (página guardada tal cual) no se toca */
+
 /* ---------- UTM: se guardan al entrar (sobreviven si la persona navega dentro del sitio) ---------- */
 var UTM = ["utm_source","utm_medium","utm_campaign","utm_content"], utm = {};
 try { var prev = JSON.parse(sessionStorage.getItem("lk_utm") || "null"); } catch(e){ prev = null; }
