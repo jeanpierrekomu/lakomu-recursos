@@ -317,13 +317,7 @@ function seguir(){
     analizando = true; $("#onb-atras").disabled = true;
     if (an){
       p.hidden = true; an.hidden = false; $(".onb-pie").hidden = true;
-<<<<<<< Updated upstream
       cargaEscena();
-=======
-      /* Pablo anotando (video): arranca desde el inicio; con «reducir movimiento» se queda en la primera imagen */
-      var pv = $(".a-video", an);
-      if (pv && !reducido.matches){ try { pv.currentTime = 0; var pr = pv.play(); if (pr && pr.catch) pr.catch(function(){}); } catch(e){} }
->>>>>>> Stashed changes
       var lis = $$("li", an);
       lis.forEach(function(li, j){ li.classList.remove("ok"); setTimeout(function(){ li.classList.add("ok"); }, (j + 1) * msA / (lis.length + 1)); });
       /* barra de carga de videojuego: se llena por bloques hasta el 100 % */
@@ -354,12 +348,8 @@ function seguir(){
 /* la escena pixel art de «Pablo analiza» se baja recién cuando se abre el registro (no pesa en la primera carga) */
 function cargaEscena(){ $$("#analiza img[data-src]").forEach(function(im){ im.src = im.getAttribute("data-src"); im.removeAttribute("data-src"); }); }
 function abrirOnb(){
-<<<<<<< Updated upstream
-  if (!onb) return false;
-  cargaEscena();
-=======
   if (!onb || cerrado) return false;
->>>>>>> Stashed changes
+  cargaEscena();
   if (!onb.open){ if (typeof onb.showModal === "function") onb.showModal(); else onb.setAttribute("open",""); }
   mostrar(actual);
   return true;

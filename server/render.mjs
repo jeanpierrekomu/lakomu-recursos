@@ -281,7 +281,6 @@ function pasoKasaHtml(cfg, produccion) {
   if (k.modo === "asignada") {
     const a = k.analisis || {};
     return `<div class="analiza" id="analiza" role="status" aria-live="polite" hidden data-ms="${Number(a.ms) || 3600}">
-<<<<<<< Updated upstream
           <div class="a-escena" aria-hidden="true"><span class="a-marco">
             <img class="a-fondo" alt="" width="640" height="400" data-src="/assets/img/analiza-escena.webp">
             <span class="a-luz" style="--x:6%;--y:64%"></span><span class="a-luz" style="--x:96%;--y:64%;--d:-.7s"></span><span class="a-luz a-luz-chica" style="--x:76%;--y:86%;--d:-.3s"></span><span class="a-luz a-luz-chica" style="--x:53%;--y:19%;--d:-1.1s"></span>
@@ -290,10 +289,6 @@ function pasoKasaHtml(cfg, produccion) {
           </span></div>
           <p class="a-titulo">${esc(a.titulo || "Pablo está analizando tus respuestas")}<span class="a-cursor" aria-hidden="true"></span></p>
           <div class="a-carga" aria-hidden="true"><span class="a-bloques">${"<i></i>".repeat(12)}</span><span class="a-pct">0%</span></div>
-=======
-          <div class="a-pablo pensando"><video class="a-video" muted loop playsinline preload="auto" poster="/assets/img/pablo-anotando.webp" width="230" height="194" aria-hidden="true"><source src="/assets/video/pablo-anotando.mov" type='video/quicktime; codecs="hvc1"'><source src="/assets/video/pablo-anotando.webm" type="video/webm"></video><span class="a-puntos" aria-hidden="true"><i></i><i></i><i></i></span></div>
-          <p class="a-titulo">${esc(a.titulo || "Pablo está analizando tus respuestas")}</p>
->>>>>>> Stashed changes
           <ol class="a-pasos">${(a.pasos || []).map((t) => `<li><span class="a-check" aria-hidden="true"></span>${esc(t)}</li>`).join("")}</ol>
           ${!produccion && k.falta ? `<p class="nota-revision izq">vista de revisión · falta: ${esc(k.falta)}</p>` : ""}
         </div>`;
