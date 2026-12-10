@@ -131,13 +131,17 @@
     <!-- De dónde llegan -->
     <section class="stack" data-view="fue" hidden>
       <div class="card">
+        <div class="ch"><h3>Por link</h3><small id="l-desde">cada link que se repartió: bio de Rodrigo, bio de La Komu, cada correo, cada anuncio</small></div>
+        <div class="tw"><table class="tbl"><thead><tr><th>Link</th><th class="num">Visitantes</th><th class="num">Registrados</th><th class="num">Conversión</th></tr></thead><tbody id="l-rows"></tbody></table></div>
+      </div>
+      <div class="card">
         <div class="ch"><h3>Por fuente</h3><small>conversión = registrados ÷ visitantes de esa fuente</small></div>
         <div class="tw"><table class="tbl"><thead><tr><th>Fuente</th><th class="num">Registrados</th><th class="num">Visitantes</th><th class="num">Conversión</th></tr></thead><tbody id="f-rows"></tbody></table></div>
       </div>
       <div class="g3">
         <div class="card"><div class="ch"><h3>utm_source</h3></div><div class="bars" id="f-src"></div></div>
         <div class="card"><div class="ch"><h3>utm_campaign</h3></div><div class="bars" id="f-cam"></div></div>
-        <div class="card"><div class="ch"><h3>utm_content</h3><small>cada anuncio</small></div><div class="bars" id="f-con"></div></div>
+        <div class="card"><div class="ch"><h3>utm_content</h3><small>el detalle de cada link</small></div><div class="bars" id="f-con"></div></div>
       </div>
       <p class="note">La fuente sale de la UTM del link: <b>meta</b> son los anuncios, <b>email</b> los correos, <b>dario</b> los DMs de Darío y <b>manychat</b> las palabras clave. Lo que llega sin UTM (el link de la bio, WhatsApp) cuenta como orgánico. El costo de cada registro está en el Administrador de anuncios de Meta.</p>
     </section>
