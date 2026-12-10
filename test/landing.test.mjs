@@ -5,7 +5,7 @@ import { existsSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { calcularFuente } from "../server/fuente.mjs";
-import { validarRegistro, normalizarWhatsapp } from "../server/validar.mjs";
+import { validarRegistro, normalizarWhatsapp, asignarKasa } from "../server/validar.mjs";
 import { contactoBrevo } from "../server/brevo.mjs";
 import { inicioNoche, googleCalUrl, ics } from "../server/render.mjs";
 import { crearApp } from "../server/server.mjs";
@@ -181,7 +181,10 @@ test("ronda 2 y 4: cupos limitados, Rodrigo + Instagram, sin galería ni membres
     assert.doesNotMatch(html, /class="ig revela"/, "solo bootcamp: el Instagram va en la landing de La Komu");
     assert.doesNotMatch(html, />la comunidad</, "el menú ya no lleva a «la comunidad»");
     assert.match(html, /<h2 id="h-reg">tu <span class="oro">camino al millón<\/span> empieza el martes 15<\/h2>/);
-    assert.match(html, /data-paso="correo"[\s\S]*data-paso="whatsapp"[\s\S]*data-paso="kasa"[\s\S]*data-paso="final"/, "correo y WhatsApp en pasos separados; kasa antes del final");
+    assert.match(html, /data-paso="correo"[\s\S]*data-paso="whatsapp"[\s\S]*id="analiza"[\s\S]*data-paso="final"/, "correo y WhatsApp separados; Pablo analiza antes del final");
+    assert.doesNotMatch(html, /data-paso="kasa"/, "la kasa ya no se elige");
+    assert.ok(html.indexOf('id="dolor"') > 0 && html.indexOf('id="dolor"') < html.indexOf('id="webinar"'), "el dolor va antes de las 3 noches");
+    assert.equal((html.match(/class="c-dolor"/g) || []).length, 3, "cada noche abre con su problema");
     assert.match(html, /class="hero-cd" data-cd/);
   } finally { app.cerrar(); }
 });
@@ -195,7 +198,7 @@ test("calendario de diciembre, perfil de Rodrigo y onboarding por pasos", async 
     assert.equal((html.match(/class="c-v"/g) || []).length, 1, "diciembre 2026 empieza martes");
     assert.match(html, /src="\/assets\/img\/rodrigo-libertad\.webp"/);
     assert.match(html, /class="hitos"/);
-    for (const paso of ["nombre", "correo", "whatsapp", "kasa", "ocupacion", "negocioEtapa", "rubro", "ahorroMes", "invertir", "experiencia", "dolor", "meta", "final"]) assert.match(html, new RegExp(`data-paso="${paso}"`));
+    for (const paso of ["nombre", "correo", "whatsapp", "ocupacion", "negocioEtapa", "rubro", "ahorroMes", "invertir", "experiencia", "dolor", "meta", "final"]) assert.match(html, new RegExp(`data-paso="${paso}"`));
     assert.match(html, /name="p_ahorroMes" value="300_800"/);
     assert.match(html, /data-paso="negocioEtapa" data-perfil data-si='\{&quot;ocupacion&quot;:\[&quot;negocio&quot;/);
     assert.match(html, /name="ocupacion" value="dependiente" id="f-ocup" required/);
@@ -240,12 +243,12 @@ test("ronda 3: grupos repartidos parejo, el mismo correo no cambia de grupo, sin
     const manda = async (correo, extra = {}) => (await fetch(app.url + "/api/registro", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...base, correo, ...extra }) })).json();
     const r = [];
     for (let i = 0; i < 7; i++) r.push((await manda(`p${i}@ejemplo.com`)).grupo);
-    assert.deepEqual(r, [0, 1, 2, 3, 4, 5, 0]);
-    assert.equal((await manda("p1@ejemplo.com", { espera: "algo", marketing: true })).grupo, 1, "el último paso no mueve el reparto");
+    assert.deepEqual(r, [2, 3, 2, 3, 2, 3, 2], "base es «negocio» → kasa del emprendedor, sus 2 grupos por turno");
+    assert.equal((await manda("p1@ejemplo.com", { espera: "algo", marketing: true })).grupo, 3, "el último paso no mueve el reparto");
     assert.equal((await fetch(app.url + "/api/registro", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...base, ocupacion: "otro" }) })).status, 422);
     const html = await (await fetch(app.url + "/")).text();
     assert.doesNotMatch(html, /otra cosa|prefiero no decirlo|no estoy seguro|saltar"/);
-    assert.match(html, /empieza mi camino/);
+    assert.match(html, /descubre tu kasa/);
     assert.match(html, /<details class="leer"><summary>leer más<\/summary>/);
     assert.match(html, /solo para unirte al grupo privado del bootcamp/);
     assert.match(html, /team@lakomu\.org/);
@@ -257,17 +260,39 @@ test("ronda 3: grupos repartidos parejo, el mismo correo no cambia de grupo, sin
 });
 
 
-test("ronda 2: la kasa elegida decide el grupo (2 por kasa) y va a Brevo", async () => {
+test("reunión 9-dic: la kasa la asigna el algoritmo, decide el grupo (2 por kasa) y va a Brevo", async () => {
+  const cfg = JSON.parse(await fs.readFile(new URL("../config/evento.json", import.meta.url), "utf8"));
+  const k = cfg.formulario.kasa;
+  assert.equal(asignarKasa("dependiente", { invertir: "primero_ordenarme", meta: "dinero" }, k), "ahorrador");
+  assert.equal(asignarKasa("negocio", { meta: "ingresos" }, k), "emprendedor");
+  assert.equal(asignarKasa("dependiente", { invertir: "ya", ahorroMes: "mas_2000", experiencia: "bolsa", meta: "bolsa" }, k), "inversionista");
+  assert.equal(asignarKasa("dependiente", {}, k), "ahorrador", "empate: la primera");
   const grupos = ["A1", "A2", "B1", "B2", "C1", "C2"].map((x) => "https://chat.whatsapp.com/" + x);
   const app = await levantar({ WHATSAPP_GRUPOS: grupos.join(",") });
   try {
-    const manda = async (correo, kasa) => fetch(app.url + "/api/registro", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...base, correo, kasa }) });
-    const g = [];
-    for (let i = 0; i < 3; i++) g.push((await (await manda(`k${i}@ejemplo.com`, "kasa2")).json()).grupo);
-    assert.deepEqual(g, [2, 3, 2]);
-    assert.equal((await (await manda("z@ejemplo.com", "kasa3")).json()).grupo, 4);
-    assert.equal((await manda("x@ejemplo.com", "kasa9")).status, 422);
+    const manda = async (correo, extra) => fetch(app.url + "/api/registro", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...base, correo, ocupacion: "negocio", perfil: { meta: "ingresos" }, ...extra }) });
+    const r = [];
+    for (let i = 0; i < 3; i++) r.push(await (await manda(`k${i}@ejemplo.com`)).json());
+    assert.deepEqual(r.map((x) => x.kasa), ["emprendedor", "emprendedor", "emprendedor"]);
+    assert.deepEqual(r.map((x) => x.grupo), [2, 3, 2], "los 2 grupos de la kasa del medio");
+    assert.equal((await (await manda("z@ejemplo.com", { kasa: "inversionista" })).json()).kasa, "emprendedor", "no se puede elegir la kasa desde afuera");
   } finally { app.cerrar(); }
-  const c = contactoBrevo({ ...base, correo: "a@b.co", utm: {}, kasa: "kasa1", kasaAtributo: "KASA" }, { attrNombre: "N", attrWhatsapp: "W", attrFechaRegistro: "F", listId: 1 });
-  assert.equal(c.attributes.KASA, "kasa1");
+  const c = contactoBrevo({ ...base, correo: "a@b.co", utm: {}, kasa: "ahorrador", kasaAtributo: "KASA" }, { attrNombre: "N", attrWhatsapp: "W", attrFechaRegistro: "F", listId: 1 });
+  assert.equal(c.attributes.KASA, "ahorrador");
+  assert.equal(c.attributes.REGISTRO_COMPLETO, true);
+});
+
+test("reunión 9-dic: quien abandona después del WhatsApp queda como incompleto, en su propia lista", async () => {
+  const llamadas = [];
+  const fetchFalso = async (u, o) => { llamadas.push(JSON.parse(o.body)); return new Response(null, { status: 204 }); };
+  const app = await levantar({ BREVO_API_KEY: "k", BREVO_LIST_ID: "7", BREVO_LIST_ID_INCOMPLETOS: "9" }, { fetchImpl: fetchFalso });
+  try {
+    const r = await fetch(app.url + "/api/lead", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ nombre: "Ana", correo: "ana@ejemplo.com", whatsapp: "987654321", mayor18: true, ms: 5000 }) });
+    assert.equal(r.status, 200);
+    await app.cola.vuelta();
+    assert.deepEqual(llamadas[0].listIds, [9]);
+    assert.equal(llamadas[0].attributes.REGISTRO_COMPLETO, false);
+    assert.equal("OCUPACION" in llamadas[0].attributes, false);
+    assert.equal((await fetch(app.url + "/api/lead", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ nombre: "Ana", correo: "x", whatsapp: "1" }) })).status, 422);
+  } finally { app.cerrar(); }
 });

@@ -76,3 +76,25 @@ La landing no se frenó por ninguna: cada una tiene un valor por defecto que se 
     - Al tocar una opción, la siguiente pregunta aparece a los 0,75 s (antes 0,26 s), con una entrada un poco más lenta.
   - Ronda 3: «solo mayores de 18» se queda; volvió al pie del formulario y al pie de página.
 - **Solo bootcamp (9-dic):** el jefe pidió que esta landing sea solo del bootcamp. Se apagó el bloque de Instagram (`komu.instagram.mostrar: false`) y el menú dice «con Rodrigo» en vez de «la comunidad». Queda: portada, qué te llevas (las 3 noches), Rodrigo, fecha, preguntas y registro. La comunidad, la membresía, los eventos y el Instagram van en otra landing de La Komu, con las secciones homepage, la comunidad, la membresía y los eventos.
+- **Reunión con Rodrigo (9-dic, noche):**
+  - **El dolor antes de las 3 noches:** nueva sección después de la portada, armada como un pitch:
+    1. «¿llegas a fin de mes sin saber a dónde se fue tu plata?» y 3 situaciones.
+    2. «y no es que no lo hayas intentado», con el excel abandonado, el negocio que no llevó a nada y los miles de soles en algo que nadie explicó.
+    3. «si sigues igual, el próximo diciembre te vas a estar haciendo la misma pregunta».
+    4. El paso a las 3 noches.
+    
+    Cada noche abre con «el problema» (`noches[].dolor`). **Los textos son míos: Rodrigo los aprueba** (`dolor.aprobado`; sin eso, producción no arranca).
+  - **La kasa ya no se elige: la asigna «el algoritmo».**
+    - Al terminar la última pregunta sale Pablo «analizando tus respuestas» con 3 checks durante 3,6 s. Mientras tanto se manda el registro.
+    - Después viene «¡felicitaciones, ya estás registrado! un paso más», con el botón «descubre tu kasa».
+    - En la página de gracias aparece la kasa, su noche y el grupo de WhatsApp de esa kasa.
+    - Las reglas de puntos están en `formulario.kasa.reglas` y se cambian sin tocar código.
+    - **Falta confirmar los nombres** (puse Ahorrador → noche 1, Emprendedor → noche 2, Inversionista → noche 3; la segunda se escuchó como «laborador») y la insignia de cada kasa.
+  - **Carrito abandonado:**
+    - Apenas la persona deja nombre, correo y WhatsApp, se guarda en Brevo con `REGISTRO_COMPLETO = no`, en la lista `BREVO_LIST_ID_INCOMPLETOS`.
+    - Si termina, pasa a `REGISTRO_COMPLETO = sí` y entra a la lista del bootcamp. Así se puede armar el correo de «te falta un paso».
+    - **Avisar a Legal:** ahora se guardan datos antes de terminar el registro, aunque el aviso y la casilla de 18 años ya están en ese paso.
+    - **Ojo:** si alguien ya registrado vuelve a empezar el formulario, queda otra vez como incompleto hasta que termine.
+  - **Barra de progreso:** avanza rápido al principio (las 3 primeras preguntas llenan casi la mitad) y más lento después. Al final tiene una moneda que se prende en el último paso.
+  - Se mantienen las preguntas, porque se decidió filtrar.
+  - La foto del jardín (evento de noche) quedó solo en la compu (`pendientes/fotos/`), fuera de GitHub, hasta tener el permiso del otro expositor que sale en el escenario.

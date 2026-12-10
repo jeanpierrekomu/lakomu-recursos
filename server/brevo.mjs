@@ -15,6 +15,12 @@ export function contactoBrevo(reg, cfg) {
   };
   if (reg.whatsapp) a[cfg.attrWhatsapp] = reg.whatsapp;
   if (reg.kasa) a[reg.kasaAtributo || "KASA"] = reg.kasa;
+  // reunión 9-dic: los que abandonan en las preguntas quedan como incompletos (para escribirles después)
+  a.REGISTRO_COMPLETO = !reg.incompleto;
+  if (reg.incompleto) {
+    for (const k of ["OCUPACION", "MAYOR_18", cfg.attrFechaRegistro]) delete a[k];
+    return { email: reg.correo, attributes: a, listIds: cfg.listIdIncompletos ? [cfg.listIdIncompletos] : [], updateEnabled: true };
+  }
   // Preguntas del onboarding: solo las que contestó (ya validadas y con su atributo de Brevo).
   Object.assign(a, reg.perfilAtributos || {});
   // Regla de Legal: el registro nunca baja MARKETING_OK de sí a no. Solo se manda cuando la persona marca la casilla.

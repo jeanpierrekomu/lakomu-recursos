@@ -1,9 +1,19 @@
 (function(){
 "use strict";
 var $ = function(s){ return document.getElementById(s); };
-var n = "", g = -1;
-try { n = sessionStorage.getItem("lk_nombre") || ""; g = Number(sessionStorage.getItem("lk_grupo") || -1); } catch(e){}
+var n = "", g = -1, kid = "";
+try { n = sessionStorage.getItem("lk_nombre") || ""; g = Number(sessionStorage.getItem("lk_grupo") || -1); kid = sessionStorage.getItem("lk_kasa") || ""; } catch(e){}
 if (n) $("g-nombre").textContent = ", " + n;
+/* la kasa que le asignó Pablo y su noche */
+var kasas = [];
+try { kasas = JSON.parse($("g-kasas").textContent) || []; } catch(e){}
+var k = kasas.filter(function(x){ return x.id === kid; })[0];
+if (k){
+  $("g-kasa").hidden = false;
+  $("g-k-nombre").textContent = k.nombre;
+  if (k.noche) $("g-k-noche").textContent = "tu noche es la " + k.noche.n + ": " + k.noche.dia + ", «" + k.noche.titulo + "». entra a las 3, pero esa es para ti";
+  $("g-grupo-de").textContent = "WhatsApp de tu kasa";
+}
 $("g-titulo").focus({preventScroll:true});
 
 /* el grupo que le tocó (reparto parejo del servidor); si no hay dato, uno al azar */

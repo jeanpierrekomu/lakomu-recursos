@@ -115,11 +115,13 @@ export function contexto(cfg, env, css) {
     avisoUrl: cfg.legal.avisoUrl,
     grupoUrl: gruposWhatsapp(env)[0] || "",
     cuposTexto: s.cuposTexto || "",
+    dolorHtml: dolorHtml(cfg),
     mostrarQueEs: cfg.komu.mostrarQueEs !== false,
     instagramHtml: instagramHtml(cfg, produccion),
     registroTitularHtml: cfg.registroFinal?.titular ? esc(cfg.registroFinal.titular).replace("camino al millón", '<span class="oro">camino al millón</span>') : esc(cfg.titular).replace("camino al millón", '<span class="oro">camino al millón</span>'),
     pasoKasaHtml: pasoKasaHtml(cfg, produccion),
     gruposJson: JSON.stringify(gruposWhatsapp(env)).replace(/</g, "\\u003c"),
+    kasasJson: JSON.stringify((cfg.formulario.kasa?.mostrar ? cfg.formulario.kasa.opciones : []).map(([id, nombre, noche]) => ({ id, nombre, noche: cfg.noches[noche] ? { dia: cfg.noches[noche].dia, titulo: cfg.noches[noche].titulo, n: noche + 1 } : null }))).replace(/</g, "\\u003c"),
     felicitaciones: cfg.formulario.felicitaciones || "¡felicitaciones, ya estás registrado! un paso más",
     botonFinal: cfg.formulario.botonFinal || "empieza mi camino",
     festejoHtml: festejoSvg("f"),
@@ -227,10 +229,37 @@ function pasosPerfilHtml(cfg) {
         </fieldset>`).join("\n        ");
 }
 
+/** Reunión 9-dic: abrir el dolor antes de las 3 noches (dolor → lo que ya intentó → si sigues igual → las 3 noches). */
+function dolorHtml(cfg) {
+  const d = cfg.dolor;
+  if (!d?.mostrar) return "";
+  const lista = (xs, cls) => `<ul class="${cls}">${xs.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`;
+  return `<!-- 1b · el dolor -->
+<section class="dolor osc" id="dolor" aria-labelledby="h-dolor">
+  <div class="wrap">
+    <span class="ceja revela">${esc(d.ceja)}</span>
+    <h2 class="revela" id="h-dolor">${esc(d.titulo)}</h2>
+    ${lista(d.puntos || [], "d-puntos revela")}
+    <div class="d-intentos revela"><h3>${esc(d.intentosTitulo)}</h3>${lista(d.intentos || [], "d-tachado")}</div>
+    <p class="d-sigues revela">${esc(d.siSigues)}</p>
+    <p class="d-puente revela">${esc(d.puente)} <span aria-hidden="true">↓</span></p>
+  </div>
+</section>`;
+}
+
 /** Ronda 2: elegir kasa. Es obligatoria y decide a cuál de sus 2 grupos de WhatsApp entra la persona. */
 function pasoKasaHtml(cfg, produccion) {
   const k = cfg.formulario.kasa;
   if (!k?.mostrar) return "";
+  if (k.modo === "asignada") {
+    const a = k.analisis || {};
+    return `<div class="analiza" id="analiza" role="status" aria-live="polite" hidden data-ms="${Number(a.ms) || 3600}">
+          <div class="a-pablo"><img src="/assets/img/logo-pablo.webp" alt="" width="96" height="96"><span class="a-lupa" aria-hidden="true"></span></div>
+          <p class="a-titulo">${esc(a.titulo || "Pablo está analizando tus respuestas")}</p>
+          <ol class="a-pasos">${(a.pasos || []).map((t) => `<li><span class="a-check" aria-hidden="true"></span>${esc(t)}</li>`).join("")}</ol>
+          ${!produccion && k.falta ? `<p class="nota-revision izq">vista de revisión · falta: ${esc(k.falta)}</p>` : ""}
+        </div>`;
+  }
   return `<fieldset class="paso-f" data-paso="kasa" data-perfil aria-describedby="e-p-kasa">
           <legend class="p-preg">${esc(k.pregunta)}</legend>
           ${k.ayuda ? `<p class="p-ayuda">${esc(k.ayuda)}</p>` : ""}
@@ -307,6 +336,7 @@ function calendarioHtml(cfg) {
   const paneles = cfg.noches.map((n, i) => `<div class="cal-noche" data-panel="${i}"${i ? " hidden" : ""}>
         <div class="c-portada">${portadaNoche(i)}</div>
         <span class="ceja">noche ${i + 1} · ${esc(n.dia)} · ${esc(cfg.horaTexto)}</span>
+        ${n.dolor ? `<p class="c-dolor"><span>el problema</span>${esc(n.dolor)}</p>` : ""}
         <h3>${esc(n.titulo || "noche " + (i + 1))}</h3>
         <p class="c-tema">${esc(n.tema)}</p>
         <p class="c-falta" data-falta="${i}"></p>

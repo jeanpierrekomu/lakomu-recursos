@@ -193,7 +193,8 @@ function e164(){ var v = telLimpio(); if (!v) return ""; if (v.charAt(0) === "+"
 
 /* pasos: el formulario se muda a una ventana y se responde de a una pregunta */
 var TODOS = $$(".paso-f", form), actual = 0, onb = null, sig = $("#onb-sig");
-var CAMPOS_PASO = {nombre:["nombre"], correo:["correo"], whatsapp:["wa","m18"], ocupacion:["ocup"], kasa:[], final:[]};
+var CAMPOS_PASO = {nombre:["nombre"], correo:["correo"], whatsapp:["wa","m18"], ocupacion:["ocup"], final:[]};
+var leadEnviado = false;
 var registrado = false, terminado = false;
 /* ramas: una pregunta con data-si solo aparece si lo contestado antes coincide */
 function respuesta(campo){ return campo === "ocupacion" ? marcado("ocupacion") : marcado("p_" + campo); }
@@ -237,7 +238,10 @@ function mostrar(i){
   var ultimo = i === PASOS.length - 1;
   sig.hidden = ultimo; btn.hidden = !ultimo;
   $("#onb-atras").disabled = i === 0;
-  $("#onb-barra").style.width = Math.round(Math.min(numeros(PASOS)[i], TOTAL) / TOTAL * 100) + "%";
+  /* reunión 9-dic: las primeras preguntas avanzan rápido y luego más despacio */
+  var x = Math.min(numeros(PASOS)[i], TOTAL) / TOTAL;
+  $("#onb-barra").style.width = Math.round(Math.pow(x, 0.55) * 100) + "%";
+  $(".onb-prog").classList.toggle("lleno", i === PASOS.length - 1);
   var num = numeros(PASOS)[i];
   if (i === PASOS.length - 1) num = TOTAL;
   $("#onb-n").textContent = Math.min(num, TOTAL) + " de " + TOTAL;
@@ -267,18 +271,33 @@ function seguir(){
   if (malos.length){ $(campos[malos[0]]).focus(); return; }
   if (!perfilOk(p, true)){ var r0 = p.querySelector("input"); if (r0) r0.focus(); return; }
   if (actual >= PASOS.length - 1) return;
+  if (p.dataset.paso === "whatsapp" && !leadEnviado){
+    leadEnviado = true;
+    var dl = datosForm();
+    try { fetch("/api/lead", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({nombre: dl.nombre, correo: dl.correo, whatsapp: dl.whatsapp, mayor18: true, web: dl.web, ms: dl.ms, utm_source: dl.utm_source, utm_medium: dl.utm_medium, utm_campaign: dl.utm_campaign, utm_content: dl.utm_content}), credentials:"same-origin", keepalive:true}).catch(function(){}); } catch(e){}
+  }
   /* al pasar al último paso se registra de verdad: ahí ya dice «ya estás registrado» */
   if (PASOS[actual + 1].dataset.paso === "final" && !registrado){
     sig.setAttribute("aria-busy","true"); sig.disabled = true; sig.textContent = "registrando…";
+    var an = $("#analiza"), t0a = Date.now(), msA = an ? Number(an.dataset.ms) || 3600 : 0;
+    if (an){
+      p.hidden = true; an.hidden = false; $(".onb-pie").hidden = true;
+      var lis = $$("li", an);
+      lis.forEach(function(li, j){ li.classList.remove("ok"); setTimeout(function(){ li.classList.add("ok"); }, (j + 1) * msA / (lis.length + 1)); });
+    }
     enviar(false, function(ok, err){
+      var espera = Math.max(0, msA - (Date.now() - t0a));
+      setTimeout(function(){
+      if (an){ an.hidden = true; $(".onb-pie").hidden = false; }
       sig.removeAttribute("aria-busy"); sig.disabled = false; sig.textContent = "seguir";
-      if (!ok){ var res = $("#resumen-err"); res.hidden = false; res.textContent = err; res.focus(); return; }
+      if (!ok){ p.hidden = false; var res = $("#resumen-err"); res.hidden = false; res.textContent = err; res.focus(); return; }
       $("#resumen-err").hidden = true;
       registrado = true;
       var nom = $("#f-nombre").value.trim().split(/\s+/)[0];
       var fe = $("#f-felic"); fe.dataset.base = fe.dataset.base || fe.textContent;
       fe.textContent = (nom ? nom + ", " : "") + fe.dataset.base;
       mostrar(actual + 1);
+      }, ok ? espera : 0);
     });
     return;
   }
@@ -332,7 +351,6 @@ function datosForm(){
     correo: $("#f-correo").value.trim().toLowerCase(),
     whatsapp: e164(),
     ocupacion: marcado("ocupacion"),
-    kasa: marcado("kasa"),
     perfil: perfil(),
     espera: esp.value.trim().slice(0,280),
     mayor18: true,
@@ -354,6 +372,7 @@ function enviar(conFinal, listo){
           try {
             sessionStorage.setItem("lk_nombre", datos.nombre.split(/\s+/)[0]);
             if (typeof x.j.grupo === "number") sessionStorage.setItem("lk_grupo", String(x.j.grupo));
+            if (x.j.kasa) sessionStorage.setItem("lk_kasa", x.j.kasa);
           } catch(e){}
           return listo(true);
         }

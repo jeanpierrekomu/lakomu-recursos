@@ -20,8 +20,14 @@
     <h1 id="g-titulo" tabindex="-1">¡felicitaciones<span id="g-nombre"></span>!</h1>
     <p class="sub">ya tienes tu lugar. nos vemos el {{primeraNoche}} a las {{horaTexto}} (hora Lima), y las 3 noches: {{fechasCorto}}. trae papel y lápiz</p>
 
+    <div class="g-kasa" id="g-kasa" hidden>
+      <span class="g-k-ceja">tu kasa</span>
+      <b id="g-k-nombre"></b>
+      <p id="g-k-noche"></p>
+    </div>
+
     <section class="g-grupo" aria-labelledby="g-grupo-t">
-      <h2 id="g-grupo-t">lo más importante: entra al grupo privado de WhatsApp</h2>
+      <h2 id="g-grupo-t">lo más importante: entra al grupo privado de <span id="g-grupo-de">WhatsApp</span></h2>
       <p>por ahí salen los avisos y el link de {{plataforma}} de cada noche. sin el grupo te puedes perder el link</p>
       {{#if grupoUrl}}
       <div class="g-timer" id="g-timer" hidden>
@@ -60,6 +66,7 @@
   </div>
 </main>
 <script id="g-grupos" type="application/json">{{{gruposJson}}}</script>
+<script id="g-kasas" type="application/json">{{{kasasJson}}}</script>
 <script src="{{@/assets/js/gracias.js}}" defer></script>
 </body>
 </html>

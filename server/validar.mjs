@@ -19,6 +19,19 @@ export function validarPerfil(perfil, ocupacion, preguntas) {
   return ok;
 }
 
+/** Reunión 9-dic: la kasa la asigna el algoritmo con las respuestas (reglas en config). Empate: gana la que va primero. */
+export function asignarKasa(ocupacion, perfil, kasaCfg) {
+  const kasas = kasaCfg?.opciones || [];
+  if (!kasas.length) return "";
+  const puntos = Object.fromEntries(kasas.map(([v]) => [v, 0]));
+  const r = { ocupacion, ...(perfil || {}) };
+  for (const [campo, valores] of Object.entries(kasaCfg.reglas || {})) {
+    const suma = valores[r[campo]];
+    if (suma) for (const [kasa, n] of Object.entries(suma)) if (kasa in puntos) puntos[kasa] += n;
+  }
+  return kasas.reduce((mejor, [v]) => (puntos[v] > puntos[mejor] ? v : mejor), kasas[0][0]);
+}
+
 export const OCUPACIONES = ["dependiente", "independiente", "negocio", "estudiante", "estudia_trabaja", "sin_trabajo"];
 
 const si = (v) => v === true || v === "si" || v === "on" || v === "true" || v === "1";
@@ -36,7 +49,7 @@ export function normalizarWhatsapp(raw, pais = "51") {
 }
 
 /** Valida lo que llega del formulario. Devuelve { ok, errores, datos, bot }. */
-export function validarRegistro(body, { waObligatorio = true, preguntas = [], kasas = [] } = {}) {
+export function validarRegistro(body, { waObligatorio = true, preguntas = [], kasaCfg = null } = {}) {
   const errores = {};
   const nombre = String(body.nombre ?? "").trim().replace(/\s+/g, " ");
   const correo = String(body.correo ?? "").trim().toLowerCase();
@@ -49,9 +62,6 @@ export function validarRegistro(body, { waObligatorio = true, preguntas = [], ka
   if (whatsapp === null || (waObligatorio && !whatsapp)) errores.whatsapp = "ponlo con el código de tu país, por ejemplo +51 999 999 999";
   if (!OCUPACIONES.includes(ocupacion)) errores.ocupacion = "elige la opción que más se parezca a lo que haces";
   if (!si(body.mayor18)) errores.mayor18 = "este bootcamp es solo para mayores de 18";
-  // kasa: en la página es obligatoria; acá se acepta vacía (registro sin JavaScript), pero si llega tiene que ser una de las opciones
-  const kasa = String(body.kasa ?? "");
-  if (kasa && !kasas.some(([v]) => v === kasa)) errores.kasa = "elige una de las kasas";
 
   // Bots: campo trampa lleno o formulario enviado en menos de 1,5 s.
   const ms = Number(body.ms);
@@ -64,10 +74,13 @@ export function validarRegistro(body, { waObligatorio = true, preguntas = [], ka
     utm_content: limpiarUtm(body.utm_content),
   };
 
+  const perfil = validarPerfil(body.perfil ?? Object.fromEntries(Object.entries(body).filter(([k]) => k.startsWith("p_")).map(([k, v]) => [k.slice(2), v])), ocupacion, preguntas);
+  const kasa = kasaCfg?.mostrar ? asignarKasa(ocupacion, perfil, kasaCfg) : "";
+
   return {
     ok: Object.keys(errores).length === 0,
     errores,
     bot,
-    datos: { nombre, correo, whatsapp: whatsapp || "", ocupacion, perfil: validarPerfil(body.perfil ?? Object.fromEntries(Object.entries(body).filter(([k]) => k.startsWith("p_")).map(([k, v]) => [k.slice(2), v])), ocupacion, preguntas), espera, kasa, marketing: si(body.marketing), utm, fuente: calcularFuente(utm) },
+    datos: { nombre, correo, whatsapp: whatsapp || "", ocupacion, perfil, kasa, espera, marketing: si(body.marketing), utm, fuente: calcularFuente(utm) },
   };
 }

@@ -8,7 +8,7 @@ import zlib from "node:zlib";
 import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { render, minCss, contexto, ics, fotosVisibles, gruposWhatsapp } from "./render.mjs";
-import { validarRegistro } from "./validar.mjs";
+import { validarRegistro, OCUPACIONES } from "./validar.mjs";
 import { Cola } from "./cola.mjs";
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -43,6 +43,7 @@ export async function crearApp(env = process.env, opciones = {}) {
   if (cfg.membresia?.mostrar && !cfg.membresia.aprobado) faltan.push("membresia.aprobado (ok de Rodrigo a las portadas, o membresia.mostrar=false)");
   if (cfg.semana?.mostrar && !cfg.semana.aprobado) faltan.push("semana.aprobado (ok de Rodrigo, o semana.mostrar=false)");
   if (cfg.textosNuevos && !cfg.textosNuevos.aprobado) faltan.push("textosNuevos.aprobado (ok de Rodrigo al calendario, las historias de las fotos, su perfil y los destacados)");
+  if (cfg.dolor?.mostrar && !cfg.dolor.aprobado) faltan.push("dolor.aprobado (ok de Rodrigo a la sección del dolor y a la frase de cada noche)");
   if (cfg.registroFinal && !cfg.registroFinal.aprobado) faltan.push("registroFinal.aprobado (ok de Rodrigo al titular del último llamado)");
   if (cfg.formulario.kasa?.mostrar && !cfg.formulario.kasa.aprobado) faltan.push("formulario.kasa.aprobado (nombres reales de las kasas)");
   if (cfg.komu.perfil && !cfg.komu.perfil.aprobado) faltan.push("komu.perfil.aprobado (foto y trayectoria de Rodrigo)");
@@ -99,6 +100,7 @@ export async function crearApp(env = process.env, opciones = {}) {
     brevo: {
       apiKey: env.BREVO_API_KEY || "",
       listId: Number(env.BREVO_LIST_ID) || 0,
+      listIdIncompletos: Number(env.BREVO_LIST_ID_INCOMPLETOS) || 0,
       apiUrl: env.BREVO_API_URL || "https://api.brevo.com/v3",
       attrNombre: env.BREVO_ATTR_NOMBRE || "NOMBRE",
       attrWhatsapp: env.BREVO_ATTR_WHATSAPP || "WHATSAPP",
@@ -167,7 +169,8 @@ export async function crearApp(env = process.env, opciones = {}) {
   }
 
   const preguntasPerfil = cfg.formulario.onboarding?.mostrarPerfil ? cfg.formulario.onboarding.preguntas || [] : [];
-  const kasas = cfg.formulario.kasa?.mostrar ? cfg.formulario.kasa.opciones || [] : [];
+  const kasaCfg = cfg.formulario.kasa?.mostrar ? cfg.formulario.kasa : null;
+  const kasas = kasaCfg ? kasaCfg.opciones || [] : [];
 
   async function registro(req, res) {
     const origen = req.headers.origin;
@@ -181,7 +184,7 @@ export async function crearApp(env = process.env, opciones = {}) {
     } catch (e) {
       return json(res, e.status || 400, { ok: false, error: "no pudimos leer tus datos. intenta de nuevo" });
     }
-    const v = validarRegistro(body, { waObligatorio: cfg.formulario.whatsappObligatorio, preguntas: preguntasPerfil, kasas });
+    const v = validarRegistro(body, { waObligatorio: cfg.formulario.whatsappObligatorio, preguntas: preguntasPerfil, kasaCfg });
     if (v.bot) { // al bot se le dice que sí, pero no se guarda nada
       if (esForm) { res.writeHead(303, { location: "/gracias/" }); return res.end(); }
       return json(res, 200, { ok: true });
@@ -204,7 +207,23 @@ export async function crearApp(env = process.env, opciones = {}) {
     }
     if (esForm) { res.writeHead(303, { location: "/gracias/" }); return res.end(); }
     // Reparto parejo entre los grupos: el que vuelve con el mismo correo (el último paso) no mueve la cuenta.
-    return json(res, 200, { ok: true, grupo: grupoDe(d.correo, d.kasa) });
+    return json(res, 200, { ok: true, grupo: grupoDe(d.correo, d.kasa), kasa: d.kasa });
+  }
+
+  // Reunión 9-dic: nombre, correo y WhatsApp apenas los deja (antes de las preguntas). Si abandona, queda como incompleto.
+  async function lead(req, res) {
+    if (!pasaLimite(ipDe(req))) return json(res, 429, { ok: false });
+    let body;
+    try { body = JSON.parse((await leerCuerpo(req)) || "{}"); } catch { return json(res, 400, { ok: false }); }
+    const v = validarRegistro({ ...body, ocupacion: OCUPACIONES[0] }, { waObligatorio: cfg.formulario.whatsappObligatorio });
+    if (v.bot || !v.ok) return json(res, v.bot ? 200 : 422, { ok: v.bot });
+    const d = v.datos;
+    try {
+      await cola.encolar({ incompleto: true, nombre: d.nombre, correo: d.correo, whatsapp: d.whatsapp, utm: d.utm, fuente: d.fuente, fecha: new Date().toISOString(), avisoVersion: cfg.formulario.avisoVersion });
+    } catch (e) {
+      log.error("no se pudo guardar el lead:", e);
+    }
+    return json(res, 200, { ok: true });
   }
 
   // Reparto: si eligió kasa, entra a uno de los grupos de su kasa (en orden: 2 por kasa); si no, por turno entre todos.
@@ -233,6 +252,7 @@ export async function crearApp(env = process.env, opciones = {}) {
   async function manejar(req, res) {
     const url = new URL(req.url, "http://x");
     const p = url.pathname;
+    if (p === "/api/lead" && req.method === "POST") return lead(req, res);
     if (p === "/api/registro") {
       if (req.method !== "POST") return json(res, 405, { ok: false });
       return registro(req, res);

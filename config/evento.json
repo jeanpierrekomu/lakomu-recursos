@@ -14,21 +14,24 @@
       "dia": "martes 15",
       "diaCorto": "mar 15",
       "tema": "a dónde se va tu plata cada mes y cómo hacer que te sobre, sin dejar de vivir",
-      "titulo": "controla tus gastos"
+      "titulo": "controla tus gastos",
+      "dolor": "llega fin de mes y no sabes en qué se fue tu sueldo"
     },
     {
       "fecha": "2026-12-16",
       "dia": "miércoles 16",
       "diaCorto": "mié 16",
       "tema": "cómo ganar más con lo que ya sabes hacer: un aumento, un cachuelo o algo tuyo",
-      "titulo": "aumenta tus ingresos"
+      "titulo": "aumenta tus ingresos",
+      "dolor": "trabajas más horas, pero lo que ganas no se mueve"
     },
     {
       "fecha": "2026-12-17",
       "dia": "jueves 17",
       "diaCorto": "jue 17",
       "tema": "qué hacer con lo que ahorras para que crezca, y por dónde empezar a invertir",
-      "titulo": "multiplica tu capital"
+      "titulo": "multiplica tu capital",
+      "dolor": "lo que ahorras se queda quieto en el banco mientras todo sube"
     }
   ],
   "fechasTexto": "martes 15, miércoles 16 y jueves 17 de diciembre",
@@ -343,30 +346,157 @@
       ]
     },
     "felicitaciones": "¡felicitaciones, ya estás registrado! un paso más",
-    "botonFinal": "empieza mi camino",
+    "botonFinal": "descubre tu kasa",
     "_ronda3": "8-dic: sin «saltar»: todas las preguntas del onboarding son obligatorias menos la abierta del final. El registro se manda al pasar al último paso (por eso ahí ya dice «ya estás registrado»); el último paso manda de nuevo la respuesta abierta y la casilla, que actualizan el mismo contacto en Brevo.",
     "kasa": {
       "mostrar": true,
       "aprobado": false,
       "atributo": "KASA",
-      "pregunta": "¿a qué kasa quieres entrar?",
-      "ayuda": "cada kasa tiene su propio grupo de WhatsApp",
       "opciones": [
         [
-          "kasa1",
-          "kasa 1"
+          "ahorrador",
+          "Kasa del Ahorrador",
+          0
         ],
         [
-          "kasa2",
-          "kasa 2"
+          "emprendedor",
+          "Kasa del Emprendedor",
+          1
         ],
         [
-          "kasa3",
-          "kasa 3"
+          "inversionista",
+          "Kasa del Inversionista",
+          2
         ]
       ],
-      "falta": "los nombres reales de las 3 kasas (y, si quieres, una línea de cada una)",
-      "_nota": "WHATSAPP_GRUPOS va en el mismo orden: los 2 primeros links son de la kasa 1, los 2 siguientes de la kasa 2 y los 2 últimos de la kasa 3"
+      "falta": "confirmar los nombres de las 3 kasas (la segunda se escuchó como «laborador» en la reunión) y qué noche es de cada una",
+      "_nota": "reunión 9-dic: la kasa NO se elige; la asigna «el algoritmo» con las respuestas, mientras Pablo «analiza» (3-4 s). Cada noche es de una kasa. WHATSAPP_GRUPOS va en el mismo orden que las kasas: 2 links por kasa. reglas: {pregunta: {respuesta: {kasa: puntos}}}; gana la que suma más y, si empatan, la que va primero",
+      "modo": "asignada",
+      "reglas": {
+        "ocupacion": {
+          "negocio": {
+            "emprendedor": 2
+          },
+          "independiente": {
+            "emprendedor": 2
+          }
+        },
+        "negocioFreno": {
+          "clientes": {
+            "emprendedor": 1
+          },
+          "crecer": {
+            "emprendedor": 1
+          },
+          "ordenar": {
+            "ahorrador": 1
+          },
+          "separar": {
+            "ahorrador": 1
+          }
+        },
+        "emprender": {
+          "idea": {
+            "emprendedor": 2
+          },
+          "sin_idea": {
+            "emprendedor": 1
+          }
+        },
+        "busca": {
+          "propio": {
+            "emprendedor": 2
+          },
+          "trabajo": {
+            "emprendedor": 1
+          },
+          "ordenarme": {
+            "ahorrador": 2
+          }
+        },
+        "ahorroMes": {
+          "menos_300": {
+            "ahorrador": 1
+          },
+          "300_800": {
+            "ahorrador": 1
+          },
+          "800_2000": {
+            "inversionista": 1
+          },
+          "mas_2000": {
+            "inversionista": 2
+          }
+        },
+        "invertir": {
+          "ya": {
+            "inversionista": 2
+          },
+          "pronto": {
+            "inversionista": 1
+          },
+          "primero_ordenarme": {
+            "ahorrador": 2
+          }
+        },
+        "experiencia": {
+          "nunca": {
+            "ahorrador": 1
+          },
+          "fondos": {
+            "inversionista": 1
+          },
+          "bolsa": {
+            "inversionista": 2
+          },
+          "propio": {
+            "emprendedor": 1
+          }
+        },
+        "dolor": {
+          "no_se": {
+            "ahorrador": 1
+          },
+          "deudas": {
+            "ahorrador": 1
+          },
+          "no_alcanza": {
+            "ahorrador": 1
+          },
+          "desorden": {
+            "ahorrador": 1
+          }
+        },
+        "meta": {
+          "networking": {
+            "emprendedor": 1
+          },
+          "ingresos": {
+            "emprendedor": 2
+          },
+          "ia": {
+            "ahorrador": 1
+          },
+          "dinero": {
+            "ahorrador": 2
+          },
+          "bolsa": {
+            "inversionista": 2
+          }
+        }
+      },
+      "analisis": {
+        "titulo": "Pablo está analizando tus respuestas",
+        "pasos": [
+          "leyendo cómo manejas tu plata",
+          "viendo qué quieres lograr",
+          "eligiendo tu kasa"
+        ],
+        "ms": 3600
+      }
+    },
+    "incompletos": {
+      "_nota": "reunión 9-dic: quien deja nombre, correo y WhatsApp y abandona en las preguntas queda guardado en Brevo con REGISTRO_COMPLETO=no (lista BREVO_LIST_ID_INCOMPLETOS), para escribirle como un «carrito abandonado». Al terminar pasa a REGISTRO_COMPLETO=sí y entra a la lista del bootcamp"
     }
   },
   "komu": {
@@ -712,5 +842,25 @@
     "titular": "tu camino al millón empieza el martes 15",
     "aprobado": false,
     "_nota": "ronda 2: el último llamado lleva un titular distinto al de la portada. lo aprueba Rodrigo"
+  },
+  "dolor": {
+    "mostrar": true,
+    "aprobado": false,
+    "_nota": "reunión 9-dic: abrir el dolor antes de mostrar las 3 noches, como un pitch (dolor → lo que ya intentó → la oportunidad). Textos escritos por Claude: Rodrigo los aprueba o los cambia",
+    "ceja": "antes de las 3 noches",
+    "titulo": "¿llegas a fin de mes sin saber a dónde se fue tu plata?",
+    "puntos": [
+      "cobras, pagas lo de siempre y a la semana ya estás contando monedas",
+      "sabes que deberías ahorrar e invertir, pero nunca te sobra para empezar",
+      "ves a gente de tu edad avanzando y sientes que tú sigues en el mismo lugar"
+    ],
+    "intentosTitulo": "y no es que no lo hayas intentado",
+    "intentos": [
+      "el excel de gastos que dejaste en la segunda semana",
+      "el negocio que arrancaste con ganas y no llevó a nada",
+      "los miles de soles que metiste en algo que nadie te explicó bien"
+    ],
+    "siSigues": "si sigues igual, el próximo diciembre te vas a estar haciendo la misma pregunta",
+    "puente": "por eso armamos estas 3 noches: una para cada parte del problema"
   }
 }
