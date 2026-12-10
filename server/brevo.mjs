@@ -36,7 +36,32 @@ export function contactoBrevo(reg, cfg) {
   return { email: reg.correo, attributes: a, listIds: [cfg.listId], updateEnabled: true };
 }
 
-/** Manda un contacto. Devuelve { ok, reintentar, status, detalle, esperaMs }. */
+/**
+ * Si Brevo rechaza el contacto con 400, antes de darlo por perdido se prueba con menos datos:
+ * 1) sin el WhatsApp (el caso típico: «SMS is already associated with another Contact», porque otro contacto ya tiene ese número);
+ * 2) solo con el nombre. El correo y la lista (lo que importa) viajan siempre.
+ * El registro completo original se anota aparte (degradados.jsonl) para completarlo a mano.
+ */
+export function variantesContacto(cuerpo, cfg) {
+  const sinWa = { ...cuerpo, attributes: { ...cuerpo.attributes } };
+  delete sinWa.attributes[cfg.attrWhatsapp];
+  delete sinWa.attributes.WHATSAPP;
+  delete sinWa.attributes.SMS;
+  const minimo = { ...cuerpo, attributes: cuerpo.attributes[cfg.attrNombre] ? { [cfg.attrNombre]: cuerpo.attributes[cfg.attrNombre] } : {} };
+  const v = [];
+  if (Object.keys(sinWa.attributes).length !== Object.keys(cuerpo.attributes).length) v.push(["sin_whatsapp", sinWa]);
+  if (Object.keys(minimo.attributes).length < Object.keys(sinWa.attributes).length) v.push(["minimo", minimo]);
+  return v;
+}
+
+const conTiempo = (cfg) => AbortSignal.timeout(cfg.timeoutMs || 10000);
+
+/**
+ * Manda un contacto. Devuelve { ok, reintentar, status, detalle, esperaMs, datos }.
+ * - reintentar: no es culpa del dato (Brevo caído, límite, llave, plan, red): el registro se queda en la cola.
+ * - datos: Brevo rechazó el contacto mismo (400/422).
+ * - limitado: respuesta rara (404, 3xx, 409…): se reintenta unas veces y después se aparta, sin frenar a los demás.
+ */
 export async function enviarContacto(cuerpo, cfg, fetchImpl = fetch) {
   let r;
   try {
@@ -44,7 +69,7 @@ export async function enviarContacto(cuerpo, cfg, fetchImpl = fetch) {
       method: "POST",
       headers: { "api-key": cfg.apiKey, "content-type": "application/json", accept: "application/json" },
       body: JSON.stringify(cuerpo),
-      signal: AbortSignal.timeout(10000),
+      signal: conTiempo(cfg),
     });
   } catch (e) {
     return { ok: false, reintentar: true, status: 0, detalle: String(e.message || e) };
@@ -53,11 +78,23 @@ export async function enviarContacto(cuerpo, cfg, fetchImpl = fetch) {
   const texto = await r.text().catch(() => "");
   if (r.status === 429) {
     const reset = Number(r.headers.get("x-sib-ratelimit-reset"));
-    return { ok: false, reintentar: true, status: 429, detalle: texto, esperaMs: Number.isFinite(reset) && reset > 0 ? reset * 1000 : 5000 };
+    return { ok: false, reintentar: true, status: 429, detalle: texto, esperaMs: Number.isFinite(reset) && reset > 0 ? Math.min(reset * 1000, 120000) : 5000 };
   }
-  if (r.status >= 500 || r.status === 401 || r.status === 403) {
-    // 401/403: llave mal puesta. Se reintenta para no perder el registro mientras se corrige.
-    return { ok: false, reintentar: true, status: r.status, detalle: texto };
-  }
-  return { ok: false, reintentar: false, status: r.status, detalle: texto };
+  // 401/403: llave mal puesta. 402: plan o límite de contactos. 408: tiempo. Se reintenta para no perder el registro mientras se corrige.
+  if (r.status >= 500 || [401, 402, 403, 408].includes(r.status)) return { ok: false, reintentar: true, status: r.status, detalle: texto };
+  if (r.status === 400 || r.status === 422) return { ok: false, reintentar: false, datos: true, status: r.status, detalle: texto };
+  return { ok: false, reintentar: true, limitado: true, status: r.status, detalle: texto };
+}
+
+/** Saca al contacto de una lista (best effort, para el que terminó el registro y antes había quedado en incompletos). */
+export async function desvincularLista(correo, listId, cfg, fetchImpl = fetch) {
+  try {
+    const r = await fetchImpl(cfg.apiUrl.replace(/\/$/, "") + "/contacts/" + encodeURIComponent(correo), {
+      method: "PUT",
+      headers: { "api-key": cfg.apiKey, "content-type": "application/json", accept: "application/json" },
+      body: JSON.stringify({ unlinkListIds: [listId] }),
+      signal: conTiempo(cfg),
+    });
+    return r.status < 300;
+  } catch { return false; }
 }
