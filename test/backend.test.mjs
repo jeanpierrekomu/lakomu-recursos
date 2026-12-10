@@ -7,6 +7,7 @@ import http from "node:http";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import net from "node:net";
 import { spawn } from "node:child_process";
 import { crearApp } from "../server/server.mjs";
 import { validarRegistro, normalizarWhatsapp } from "../server/validar.mjs";
@@ -56,6 +57,7 @@ async function brevoFalso() {
     responder(404, {});
   });
   await new Promise((r) => b.server.listen(0, r));
+  b.server.unref();
   b.url = `http://127.0.0.1:${b.server.address().port}/v3`;
   b.cerrar = () => { b.server.closeAllConnections?.(); b.server.close(); };
   return b;
@@ -65,6 +67,8 @@ async function levantar(env, opciones = {}) {
   const dir = env.DATA_DIR || (await fs.mkdtemp(path.join(os.tmpdir(), "lkb-")));
   const app = await crearApp({ DATA_DIR: dir, ...GRUPOS, ...env }, { log: silencio, sinWorker: true, ...opciones });
   await new Promise((ok) => app.server.listen(0, ok));
+  // unref: si una prueba falla a medias y no llega a cerrar el servidor, el proceso de la prueba igual termina (falla, no se cuelga)
+  app.server.unref();
   return { ...app, url: `http://127.0.0.1:${app.server.address().port}`, dir };
 }
 const envBrevo = (b, extra = {}) => ({ BREVO_API_KEY: "clave-de-prueba", BREVO_LIST_ID: "45", BREVO_LIST_ID_INCOMPLETOS: "46", BREVO_API_URL: b.url, ...extra });
@@ -190,6 +194,7 @@ test("Brevo colgado (nunca responde): la cola no se traba para siempre y el regi
   try {
     await registro(app);
     b.modo.colgar = true;
+    app.cola.brevo.timeoutMs = 1500; // en producción son 10 s; acá se acorta para no esperar de más
     const t0 = Date.now();
     await app.cola.vuelta();
     assert.ok(Date.now() - t0 < 15000, "la vuelta termina por el tiempo límite");
@@ -249,9 +254,16 @@ test("recordatorio: guardar en paralelo no corrompe recordatorios.json y todo so
   let reloj = Date.parse("2026-12-10T14:00:00Z");
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), "lkb-"));
   const sinTopes = { LIMITE_POR_MINUTO: "100000", LEADS_POR_IP_HORA: "100000" };
-  let app = await levantar(entorno(b, { DATA_DIR: dir, ...sinTopes }), { ahora: () => reloj });
+  // Con el log en silencio, un error al guardar (que lead() atrapa y responde 200 igual) era invisible: se guarda para el mensaje.
+  const errores = [];
+  const log = { log() {}, warn() {}, error: (...a) => errores.push(a.map((x) => (x instanceof Error ? x.stack : String(x))).join(" ")) };
+  let app = await levantar(entorno(b, { DATA_DIR: dir, ...sinTopes }), { ahora: () => reloj, log });
   try {
-    for (let t = 0; t < 300; t += 100) await Promise.all(Array.from({ length: 100 }, (_, j) => lead(app, { correo: `p${t + j}@ejemplo.com` })));
+    const estados = [];
+    for (let t = 0; t < 300; t += 100) estados.push(...(await Promise.all(Array.from({ length: 100 }, (_, j) => lead(app, { correo: `p${t + j}@ejemplo.com` }).then(async (r) => { await r.text(); return r.status; })))));
+    const diag = () => JSON.stringify({ estados: estados.filter((s) => s !== 200).length + " sin 200", enMemoria: app.recordatorios.estado(), errores: errores.slice(0, 5) });
+    assert.equal(estados.filter((s) => s === 200).length, 300, diag());
+    assert.deepEqual(errores, [], "ningún error al guardar: " + diag());
     const txt = await fs.readFile(path.join(dir, "recordatorios.json"), "utf8");
     assert.equal(Object.keys(JSON.parse(txt).pendientes).length, 300, "el archivo es JSON válido y tiene los 300");
     app.cerrar();
@@ -321,6 +333,7 @@ test("recordatorio: Brevo colgado no deja la vuelta trabada para siempre", async
     await drenar(app);
     reloj += 3 * 3600000;
     b.modo.colgar = true;
+    app.recordatorios.brevo.timeoutMs = 1500; // en producción son 10 s; acá se acorta para no esperar de más
     const t0 = Date.now();
     await app.recordatorios.vuelta();
     assert.ok(Date.now() - t0 < 15000);
@@ -580,12 +593,29 @@ test("panel: el CSV de respuestas no ejecuta fórmulas al abrirse en Excel y tol
   } finally { app.cerrar(); b.cerrar(); }
 });
 
+// Procesos hijo de la prueba de SIGTERM: si la prueba falla a medias, igual mueren al terminar este archivo (antes un hijo
+// suelto quedaba escuchando en el puerto fijo 4201 y colgaba esta corrida y las siguientes).
+const hijos = new Set();
+process.on("exit", () => { for (const h of hijos) try { h.kill("SIGKILL"); } catch {} });
+const puertoLibre = () => new Promise((ok, mal) => { const s = net.createServer(); s.once("error", mal); s.listen(0, "127.0.0.1", () => { const { port } = s.address(); s.close(() => ok(port)); }); });
+
 test("SIGTERM en pleno despliegue: no se pierde ningún registro (lo que no salió a Brevo queda en disco y sale al volver)", async () => {
   const b = await brevoFalso();
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), "lkb-"));
-  const puerto = 4201;
+  const puerto = await puertoLibre(); // nunca un puerto fijo: otra corrida (u otra carpeta) puede estar usándolo
   const env = { ...process.env, PORT: String(puerto), DATA_DIR: dir, BREVO_API_KEY: "clave-de-prueba", BREVO_LIST_ID: "45", BREVO_API_URL: b.url, SITE_URL: "https://lakomu.org", ...GRUPOS, LIMITE_POR_MINUTO: "100000" };
-  const arrancar = async () => { const p = spawn(process.execPath, ["server/server.mjs"], { env, cwd: path.resolve(import.meta.dirname, ".."), stdio: "ignore" }); for (let i = 0; i < 50; i++) { await pausa(100); try { if ((await fetch(`http://127.0.0.1:${puerto}/healthz`)).ok) return p; } catch {} } throw new Error("no arrancó"); };
+  const arrancar = async () => {
+    const p = spawn(process.execPath, ["server/server.mjs"], { env, cwd: path.resolve(import.meta.dirname, ".."), stdio: "ignore" });
+    hijos.add(p);
+    // la salida se escucha desde el principio: si el hijo muere antes de que se pida (puerto ocupado), igual se sabe
+    p.salida = new Promise((ok) => p.once("exit", (code, sig) => { hijos.delete(p); ok({ code, sig }); }));
+    for (let i = 0; i < 150 && p.exitCode === null && p.signalCode === null; i++) {
+      await pausa(100);
+      try { if ((await fetch(`http://127.0.0.1:${puerto}/healthz`)).ok && p.exitCode === null) return p; } catch {}
+    }
+    p.kill("SIGKILL");
+    throw new Error("el servidor no arrancó: " + JSON.stringify({ code: p.exitCode, sig: p.signalCode }));
+  };
   let p = await arrancar();
   try {
     b.modo.retraso = 200;
@@ -593,15 +623,16 @@ test("SIGTERM en pleno despliegue: no se pierde ningún registro (lo que no sali
     const rs = await Promise.all(Array.from({ length: N }, (_, i) => fetch(`http://127.0.0.1:${puerto}/api/registro`, { method: "POST", headers: J, body: JSON.stringify({ ...base, correo: `t${i}@ejemplo.com`, whatsapp: "9" + String(20000000 + i) }) })));
     assert.equal(rs.filter((r) => r.status === 200).length, N);
     await pausa(1300); // la cola ya está mandando
-    const salio = new Promise((ok) => p.once("exit", (code, sig) => ok({ code, sig })));
+    const t0 = Date.now();
     p.kill("SIGTERM");
-    const fin = await salio;
-    assert.ok(fin.code === 0 || fin.sig, "sale ordenado: " + JSON.stringify(fin));
+    const fin = await p.salida;
+    assert.equal(fin.code, 0, "sale ordenado y solo (no por el SIGKILL de Docker): " + JSON.stringify(fin));
+    assert.ok(Date.now() - t0 < 10000, "sale antes de los 10 s de docker stop");
     const enCola = (await fs.readdir(path.join(dir, "cola"))).filter((f) => f.endsWith(".json")).length;
     assert.equal(enCola + b.contactos.size >= N, true, `cola ${enCola} + enviados ${b.contactos.size} debe cubrir los ${N}`);
     b.modo.retraso = 0;
     p = await arrancar();
     for (let i = 0; i < 60 && b.contactos.size < N; i++) await pausa(500);
     assert.equal(b.contactos.size, N, "al volver salen todos, sin duplicados");
-  } finally { p.kill("SIGKILL"); b.cerrar(); }
+  } finally { for (const h of hijos) h.kill("SIGKILL"); b.cerrar(); }
 });

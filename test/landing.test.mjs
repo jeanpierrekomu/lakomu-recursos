@@ -85,6 +85,8 @@ async function levantar(env, opciones = {}) {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), "lk-"));
   const app = await crearApp({ DATA_DIR: dir, ...env }, { log: silencio, sinWorker: true, ...opciones });
   await new Promise((ok) => app.server.listen(0, ok));
+  // unref: si una prueba falla a medias y no llega a cerrar el servidor, el proceso de la prueba igual termina (falla, no se cuelga)
+  app.server.unref();
   const url = `http://127.0.0.1:${app.server.address().port}`;
   return { ...app, url, dir };
 }

@@ -16,6 +16,8 @@ async function paginas(env = {}) {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), "lk-front-"));
   const app = await crearApp({ DATA_DIR: dir, WHATSAPP_GRUPOS_AHORRADOR: "https://chat.whatsapp.com/A1,https://chat.whatsapp.com/A2", WHATSAPP_GRUPOS_EMPRENDEDOR: "https://chat.whatsapp.com/E1", WHATSAPP_GRUPOS_INVERSIONISTA: "https://chat.whatsapp.com/I1", ...env }, { log: silencio, sinWorker: true });
   await new Promise((ok) => app.server.listen(0, ok));
+  // unref: si una prueba falla a medias y no llega a cerrar el servidor, el proceso de la prueba igual termina (falla, no se cuelga)
+  app.server.unref();
   const url = `http://127.0.0.1:${app.server.address().port}`;
   try {
     const t = async (p) => (await fetch(url + p)).text();

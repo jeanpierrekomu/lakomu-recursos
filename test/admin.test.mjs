@@ -16,6 +16,8 @@ async function levantar(env, opciones = {}) {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), "lk-adm-"));
   const app = await crearApp({ DATA_DIR: dir, BREVO_API_KEY: "k", BREVO_LIST_ID: "45", ADMIN_TOKEN: TOKEN, ...GRUPOS, ...env }, { log: silencio, sinWorker: true, ...opciones });
   await new Promise((ok) => app.server.listen(0, ok));
+  // unref: si una prueba falla a medias y no llega a cerrar el servidor, el proceso de la prueba igual termina (falla, no se cuelga)
+  app.server.unref();
   return { ...app, url: `http://127.0.0.1:${app.server.address().port}`, dir };
 }
 const conClave = (t = TOKEN, extra = {}) => ({ headers: { authorization: "Bearer " + t, ...extra } });

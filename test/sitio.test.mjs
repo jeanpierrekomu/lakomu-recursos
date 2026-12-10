@@ -5,11 +5,9 @@ import fs from "node:fs/promises";
 import net from "node:net";
 import os from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { crearApp } from "../server/server.mjs";
 
 const silencio = { log() {}, warn() {}, error() {} };
-const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const aprobarTodo = (c) => { c.dolor.aprobado = true; c.registroFinal.aprobado = true; c.formulario.kasa.aprobado = true; c.komu.perfil.aprobado = true; };
 const ENV_PROD = { MODO: "produccion", SITE_URL: "https://x.lakomu.org", BREVO_API_KEY: "k", BREVO_LIST_ID: "1", ADMIN_TOKEN: "x".repeat(24), PRIVACIDAD_APROBADA: "1", META_PIXEL_ID: "1025306667248567",
   WHATSAPP_GRUPOS_AHORRADOR: "https://chat.whatsapp.com/A", WHATSAPP_GRUPOS_EMPRENDEDOR: "https://chat.whatsapp.com/E", WHATSAPP_GRUPOS_INVERSIONISTA: "https://chat.whatsapp.com/I" };
@@ -18,19 +16,36 @@ async function levantar(env = ENV_PROD, opciones = {}) {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), "lk-sitio-"));
   const app = await crearApp({ DATA_DIR: dir, ...env }, { log: silencio, sinWorker: true, ajustarCfg: aprobarTodo, ...opciones });
   await new Promise((ok) => app.server.listen(0, ok));
+  // unref: si una prueba falla a medias y no llega a cerrar el servidor, el proceso de la prueba igual termina (falla, no se cuelga)
+  app.server.unref();
   return { ...app, url: `http://127.0.0.1:${app.server.address().port}`, dir };
 }
 
-// Un «video» de prueba dentro de public/ (se borra al final): 1000 bytes conocidos.
-const VIDEO = path.join(RAIZ, "public/assets/video/_prueba-sitio.mp4");
+// Un «video» de prueba de 1000 bytes conocidos. Va en una carpeta temporal que se sirve como si fuera parte de public/
+// (opción publicoExtra): escribirlo dentro de public/ hacía fallar a las otras pruebas, que leen public/ al mismo tiempo.
 const bytes = Buffer.from(Array.from({ length: 1000 }, (_, i) => i % 251));
 async function conVideo(fn) {
-  await fs.mkdir(path.dirname(VIDEO), { recursive: true });
-  await fs.writeFile(VIDEO, bytes);
-  const app = await levantar();
+  const extra = await fs.mkdtemp(path.join(os.tmpdir(), "lk-sitio-pub-"));
+  await fs.mkdir(path.join(extra, "assets/video"), { recursive: true });
+  await fs.writeFile(path.join(extra, "assets/video/_prueba-sitio.mp4"), bytes);
+  const app = await levantar(ENV_PROD, { publicoExtra: extra });
   try { await fn(app, app.url + "/assets/video/_prueba-sitio.mp4"); }
-  finally { app.cerrar(); await fs.rm(VIDEO, { force: true }); await fs.rmdir(path.dirname(VIDEO)).catch(() => {}); }
+  finally { app.cerrar(); await fs.rm(extra, { recursive: true, force: true }); }
 }
+
+test("public/: un archivo que desaparece mientras se lee al arrancar no tumba el arranque; extensión en mayúsculas", async () => {
+  const extra = await fs.mkdtemp(path.join(os.tmpdir(), "lk-sitio-pub-"));
+  await fs.mkdir(path.join(extra, "assets/video"), { recursive: true });
+  // un link roto se ve igual que un archivo que se borró entre readdir y stat: antes daba ENOENT y crearApp fallaba
+  await fs.symlink(path.join(extra, "ya-no-existe.mp4"), path.join(extra, "assets/video/borrado.mp4"));
+  await fs.writeFile(path.join(extra, "assets/video/IPHONE.MP4"), bytes);
+  const app = await levantar(ENV_PROD, { publicoExtra: extra });
+  try {
+    assert.equal((await fetch(app.url + "/bootcamp/")).status, 200);
+    assert.equal((await fetch(app.url + "/assets/video/borrado.mp4")).status, 404);
+    assert.equal((await fetch(app.url + "/assets/video/IPHONE.MP4")).headers.get("content-type"), "video/mp4");
+  } finally { app.cerrar(); await fs.rm(extra, { recursive: true, force: true }); }
+});
 
 test("video: tipo video/mp4, Accept-Ranges y rangos 206 (lo que pide Safari de iPhone)", async () => {
   await conVideo(async (app, url) => {
