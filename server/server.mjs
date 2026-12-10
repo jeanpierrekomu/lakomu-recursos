@@ -84,7 +84,8 @@ export async function crearApp(env = process.env, opciones = {}) {
   const asset = (p) => (versiones.has(p) ? `${p}?v=${versiones.get(p)}` : p);
   const css = minCss((await fsp.readFile(path.join(RAIZ, "src/styles/tokens.css"), "utf8")) + (await fsp.readFile(path.join(RAIZ, "src/styles/landing.css"), "utf8")));
   const ctx = contexto(cfg, env, css);
-  const paginas = { "/": "index.html", "/gracias/": "gracias.html", "/privacidad/": "privacidad.html" };
+  // /bootcamp/ es la misma landing: ahí apuntan los ads y las UTM desde el 2026-12-09, porque la raíz va a ser el inicio de La Komu.
+  const paginas = { "/": "index.html", "/bootcamp/": "index.html", "/gracias/": "gracias.html", "/privacidad/": "privacidad.html" };
   for (const [ruta, archivo] of Object.entries(paginas)) {
     const html = render(await fsp.readFile(path.join(RAIZ, "src/pages", archivo), "utf8"), ctx, asset);
     const sinCodigo = html.replace(/<(script|style)[\s\S]*?<\/\1>/g, "");
@@ -99,7 +100,7 @@ export async function crearApp(env = process.env, opciones = {}) {
   const base = String(env.SITE_URL || "").replace(/\/+$/, "");
   archivos.set("/robots.txt", empaquetar(produccion ? `User-agent: *\nAllow: /\nDisallow: /gracias/\nDisallow: /api/\nDisallow: /admin/\n${base ? `Sitemap: ${base}/sitemap.xml\n` : ""}` : "User-agent: *\nDisallow: /\n", TIPOS[".txt"], "public, max-age=3600"));
   // sitemap para que Google vuelva a leer el sitio (antes en lakomu.org estaba la calculadora de Lovable)
-  if (produccion && base) archivos.set("/sitemap.xml", empaquetar(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${["/", "/privacidad/"].map((u) => `  <url><loc>${base}${u}</loc><lastmod>${new Date().toISOString().slice(0, 10)}</lastmod></url>`).join("\n")}\n</urlset>\n`, "application/xml; charset=utf-8", "public, max-age=3600"));
+  if (produccion && base) archivos.set("/sitemap.xml", empaquetar(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${["/", "/bootcamp/", "/privacidad/"].map((u) => `  <url><loc>${base}${u}</loc><lastmod>${new Date().toISOString().slice(0, 10)}</lastmod></url>`).join("\n")}\n</urlset>\n`, "application/xml; charset=utf-8", "public, max-age=3600"));
 
   // ---- cola de registros ----
   const cola = new Cola({
@@ -321,9 +322,9 @@ export async function crearApp(env = process.env, opciones = {}) {
       return res.end(csv);
     }
     if (req.method !== "GET" && req.method !== "HEAD") return json(res, 405, { ok: false });
-    if (p === "/gracias" || p === "/privacidad" || p === "/admin") { res.writeHead(301, { location: p + "/" + url.search }); return res.end(); }
+    if (p === "/gracias" || p === "/privacidad" || p === "/admin" || p === "/bootcamp") { res.writeHead(301, { location: p + "/" + url.search }); return res.end(); }
     const e = archivos.get(p === "/index.html" ? "/" : p);
-    if (e && req.method === "GET" && (p === "/" || p === "/index.html")) visitas.contar({ ip: ipDe(req), ua: String(req.headers["user-agent"] || ""), utm_source: url.searchParams.get("utm_source") || "", utm_content: url.searchParams.get("utm_content") || "" });
+    if (e && req.method === "GET" && (p === "/" || p === "/index.html" || p === "/bootcamp/")) visitas.contar({ ip: ipDe(req), ua: String(req.headers["user-agent"] || ""), utm_source: url.searchParams.get("utm_source") || "", utm_content: url.searchParams.get("utm_content") || "" });
     if (e) return servir(req, res, e, url.searchParams.has("v") ? { cache: "public, max-age=31536000, immutable" } : {});
     res.writeHead(302, { location: "/" });
     res.end();

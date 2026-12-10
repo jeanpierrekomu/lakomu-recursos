@@ -507,3 +507,14 @@ test("panel: acepta una clave corta y bloquea a quien prueba muchas claves", asy
     assert.equal((await pedir("corta-2026x", "1.1.1.1")).status, 200, "las demás IP siguen entrando");
   } finally { await app.cerrar(); }
 });
+
+test("/bootcamp/ es la misma landing, conserva las UTM y cuenta la visita", async () => {
+  const app = await levantar({});
+  try {
+    const r = await fetch(app.url + "/bootcamp?utm_source=email&utm_campaign=x", { redirect: "manual" });
+    assert.equal(r.status, 301);
+    assert.equal(r.headers.get("location"), "/bootcamp/?utm_source=email&utm_campaign=x");
+    const [raiz, boot] = await Promise.all([fetch(app.url + "/").then((x) => x.text()), fetch(app.url + "/bootcamp/?utm_source=email", { headers: { "user-agent": "Mozilla/5.0 Safari" } }).then((x) => x.text())]);
+    assert.equal(boot, raiz);
+  } finally { await app.cerrar(); }
+});
