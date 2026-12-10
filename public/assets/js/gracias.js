@@ -30,7 +30,7 @@ try { grupos = JSON.parse($("g-grupos").textContent) || []; } catch(e){}
 if (grupos.length > 1){ if (!(g >= 0 && g < grupos.length)) g = Math.floor(Math.random() * grupos.length); a.href = grupos[g]; }
 
 /* temporizador: a los 10 segundos lo lleva al grupo, salvo que toque «espera» */
-var T = 5, quedan = T, arco = $("g-arco"), L = 2 * Math.PI * 19, timer = $("g-timer"), parar = $("g-parar"), id = null;
+var T = 10, quedan = T, arco = $("g-arco"), L = 2 * Math.PI * 19, timer = $("g-timer"), parar = $("g-parar"), id = null;
 function arranca(){
 timer.hidden = false; parar.hidden = false;
 arco.style.strokeDasharray = L;

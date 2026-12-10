@@ -102,7 +102,7 @@ La landing no se frenó por ninguna: cada una tiene un valor por defecto que se 
   - **Después de Pablo no se dice la kasa.**
     1. Sale «¡felicitaciones, ya estás registrado! Pablo ya eligió tu kasa», con el video horizontal (16:9) de Rodrigo y el botón «descubre tu kasa».
     2. En la página de gracias hay una animación («Pablo está abriendo tu kasa…» y luego «eres de la Kasa del …»), con su dibujo, su noche y el mensaje de su grupo.
-    3. Recién ahí corre el contador, ahora de **5 s**, al grupo de esa kasa.
+    3. Recién ahí corre el contador, de **10 s**, al grupo de esa kasa.
     
     **Falta el video de Rodrigo** (~1 min, horizontal 16:9). Va en `public/assets/video/` y su ruta en `formulario.kasa.elegida.video`. Mientras no esté, en producción no sale nada en su lugar.
   - **El dolor más gráfico:**

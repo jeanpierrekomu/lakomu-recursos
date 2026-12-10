@@ -297,7 +297,7 @@ test("reunión 9-dic: quien abandona después del WhatsApp queda como incompleto
   } finally { app.cerrar(); }
 });
 
-test("reunión 9-dic (2ª parte): la kasa no se dice antes de tocar el botón; se revela en gracias y a los 5 s va al grupo", async () => {
+test("reunión 9-dic (2ª parte): la kasa no se dice antes de tocar el botón; se revela en gracias y a los 10 s va al grupo", async () => {
   const app = await levantar({ WHATSAPP_GRUPOS: "https://chat.whatsapp.com/A1,https://chat.whatsapp.com/A2" });
   try {
     const html = await (await fetch(app.url + "/")).text();
@@ -308,7 +308,7 @@ test("reunión 9-dic (2ª parte): la kasa no se dice antes de tocar el botón; s
     assert.equal((html.match(/class="d-ico"/g) || []).length, 3, "el dolor con dibujitos");
     const g = await (await fetch(app.url + "/gracias/")).text();
     assert.match(g, /id="gk-revela"/);
-    assert.match(g, /<span id="g-seg">5<\/span>/);
+    assert.match(g, /<span id="g-seg">10<\/span>/);
     const kasas = JSON.parse(g.match(/<script id="g-kasas" type="application\/json">([\s\S]*?)<\/script>/)[1]);
     assert.ok(kasas.every((k) => k.svg.startsWith("<svg") && k.grupo), "cada kasa con su dibujo y su mensaje");
   } finally { app.cerrar(); }
