@@ -9,8 +9,10 @@ var reducido = window.matchMedia("(prefers-reduced-motion: reduce)");
 /* ---------- UTM: se guardan al entrar (sobreviven si la persona navega dentro del sitio) ---------- */
 var UTM = ["utm_source","utm_medium","utm_campaign","utm_content"], utm = {};
 try { var prev = JSON.parse(sessionStorage.getItem("lk_utm") || "null"); } catch(e){ prev = null; }
-var hayUtm = UTM.some(function(k){ return params.get(k); });
-UTM.forEach(function(k){ utm[k] = ((hayUtm ? params.get(k) : prev && prev[k]) || "").trim().slice(0,100); });
+var llegan = {};
+try { params.forEach(function(v, k){ var kk = k.toLowerCase(); if (UTM.indexOf(kk) !== -1 && v && !llegan[kk]) llegan[kk] = v; }); } catch(e){} /* UTM_SOURCE o utm_source valen igual */
+var hayUtm = UTM.some(function(k){ return llegan[k]; });
+UTM.forEach(function(k){ utm[k] = ((hayUtm ? llegan[k] : prev && prev[k]) || "").trim().slice(0,100); });
 try { sessionStorage.setItem("lk_utm", JSON.stringify(utm)); } catch(e){}
 
 /* ---------- cuenta regresiva a las 3 noches ---------- */
@@ -157,7 +159,12 @@ var MSG = {
   perfil: "elige una opción para seguir"
 };
 function marcado(n){ var r = form.querySelector('input[name="' + n + '"]:checked'); return r ? r.value : ""; }
-function telLimpio(){ return $("#f-wa").value.replace(/[\s().-]/g,""); }
+function telLimpio(){
+  var v = $("#f-wa").value.replace(/[\s().-]/g,"");
+  /* «51987654321» (con el 51 pegado, sin +) en Perú: se le quita el 51 en vez de dar error */
+  if (v.charAt(0) !== "+" && $("#f-pais").value === "51" && /^519\d{8}$/.test(v)) v = v.slice(2);
+  return v;
+}
 var reglas = {
   nombre: function(){ var v = $("#f-nombre").value.trim(); return v.length >= 2 && v.length <= 60 && /^[\p{L}][\p{L}\p{M} '’.-]*$/u.test(v); },
   correo: function(){ var v = $("#f-correo").value.trim(); return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) && v.length <= 120; },
@@ -195,7 +202,7 @@ function e164(){ var v = telLimpio(); if (!v) return ""; if (v.charAt(0) === "+"
 var TODOS = $$(".paso-f", form), actual = 0, onb = null, sig = $("#onb-sig");
 var CAMPOS_PASO = {nombre:["nombre"], correo:["correo"], whatsapp:["wa","m18"], ocupacion:["ocup"], final:[]};
 var leadEnviado = false;
-var registrado = false, terminado = false;
+var registrado = false, terminado = false, analizando = false, huellaReg = "", ultimo = {kasa:"", grupo:-1};
 /* ramas: una pregunta con data-si solo aparece si lo contestado antes coincide */
 function respuesta(campo){ return campo === "ocupacion" ? marcado("ocupacion") : marcado("p_" + campo); }
 function toca(p){
@@ -248,7 +255,9 @@ function mostrar(i){
   var p = PASOS[i];
   var nom = $("#f-nombre").value.trim().split(/\s+/)[0];
   $$("[data-hola]", form).forEach(function(h){ h.textContent = nom ? "un gusto, " + nom + ". " : ""; });
-  var foco = p.querySelector("input:checked") || p.querySelector("input:not([type=hidden]), textarea, select");
+  if (analizando) p.hidden = true; /* si cerró y reabrió mientras Pablo analiza, sigue la pantalla de Pablo */
+  /* en el último paso el foco va al botón: si cae en la respuesta abierta, el teclado del celular se abre solo y tapa el video y el botón */
+  var foco = p.dataset.paso === "final" ? btn : p.querySelector("input:checked") || p.querySelector("input:not([type=hidden]), textarea, select");
   if (foco && onb && onb.open) setTimeout(function(){ foco.focus({preventScroll:true}); }, 30);
 }
 function perfil(){
@@ -280,6 +289,7 @@ function seguir(){
   if (PASOS[actual + 1].dataset.paso === "final" && !registrado){
     sig.setAttribute("aria-busy","true"); sig.disabled = true; sig.textContent = "registrando…";
     var an = $("#analiza"), t0a = Date.now(), msA = an ? Number(an.dataset.ms) || 3600 : 0;
+    analizando = true; $("#onb-atras").disabled = true;
     if (an){
       p.hidden = true; an.hidden = false; $(".onb-pie").hidden = true;
       var lis = $$("li", an);
@@ -289,10 +299,10 @@ function seguir(){
       var espera = Math.max(0, msA - (Date.now() - t0a));
       setTimeout(function(){
       if (an){ an.hidden = true; $(".onb-pie").hidden = false; }
-      sig.removeAttribute("aria-busy"); sig.disabled = false; sig.textContent = "seguir";
+      sig.removeAttribute("aria-busy"); sig.disabled = false; sig.textContent = "seguir"; analizando = false; $("#onb-atras").disabled = false;
       if (!ok){ p.hidden = false; var res = $("#resumen-err"); res.hidden = false; res.textContent = err; res.focus(); return; }
       $("#resumen-err").hidden = true;
-      registrado = true;
+      registrado = true; huellaReg = huella();
       marcarRegistroAds();
       var nom = $("#f-nombre").value.trim().split(/\s+/)[0];
       var fe = $("#f-felic"); fe.dataset.base = fe.dataset.base || fe.textContent;
@@ -318,10 +328,10 @@ if (typeof HTMLDialogElement === "function"){
   $(".reg-form").hidden = true; $(".tarj").classList.add("solo");
   var ab = $(".abrir-onb"); ab.hidden = false; ab.addEventListener("click", abrirOnb);
   sig.addEventListener("click", seguir);
-  $("#onb-atras").addEventListener("click", function(){ if (actual > 0) mostrar(actual - 1); });
+  $("#onb-atras").addEventListener("click", function(){ if (actual > 0 && !analizando) mostrar(actual - 1); });
   $("#onb-cerrar").addEventListener("click", function(){ onb.close(); });
   /* si ya quedó registrado y cierra la ventana, igual lo llevamos a gracias para que entre al grupo */
-  onb.addEventListener("close", function(){ if (registrado && !terminado){ terminado = true; location.assign("/gracias/"); } });
+  onb.addEventListener("close", function(){ if (registrado && !terminado){ terminado = true; irAGracias(); } });
   onb.addEventListener("click", function(e){ if (e.target === onb) onb.close(); });
   form.addEventListener("keydown", function(e){
     if (e.key === "Enter" && e.target.tagName !== "TEXTAREA" && e.target.type !== "submit" && actual < PASOS.length - 1){ e.preventDefault(); seguir(); }
@@ -372,26 +382,44 @@ function marcarRegistroAds(){
     window.fbq("track", "CompleteRegistration", {content_name: "camino al millon", status: true}, {eventID: id + "-r"});
   } catch(e){}
 }
+/* POST con tiempo máximo: con señal mala el fetch puede no responder nunca y la pantalla quedaría colgada */
+function postJson(url, cuerpo, ms){
+  return new Promise(function(ok, mal){
+    var ctl = typeof AbortController === "function" ? new AbortController() : null, fin = false;
+    var t = setTimeout(function(){ if (fin) return; fin = true; try { if (ctl) ctl.abort(); } catch(e){} mal(new Error("tiempo")); }, ms);
+    function cierra(f, v){ if (fin) return; fin = true; clearTimeout(t); f(v); }
+    var op = {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(cuerpo), credentials:"same-origin"};
+    if (ctl) op.signal = ctl.signal;
+    fetch(url, op).then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ cierra(ok, {st:r.status, j:j}); }); }, function(e){ cierra(mal, e); });
+  });
+}
+function huella(){ var d = datosForm(); return JSON.stringify([d.nombre, d.correo, d.whatsapp, d.ocupacion, d.perfil]); }
+/* gracias recibe la kasa y el grupo también por el # de la dirección: sessionStorage puede estar bloqueado (modo privado, navegadores de apps) */
+function irAGracias(){
+  var h = ultimo.kasa ? "#k=" + encodeURIComponent(ultimo.kasa) + (ultimo.grupo >= 0 ? "&g=" + ultimo.grupo : "") : "";
+  location.assign("/gracias/" + h);
+}
 function enviar(conFinal, listo){
   var datos = datosForm();
   if (!conFinal){ datos.espera = ""; datos.marketing = false; }
-  var intento = 0;
+  var intento = 0, hecho = false;
+  function termina(ok, err){ if (hecho) return; hecho = true; listo(ok, err); }
   (function mandar(){
-    fetch("/api/registro", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(datos), credentials:"same-origin"})
-      .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ return {st:r.status, j:j}; }); })
-      .then(function(x){
-        if (x.st >= 200 && x.st < 300 && x.j.ok){
-          try {
-            sessionStorage.setItem("lk_nombre", datos.nombre.split(/\s+/)[0]);
-            if (typeof x.j.grupo === "number") sessionStorage.setItem("lk_grupo", String(x.j.grupo));
-            var kc = x.j.kasa || x.j.casa; if (kc){ sessionStorage.setItem("lk_kasa", kc); sessionStorage.setItem("lk_casa", kc); }
-          } catch(e){}
-          return listo(true);
-        }
-        if ((x.st >= 500 || x.st === 429) && intento < 2){ intento++; return setTimeout(mandar, 1200 * intento); }
-        listo(false, x.j && x.j.error ? x.j.error : "no pudimos registrarte. intenta de nuevo en un momento");
-      })
-      .catch(function(){ if (intento < 2){ intento++; return setTimeout(mandar, 1200 * intento); } listo(false, "parece que se cortó la conexión. revisa tu internet e intenta de nuevo"); });
+    postJson("/api/registro", datos, 10000).then(function(x){
+      if (x.st >= 200 && x.st < 300 && x.j.ok){
+        var kc = x.j.kasa || x.j.casa;
+        if (kc) ultimo.kasa = kc;
+        if (typeof x.j.grupo === "number") ultimo.grupo = x.j.grupo;
+        try {
+          sessionStorage.setItem("lk_nombre", datos.nombre.split(/\s+/)[0]);
+          if (typeof x.j.grupo === "number") sessionStorage.setItem("lk_grupo", String(x.j.grupo));
+          if (kc) sessionStorage.setItem("lk_kasa", kc);
+        } catch(e){}
+        return termina(true);
+      }
+      if ((x.st >= 500 || x.st === 429) && intento < 2){ intento++; return setTimeout(mandar, 1200 * intento); }
+      termina(false, x.j && x.j.error ? x.j.error : "no pudimos registrarte. intenta de nuevo en un momento");
+    }, function(){ if (intento < 2){ intento++; return setTimeout(mandar, 1200 * intento); } termina(false, "parece que se cortó la conexión. revisa tu internet e intenta de nuevo"); });
   })();
 }
 
@@ -415,13 +443,18 @@ form.addEventListener("submit", function(e){
   res.hidden = true;
   enviando = true; btn.setAttribute("aria-busy","true"); btn.disabled = true;
   /* ya registrado: el último paso solo suma la respuesta abierta y la casilla. si falla, igual sigue a gracias */
-  var hayExtra = esp.value.trim() || $("#f-mkt").checked;
-  if (registrado && !hayExtra){ terminado = true; location.assign("/gracias/"); return; }
+  var hayExtra = esp.value.trim() || $("#f-mkt").checked || (registrado && huella() !== huellaReg); /* o si cambió sus respuestas después de registrarse */
+  if (registrado && !hayExtra){ terminado = true; irAGracias(); return; }
   enviar(true, function(ok, err){
     if (ok) marcarRegistroAds();
     /* un respiro antes de salir para que el evento del píxel alcance a irse */
-    if (ok || registrado){ terminado = true; setTimeout(function(){ location.assign("/gracias/"); }, typeof window.fbq === "function" ? 300 : 0); return; }
+    if (ok || registrado){ terminado = true; setTimeout(irAGracias, typeof window.fbq === "function" ? 300 : 0); return; }
     enviando = false; btn.removeAttribute("aria-busy"); btn.disabled = false; res.hidden = false; res.textContent = err; res.focus();
   });
+});
+/* volver con «atrás» desde gracias (bfcache): el botón no se queda en «un momento…» */
+window.addEventListener("pageshow", function(e){
+  if (!e.persisted || !enviando) return;
+  enviando = false; terminado = false; btn.removeAttribute("aria-busy"); btn.disabled = false;
 });
 })();
