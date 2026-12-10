@@ -38,14 +38,17 @@ function empaquetar(cuerpo, tipo, cache) {
  */
 async function leerArbol(raiz, rel = "") {
   const sinEnoent = (e) => { if (e.code === "ENOENT") return null; throw e; };
-  const nombres = rel ? await fsp.readdir(path.join(raiz, rel)).catch(sinEnoent) : await fsp.readdir(raiz); // sin la carpeta raíz no se arranca
+  const leer = (d) => fsp.readdir(d, { withFileTypes: true });
+  const entradas = rel ? await leer(path.join(raiz, rel)).catch(sinEnoent) : await leer(raiz); // sin la carpeta raíz no se arranca
   const out = [];
-  for (const n of (nombres || []).sort()) {
-    const r = path.join(rel, n), abs = path.join(raiz, r);
+  for (const d of (entradas || []).sort((a, b) => (a.name < b.name ? -1 : 1))) {
+    const r = path.join(rel, d.name), abs = path.join(raiz, r);
+    // como antes (readdir recursivo): se entra solo a carpetas de verdad, no a links a carpetas (un link a «..» sería un bucle)
+    if (d.isDirectory()) { out.push(...(await leerArbol(raiz, r))); continue; }
     const st = await fsp.stat(abs).catch(sinEnoent);
-    if (!st) continue;
-    if (st.isDirectory()) out.push(...(await leerArbol(raiz, r)));
-    else if (st.isFile()) { const buf = await fsp.readFile(abs).catch(sinEnoent); if (buf) out.push({ rel: r, buf }); }
+    if (!st?.isFile()) continue;
+    const buf = await fsp.readFile(abs).catch(sinEnoent);
+    if (buf) out.push({ rel: r, buf });
   }
   return out;
 }

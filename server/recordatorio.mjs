@@ -85,7 +85,9 @@ export class Recordatorios {
   }
 
   async iniciar() {
-    try { this.datos = { pendientes: {}, enviados: [], ...JSON.parse(await fs.readFile(this.archivo, "utf8")) }; } catch {}
+    try { this.datos = { pendientes: {}, enviados: [], ...JSON.parse(await fs.readFile(this.archivo, "utf8")) }; }
+    catch (e) { if (e.code !== "ENOENT") this.log.error("recordatorio: recordatorios.json no se pudo leer, se empieza vacío:", e.message); }
+    if (!this.datos || typeof this.datos !== "object" || Array.isArray(this.datos)) this.datos = { pendientes: {}, enviados: [] };
     if (!this.datos.pendientes || typeof this.datos.pendientes !== "object" || Array.isArray(this.datos.pendientes)) this.datos.pendientes = {};
     if (!Array.isArray(this.datos.enviados)) this.datos.enviados = [];
     this.enviadosSet = new Set(this.datos.enviados);

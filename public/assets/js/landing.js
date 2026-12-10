@@ -167,7 +167,9 @@ function telLimpio(){
 }
 var reglas = {
   nombre: function(){ var v = $("#f-nombre").value.trim(); return v.length >= 2 && v.length <= 60 && /^[\p{L}][\p{L}\p{M} '’.-]*$/u.test(v); },
-  correo: function(){ var v = $("#f-correo").value.trim(); return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) && v.length <= 120; },
+  /* la misma regla que el servidor (CORREO en server/validar.mjs): si no, «josé@gmail.com» o «juan@gmail.com.» pasaban acá y el
+     servidor los rechazaba recién después de las preguntas, con un aviso que no decía qué dato corregir */
+  correo: function(){ var v = $("#f-correo").value.trim().toLowerCase(); return /^[a-z0-9!#$%&'*+/=?^_`{|}~-]+(\.[a-z0-9!#$%&'*+/=?^_`{|}~-]+)*@([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+(xn--[a-z0-9-]{2,}|[a-z]{2,})$/.test(v) && v.length <= 120 && v.indexOf("@") <= 64; },
   wa: function(){
     var v = telLimpio(); if (!v) return !D.waObligatorio;
     var cod = $("#f-pais").value;

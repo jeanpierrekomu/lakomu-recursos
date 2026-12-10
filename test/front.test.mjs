@@ -120,6 +120,18 @@ test("WhatsApp de Perú escrito con el 51 pegado («51 987 654 321») se acepta"
   assert.equal(f("3001234567", "57"), "3001234567");
 });
 
+test("correo: el formulario acepta y rechaza lo mismo que el servidor (si no, el error aparece recién después de las preguntas)", async () => {
+  const { validarRegistro } = await import("../server/validar.mjs");
+  const js = await leer("public/assets/js/landing.js");
+  const linea = js.split("\n").find((l) => l.trim().startsWith("correo: function()"));
+  const regla = new Function("$", "return (" + linea.trim().replace(/^correo:\s*/, "").replace(/,\s*$/, "") + ")();");
+  for (const c of ["Juan.Perez@Gmail.com", " ana+bootcamp@gmail.com ", "juan-perez@yahoo.com.pe", "o'connor@x.pe", "123@456.com", "josé@gmail.com", "juan@gmail.com.", "juan@hotmail..com", "juan.@gmail.com", "juan@gmail.c0m", "ana@x", "a".repeat(65) + "@x.com", "ana@" + "x".repeat(120) + ".com"]) {
+    const front = regla(() => ({ value: c }));
+    const servidor = !validarRegistro({ nombre: "Ana", correo: c, whatsapp: "987654321", ocupacion: "negocio", mayor18: true }).errores.correo;
+    assert.equal(front, servidor, c);
+  }
+});
+
 // ---------------------------------------------------------------- gracias.js con un DOM falso mínimo
 function entorno({ kasas, grupos = [], grupoHref = "https://chat.whatsapp.com/DEF", sesion = {}, sesionBloqueada = false, hash = "", estado = null, reducido = false }) {
   const tareas = []; let ahora = 0, nid = 0;
