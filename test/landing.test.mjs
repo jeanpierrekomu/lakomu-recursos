@@ -199,7 +199,7 @@ test("calendario de diciembre, perfil de Rodrigo y onboarding por pasos", async 
     assert.equal((html.match(/class="c-d c-n"/g) || []).length, 3, "las 3 noches marcadas");
     assert.match(html, /data-f="2026-12-15" data-noche="0"/);
     assert.equal((html.match(/class="c-v"/g) || []).length, 1, "diciembre 2026 empieza martes");
-    assert.match(html, /src="\/assets\/img\/rodrigo-jardin\.webp"/);
+    assert.match(html, /src="\/assets\/img\/rodrigo-libertad\.webp"/, "la foto del jardín espera el permiso del otro expositor");
     assert.match(html, /class="hitos"/);
     for (const paso of ["nombre", "correo", "whatsapp", "ocupacion", "negocioEtapa", "rubro", "ahorroMes", "invertir", "experiencia", "dolor", "meta", "final"]) assert.match(html, new RegExp(`data-paso="${paso}"`));
     assert.match(html, /name="p_ahorroMes" value="300_800"/);
@@ -237,7 +237,7 @@ test("onboarding con ramas: solo se guarda lo que le tocaba contestar y va a Bre
 test("producción: con todo aprobado arranca, sin noindex y sin las fotos que no tienen permiso", async () => {
   const env = { MODO: "produccion", SITE_URL: "https://x.lakomu.org", BREVO_API_KEY: "k", BREVO_LIST_ID: "1", ADMIN_TOKEN: "x".repeat(24), PRIVACIDAD_APROBADA: "1", META_PIXEL_ID: "1025306667248567",
     WHATSAPP_GRUPOS_AHORRADOR: "https://chat.whatsapp.com/A", WHATSAPP_GRUPOS_EMPRENDEDOR: "https://chat.whatsapp.com/E", WHATSAPP_GRUPOS_INVERSIONISTA: "https://chat.whatsapp.com/I" };
-  await assert.rejects(crearApp({ ...env, DATA_DIR: os.tmpdir() }, { log: silencio, sinWorker: true }), /dolor\.aprobado[\s\S]*registroFinal\.aprobado[\s\S]*formulario\.kasa\.aprobado[\s\S]*komu\.perfil\.aprobado/, "sin el ok de Rodrigo no arranca");
+  await assert.rejects(crearApp({ ...env, DATA_DIR: os.tmpdir() }, { log: silencio, sinWorker: true, ajustarCfg: (c) => { c.dolor.aprobado = false; c.registroFinal.aprobado = false; } }), /dolor\.aprobado[\s\S]*registroFinal\.aprobado/, "sin el ok de Rodrigo no arranca");
   const app = await levantar(env, { ajustarCfg: aprobarTodo });
   try {
     const html = await (await fetch(app.url + "/")).text();

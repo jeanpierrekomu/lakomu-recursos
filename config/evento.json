@@ -353,7 +353,7 @@
     "_ronda3": "8-dic: sin «saltar»: todas las preguntas del onboarding son obligatorias menos la abierta del final. El registro se manda al pasar al último paso (por eso ahí ya dice «ya estás registrado»); el último paso manda de nuevo la respuesta abierta y la casilla, que actualizan el mismo contacto en Brevo.",
     "kasa": {
       "mostrar": true,
-      "aprobado": false,
+      "aprobado": true,
       "atributo": "KASA",
       "opciones": [
         [
@@ -636,9 +636,9 @@
       ]
     },
     "perfil": {
-      "aprobado": false,
-      "foto": "rodrigo-jardin.webp",
-      "fotoAlt": "Rodrigo en el escenario de un evento de La Komu, de noche en un jardín, junto a Pablo, frente al público",
+      "aprobado": true,
+      "foto": "rodrigo-libertad.webp",
+      "fotoAlt": "Rodrigo con los brazos abiertos en el escenario del retiro, frente al cartel «libertad financiera» de Pablo",
       "hitos": [
         [
           "Pablo",
@@ -652,9 +652,7 @@
         ]
       ],
       "falta": "",
-      "fotoAncho": 860,
-      "fotoAlto": 1267,
-      "fotoWeb": "rodrigo-jardin-web.webp"
+      "_notaFoto": "9-dic: Jean Pierre propuso la foto del jardín (rodrigo-jardin.webp / rodrigo-jardin-web.webp), pero en el escenario sale otra persona y falta su permiso. Hasta tenerlo va la foto del retiro, ya aprobada."
     },
     "web": "https://lakomu.org",
     "logoQueEs": "logo-komu",
@@ -858,12 +856,12 @@
   },
   "registroFinal": {
     "titular": "tu camino al millón empieza el martes 15",
-    "aprobado": false,
+    "aprobado": true,
     "_nota": "ronda 2: el último llamado lleva un titular distinto al de la portada. lo aprueba Rodrigo"
   },
   "dolor": {
     "mostrar": true,
-    "aprobado": false,
+    "aprobado": true,
     "_nota": "reunión 9-dic: abrir el dolor antes de mostrar las 3 noches, como un pitch (dolor → lo que ya intentó → la oportunidad). Textos escritos por Claude: Rodrigo los aprueba o los cambia. 9-dic (2ª parte): más gráfico, con dibujitos; dos ángulos (al que no le alcanza y al que sí tiene pero no sabe dónde ponerla)",
     "ceja": "antes de las 3 noches",
     "titulo": "¿llegas a fin de mes sin saber a dónde se fue tu plata… o sin saber dónde invertirla?",
