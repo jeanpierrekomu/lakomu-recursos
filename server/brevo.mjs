@@ -17,6 +17,14 @@ export function contactoBrevo(reg, cfg) {
     [cfg.attrFechaRegistro]: diaLima(reg.fecha),
   };
   if (reg.whatsapp) a[cfg.attrWhatsapp] = reg.whatsapp;
+  // La casa va en perfilAtributos como CASA (con GRUPO): eso es lo que cuenta el panel.
+  // Reunión 9-dic: los que abandonan en las preguntas quedan como incompletos (para escribirles después).
+  // Solo si existe la lista de incompletos: sin ella Brevo no tiene el atributo REGISTRO_COMPLETO.
+  if (cfg.listIdIncompletos) a.REGISTRO_COMPLETO = !reg.incompleto;
+  if (reg.incompleto) {
+    for (const k of ["OCUPACION", "MAYOR_18", cfg.attrFechaRegistro]) delete a[k];
+    return { email: reg.correo, attributes: a, listIds: cfg.listIdIncompletos ? [cfg.listIdIncompletos] : [], updateEnabled: true };
+  }
   // Preguntas del onboarding: solo las que contestó (ya validadas y con su atributo de Brevo).
   Object.assign(a, reg.perfilAtributos || {});
   // Regla de Legal: el registro nunca baja MARKETING_OK de sí a no. Solo se manda cuando la persona marca la casilla.

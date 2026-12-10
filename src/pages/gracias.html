@@ -24,16 +24,22 @@
     <h1 id="g-titulo" tabindex="-1">¡felicitaciones<span id="g-nombre"></span>!</h1>
     <p class="sub">ya tienes tu lugar. nos vemos el {{primeraNoche}} a las {{horaTexto}} (hora Lima), y las 3 noches: {{fechasCorto}}. trae papel y lápiz</p>
 
-    <section class="g-grupo" aria-labelledby="g-grupo-t">
-      <h2 id="g-grupo-t">{{casasTitulo}}</h2>
-      <p>{{casasBajada}}</p>
-      {{#if grupoUrl}}
-      <button class="btn grande g-descubre" type="button" id="g-descubre" hidden>{{casasBoton}}</button>
-      <div class="g-casa" id="g-casa" hidden>
-        <p class="g-casa-ceja">tu casa es</p>
-        <p class="g-casa-nombre" id="g-casa-nombre" tabindex="-1"></p>
-        <p class="g-casa-linea" id="g-casa-linea"></p>
+    <section class="g-kasa" id="g-kasa" hidden aria-live="polite">
+      <div class="gk-sobre" id="gk-sobre"><span class="gk-sello" aria-hidden="true">?</span><p>Pablo está abriendo tu kasa…</p></div>
+      <div class="gk-revela" id="gk-revela" hidden>
+        <span class="gk-rayos" aria-hidden="true"></span>
+        <span class="g-k-ceja">eres de la</span>
+        <span class="gk-icono" id="gk-icono"></span>
+        <b id="g-k-nombre"></b>
+        <p id="g-k-noche"></p>
+        <p class="gk-grupo" id="g-k-grupo"></p>
       </div>
+    </section>
+
+    <section class="g-grupo" aria-labelledby="g-grupo-t">
+      <h2 id="g-grupo-t">lo más importante: entra al grupo privado de <span id="g-grupo-de">WhatsApp</span></h2>
+      <p>por ahí salen los avisos y el link de {{plataforma}} de cada noche. sin el grupo te puedes perder el link</p>
+      {{#if grupoUrl}}
       <div class="g-timer" id="g-timer" hidden>
         <svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19" class="g-t-fondo"/><circle cx="22" cy="22" r="19" class="g-t-arco" id="g-arco"/></svg>
         <svg class="g-check" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20" fill="#FBA920"/><path d="M13 22.5l6 6 12-13" stroke="#101130" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -70,7 +76,7 @@
   </div>
 </main>
 <script id="g-grupos" type="application/json">{{{gruposJson}}}</script>
-<script id="g-casas" type="application/json">{{{casasJson}}}</script>
+<script id="g-kasas" type="application/json">{{{kasasJson}}}</script>
 <script src="{{@/assets/js/gracias.js}}" defer></script>
 </body>
 </html>

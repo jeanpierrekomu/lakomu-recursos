@@ -63,3 +63,54 @@ La landing no se frenó por ninguna: cada una tiene un valor por defecto que se 
     - Debajo van las 3 noches, el calendario y compartir.
   - **Grupos:** los 6 links van en la variable de entorno `WHATSAPP_GRUPOS`, separados por coma. No van en el repo porque es público. El servidor reparte a la gente entre los 6 por turno, así se llenan parejo. **Falta que Rodrigo diga si cada kasa tiene que recibir gente distinta** (por ejemplo, según a qué se dedica); hoy no se reparte por kasa.
   - Lo que Rodrigo dejó para confirmar: «ahora mismo no estoy trabajando» se queda, el nombre sigue como «bootcamp» con c y el botón dice «empieza mi camino».
+- **Ronda 2 con el ajuste de la ronda 4 (9-dic):**
+  - «cupos limitados» va debajo de los dos contadores, sin número (`sala.cuposTexto`). Es cierto porque la sala de Zoom tiene tope; la pregunta frecuente sigue diciendo que, si se llena, se ve por YouTube.
+  - Ronda 4: «sobre La Komu» (emblema, qué es y fotos de eventos) y la membresía («lo que encuentras») pasan a la página oficial de La Komu. Acá quedan apagadas con `mostrar: false` (`komu.galeria`, `komu.mostrarQueEs`, `membresia`), por si vuelven.
+  - El bloque de la comunidad queda así: Rodrigo y, debajo, los links de Instagram. **Faltan las cuentas** (`komu.instagram.cuentas`); sin ellas el bloque no sale en producción.
+  - «Tu foto pasa a ser la foto 2»: con la ronda 4, Rodrigo queda primero en el bloque porque «sobre La Komu» salió. **Si «foto 2» era otra foto de Rodrigo, falta mandarla.**
+  - Último llamado: titular propio, «tu camino al millón empieza el martes 15». **Lo tiene que aprobar Rodrigo** (`registroFinal.aprobado`; sin eso, producción no arranca).
+  - Formulario:
+    - El correo y el WhatsApp van en pasos separados. La casilla de 18 años y la línea del aviso van en el paso del WhatsApp.
+    - Nuevo paso obligatorio «¿a qué kasa quieres entrar?», justo antes del final. Va a Brevo como `KASA` y decide el grupo: los 2 primeros links de `WHATSAPP_GRUPOS` son de la kasa 1, los 2 siguientes de la kasa 2 y los 2 últimos de la kasa 3. Dentro de cada kasa se reparte por turno. **Faltan los nombres reales de las 3 kasas** (`formulario.kasa.opciones`; sin `aprobado`, producción no arranca).
+    - El contador ya no cambia el total: cuenta el camino más largo (12). Si a alguien le toca una rama más corta, se salta un número.
+    - Al tocar una opción, la siguiente pregunta aparece a los 0,75 s (antes 0,26 s), con una entrada un poco más lenta.
+  - Ronda 3: «solo mayores de 18» se queda; volvió al pie del formulario y al pie de página.
+- **Solo bootcamp (9-dic):** el jefe pidió que esta landing sea solo del bootcamp. Se apagó el bloque de Instagram (`komu.instagram.mostrar: false`) y el menú dice «con Rodrigo» en vez de «la comunidad». Queda: portada, qué te llevas (las 3 noches), Rodrigo, fecha, preguntas y registro. La comunidad, la membresía, los eventos y el Instagram van en otra landing de La Komu, con las secciones homepage, la comunidad, la membresía y los eventos.
+- **Reunión con Rodrigo (9-dic, noche):**
+  - **El dolor antes de las 3 noches:** nueva sección después de la portada, armada como un pitch:
+    1. «¿llegas a fin de mes sin saber a dónde se fue tu plata?» y 3 situaciones.
+    2. «y no es que no lo hayas intentado», con el excel abandonado, el negocio que no llevó a nada y los miles de soles en algo que nadie explicó.
+    3. «si sigues igual, el próximo diciembre te vas a estar haciendo la misma pregunta».
+    4. El paso a las 3 noches.
+    
+    Cada noche abre con «el problema» (`noches[].dolor`). **Los textos son míos: Rodrigo los aprueba** (`dolor.aprobado`; sin eso, producción no arranca).
+  - **La kasa ya no se elige: la asigna «el algoritmo».**
+    - Al terminar la última pregunta sale Pablo «analizando tus respuestas» con 3 checks durante 3,6 s. Mientras tanto se manda el registro.
+    - Después viene «¡felicitaciones, ya estás registrado! un paso más», con el botón «descubre tu kasa».
+    - En la página de gracias aparece la kasa, su noche y el grupo de WhatsApp de esa kasa.
+    - Las reglas de puntos están en `formulario.kasa.reglas` y se cambian sin tocar código.
+    - **Falta confirmar los nombres** (puse Ahorrador → noche 1, Emprendedor → noche 2, Inversionista → noche 3; la segunda se escuchó como «laborador») y la insignia de cada kasa.
+  - **Carrito abandonado:**
+    - Apenas la persona deja nombre, correo y WhatsApp, se guarda en Brevo con `REGISTRO_COMPLETO = no`, en la lista `BREVO_LIST_ID_INCOMPLETOS`.
+    - Si termina, pasa a `REGISTRO_COMPLETO = sí` y entra a la lista del bootcamp. Así se puede armar el correo de «te falta un paso».
+    - **Avisar a Legal:** ahora se guardan datos antes de terminar el registro, aunque el aviso y la casilla de 18 años ya están en ese paso.
+    - **Ojo:** si alguien ya registrado vuelve a empezar el formulario, queda otra vez como incompleto hasta que termine.
+  - **Barra de progreso:** avanza rápido al principio (las 3 primeras preguntas llenan casi la mitad) y más lento después. Al final tiene una moneda que se prende en el último paso.
+  - Se mantienen las preguntas, porque se decidió filtrar.
+  - La foto del jardín (evento de noche) quedó solo en la compu (`pendientes/fotos/`), fuera de GitHub, hasta tener el permiso del otro expositor que sale en el escenario.
+- **Reunión 9-dic, 2ª parte (después de ver la landing):**
+  - **Después de Pablo no se dice la kasa.**
+    1. Sale «¡felicitaciones, ya estás registrado! Pablo ya eligió tu kasa», con el video horizontal (16:9) de Rodrigo y el botón «descubre tu kasa».
+    2. En la página de gracias hay una animación («Pablo está abriendo tu kasa…» y luego «eres de la Kasa del …»), con su dibujo, su noche y el mensaje de su grupo.
+    3. Recién ahí corre el contador, de **10 s**, al grupo de esa kasa.
+    
+    **Falta el video de Rodrigo** (~1 min, horizontal 16:9). Va en `public/assets/video/` y su ruta en `formulario.kasa.elegida.video`. Mientras no esté, en producción no sale nada en su lugar.
+  - **El dolor más gráfico:**
+    - Tiene dibujitos propios: billetera, tienda y gráfico, también en el problema de cada noche.
+    - Tiene dos ángulos, el de «no sé a dónde se fue mi plata» y el de «no sé dónde invertirla», porque Rodrigo dijo que al que sí le sobra no le habla.
+    - El título nuevo es «¿llegas a fin de mes sin saber a dónde se fue tu plata… o sin saber dónde invertirla?». **Rodrigo lo aprueba.**
+  - **«que todo sea verde en vez de azul»:** no queda claro a qué parte se refería. No lo cambié hasta saberlo.
+  - **Lo que no es de la landing** (para Hugo o Darío):
+    - El WhatsApp automático de confirmación al registrarse necesita un proveedor de WhatsApp, así que **antes hay que avisarle a Legal**.
+    - Los mensajes por kasa antes, durante y después del bootcamp.
+    - Ver en el admin en qué pregunta se cae la gente.

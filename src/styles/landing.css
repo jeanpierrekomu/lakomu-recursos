@@ -339,7 +339,7 @@ dialog.historia::backdrop,dialog.onb::backdrop{background:rgba(6,6,22,.88)}
 .rodrigo{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:72px;align-items:center;margin-top:110px;padding-top:72px;border-top:1px solid var(--linea-c)}
 .rodrigo.sin-foto{grid-template-columns:1fr}
 .r-foto{margin:0;position:relative}
-.r-foto img,.r-vacia{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:var(--radio);box-shadow:14px 14px 0 -1px var(--beige),14px 14px 0 0 var(--noche)}
+.r-foto img,.r-vacia{width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;border-radius:var(--radio)}
 .r-vacia{display:grid;place-content:center;justify-items:center;gap:14px;background:var(--noche);color:var(--crema);border:1px dashed var(--lav)}
 .r-vacia span{font:600 120px/1 var(--H);color:var(--oro)}
 .r-vacia small{font-size:13px;letter-spacing:.08em;color:var(--lav)}
@@ -393,7 +393,7 @@ dialog.onb{width:min(620px,100% - 32px);max-height:calc(100svh - 32px);padding:0
 .onb-n{flex:none;font:600 13px/1 var(--H);color:var(--lav)}
 .paso-f{border:0;margin:0 0 30px;padding:0;min-width:0}
 .paso-f[hidden]{display:none}
-.modo-pasos .paso-f:not([hidden]){animation:entra .4s ease}
+.modo-pasos .paso-f:not([hidden]){animation:entra .55s ease}
 .p-preg{display:block;padding:0;font:600 30px/1.2 var(--H);color:var(--crema);margin-bottom:28px}
 .modo-pasos .p-preg{font-size:32px}
 .p-ayuda{margin:-16px 0 22px;color:var(--lav);font-size:15px}
@@ -495,7 +495,107 @@ h1 .oro,h2 .oro{color:var(--oro)}
   .leer{margin-left:0}
 }
 
+/* ---- 9-dic (ronda 2): cupos limitados, Instagram ---- */
+.kom .rodrigo:first-child{margin-top:0;border-top:0;padding-top:0}
+.cupos{display:inline-flex;align-items:center;gap:8px;margin-top:14px;padding:6px 12px;border:1px solid var(--oro);border-radius:999px;font:600 13px/1 var(--H);letter-spacing:.04em;color:var(--oro)}
+.cupos::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--oro)}
+.fecha .cupos{margin-top:18px}
+.ig{margin-top:64px}
+.ig h3{font-size:30px}
+.ig ul{list-style:none;margin:20px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:12px}
+.ig a{display:flex;align-items:center;gap:12px;padding:14px 18px;border:1px solid var(--linea-c);border-radius:var(--radio);color:inherit;text-decoration:none;transition:border-color .2s}
+.ig a:hover{border-color:var(--oro)}
+.ig svg{width:26px;height:26px;flex:none}
+.ig b{display:block;font:700 17px/1.2 var(--H)}
+.ig small{display:block;font-size:13px;opacity:.75}
+@media (max-width:899px){.ig{margin-top:44px}.ig h3{font-size:24px}.ig ul{flex-direction:column}}
+
+/* ---- 9-dic (reunión): el dolor antes de las 3 noches ---- */
+.dolor{border-top:1px solid var(--linea-o)}
+.dolor h2{font-size:clamp(32px,4.4vw,56px);max-width:20ch;margin-top:18px}
+.d-puntos{list-style:none;margin:40px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.d-puntos li{padding:22px 22px 24px;border:1px solid var(--linea-o);border-radius:var(--radio);font-size:18px;line-height:1.45;background:rgba(255,255,255,.03)}
+.d-puntos li::before{content:"";display:block;width:26px;height:3px;background:var(--oro);margin-bottom:16px}
+.d-intentos{margin-top:64px}
+.d-intentos h3{font-size:28px;color:var(--lav);font-weight:600}
+.d-tachado{list-style:none;margin:18px 0 0;padding:0}
+.d-tachado li{padding:14px 0;border-bottom:1px solid var(--linea-o);font-size:19px;text-decoration:line-through;text-decoration-color:rgba(251,169,32,.8);text-decoration-thickness:2px;color:var(--crema)}
+.d-sigues{margin-top:48px;font:600 clamp(22px,2.6vw,30px)/1.3 var(--H);color:var(--oro);max-width:30ch}
+.d-puente{margin-top:22px;font-size:18px;color:var(--lav)}
+.c-dolor{margin:0 0 10px;font-size:15px;line-height:1.45;opacity:.85}
+.c-dolor span{display:block;font:500 11px/1.4 var(--X);letter-spacing:.18em;text-transform:uppercase;opacity:.75;margin-bottom:4px}
+@media (max-width:899px){
+  .d-puntos{grid-template-columns:1fr;gap:12px;margin-top:28px}
+  .d-puntos li{font-size:17px;padding:18px}
+  .d-intentos{margin-top:44px}.d-intentos h3{font-size:22px}
+  .d-tachado li{font-size:17px}
+}
+
+/* ---- 9-dic (reunión): Pablo analiza y elige tu kasa; barra con moneda; kasa en gracias ---- */
+.onb-pie[hidden]{display:none}
+.analiza{padding:24px 0 40px;text-align:center}
+.analiza[hidden]{display:none}
+.a-pablo{position:relative;width:110px;height:110px;margin:0 auto}
+.a-pablo img{width:110px;height:110px;border-radius:22px;animation:pablo 1.1s ease-in-out infinite}
+.a-lupa{position:absolute;right:-14px;bottom:-6px;width:40px;height:40px;border:5px solid var(--oro);border-radius:50%;animation:lupa 1.6s ease-in-out infinite}
+.a-lupa::after{content:"";position:absolute;width:6px;height:18px;background:var(--oro);border-radius:3px;right:-9px;bottom:-15px;transform:rotate(-45deg)}
+.a-titulo{margin-top:26px;font:700 24px/1.25 var(--H);color:var(--crema)}
+.a-pasos{list-style:none;margin:26px auto 0;padding:0;max-width:330px;text-align:left}
+.a-pasos li{display:flex;align-items:center;gap:12px;padding:10px 0;color:var(--lav);font-size:16px;transition:color .3s}
+.a-check{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid var(--linea-o);display:grid;place-items:center;transition:background-color .3s,border-color .3s}
+.a-pasos li.ok{color:var(--crema)}
+.a-pasos li.ok .a-check{background:var(--oro);border-color:var(--oro)}
+.a-pasos li.ok .a-check::after{content:"";width:9px;height:5px;border-left:2px solid var(--noche);border-bottom:2px solid var(--noche);transform:rotate(-45deg) translate(1px,-1px)}
+@keyframes pablo{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-8px) rotate(3deg)}}
+@keyframes lupa{0%,100%{transform:translate(0,0)}50%{transform:translate(-18px,-10px)}}
+.onb-prog{position:relative;overflow:visible}
+.onb-prog span{border-radius:4px}
+.onb-prog::after{content:"";position:absolute;right:-6px;top:50%;width:16px;height:16px;margin-top:-8px;border-radius:50%;background:var(--noche);border:2px solid var(--linea-o);transition:background-color .4s,border-color .4s,transform .4s}
+.onb-prog.lleno::after{background:var(--oro);border-color:var(--oro);transform:scale(1.25);box-shadow:0 0 14px rgba(251,169,32,.7)}
+.g-kasa{margin-top:30px;padding:24px 26px;border-radius:var(--radio);background:var(--oro);color:var(--noche)}
+.g-kasa[hidden]{display:none}
+.g-k-ceja{display:block;font:600 12px/1.4 var(--X);letter-spacing:.2em;text-transform:uppercase}
+.g-kasa b{display:block;margin-top:6px;font:700 clamp(28px,4vw,38px)/1.1 var(--H)}
+.g-kasa p{margin-top:10px;font-size:16px;line-height:1.45}
+/* ---- 9-dic (2ª parte): dibujitos, kasa elegida con video, revelación de la kasa ---- */
+.d-puntos li{display:flex;flex-direction:column;gap:14px}
+.d-puntos li:has(.d-ico)::before{display:none}
+.d-ico{display:grid;place-items:center;width:76px;height:76px;border-radius:20px;background:rgba(251,169,32,.1);border:1px solid rgba(251,169,32,.35)}
+.d-ico svg{width:52px;height:52px}
+.d-puntos li:nth-child(2) .d-ico{transform:rotate(-4deg)}.d-puntos li:nth-child(3) .d-ico{transform:rotate(3deg)}
+.c-ico{float:right;width:46px;height:46px;margin:-6px 0 6px 10px}.c-ico svg{width:100%;height:100%}
+.kasa-elegida{margin-top:14px}
+.ke-texto{display:flex;align-items:center;gap:12px;font-size:17px;line-height:1.45;color:var(--crema)}
+.ke-candado{flex:none;width:44px;height:44px;border-radius:12px;background:rgba(251,169,32,.12);display:grid;place-items:center;filter:grayscale(1) brightness(.8)}
+.ke-candado svg{width:30px;height:30px}
+.kv{margin:16px 0 4px;width:100%;aspect-ratio:16/9;border-radius:16px;overflow:hidden;background:#000}
+.kv video{width:100%;height:100%;object-fit:cover;display:block}
+.kv-vacio{display:grid;place-items:center;padding:20px;text-align:center;border:2px dashed var(--linea-o);background:rgba(255,255,255,.03);color:var(--lav);font-size:14px}
+.g-kasa{position:relative;overflow:hidden;text-align:center;padding:34px 24px 30px}
+.gk-sobre p{margin-top:14px;font-size:16px}
+.gk-sello{display:inline-grid;place-items:center;width:84px;height:84px;border-radius:50%;background:var(--noche);color:var(--oro);font:700 44px/1 var(--H);animation:sacude .45s ease-in-out infinite}
+.gk-revela{position:relative}
+.gk-revela[hidden],.gk-sobre[hidden]{display:none}
+.gk-rayos{position:absolute;left:50%;top:70px;width:420px;height:420px;margin:-210px 0 0 -210px;background:repeating-conic-gradient(rgba(255,255,255,.28) 0 10deg,transparent 10deg 24deg);border-radius:50%;animation:gira 14s linear infinite;pointer-events:none;-webkit-mask:radial-gradient(circle,#000 30%,transparent 68%);mask:radial-gradient(circle,#000 30%,transparent 68%)}
+.gk-icono{position:relative;display:grid;place-items:center;width:112px;height:112px;margin:12px auto 0;border-radius:28px;background:var(--noche);box-shadow:0 10px 30px rgba(16,17,48,.35)}
+.gk-icono svg{width:76px;height:76px}
+.g-kasa.abierta .gk-icono{animation:aparece .7s cubic-bezier(.2,1.6,.4,1) both}
+.g-kasa.abierta #g-k-nombre{animation:sube .5s .25s ease-out both}
+.g-kasa .g-k-ceja,.g-kasa b,.g-kasa p{position:relative}
+.gk-grupo{font-weight:600}
+@keyframes sacude{0%,100%{transform:rotate(0)}25%{transform:rotate(-9deg) scale(1.04)}75%{transform:rotate(9deg) scale(1.04)}}
+@keyframes gira{to{transform:rotate(360deg)}}
+@keyframes aparece{0%{transform:scale(.2) rotate(-25deg);opacity:0}100%{transform:none;opacity:1}}
+@keyframes sube{0%{transform:translateY(14px);opacity:0}100%{transform:none;opacity:1}}
+@media (max-width:719px){.d-puntos li{flex-direction:row;align-items:center}.d-ico{flex:none;width:60px;height:60px;border-radius:16px}.d-ico svg{width:40px;height:40px}}
+@media (prefers-reduced-motion:reduce){.gk-sello,.gk-rayos,.g-kasa.abierta .gk-icono,.g-kasa.abierta #g-k-nombre{animation:none}}
+
+@media (prefers-reduced-motion:reduce){.a-pablo img,.a-lupa{animation:none}}
+
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
   *,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important}
 }
+.paso-f:has(.kasa-elegida) .festejo{display:none}
+.g-festejo[hidden]{display:none}
+.g-kasa{margin-top:26px}

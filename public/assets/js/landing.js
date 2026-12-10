@@ -193,7 +193,8 @@ function e164(){ var v = telLimpio(); if (!v) return ""; if (v.charAt(0) === "+"
 
 /* pasos: el formulario se muda a una ventana y se responde de a una pregunta */
 var TODOS = $$(".paso-f", form), actual = 0, onb = null, sig = $("#onb-sig");
-var CAMPOS_PASO = {nombre:["nombre"], contacto:["correo","wa","m18"], ocupacion:["ocup"], final:[]};
+var CAMPOS_PASO = {nombre:["nombre"], correo:["correo"], whatsapp:["wa","m18"], ocupacion:["ocup"], final:[]};
+var leadEnviado = false;
 var registrado = false, terminado = false;
 /* ramas: una pregunta con data-si solo aparece si lo contestado antes coincide */
 function respuesta(campo){ return campo === "ocupacion" ? marcado("ocupacion") : marcado("p_" + campo); }
@@ -203,6 +204,30 @@ function toca(p){
   return Object.keys(si).every(function(c){ return si[c].indexOf(respuesta(c)) !== -1; });
 }
 function activos(){ return TODOS.filter(toca); }
+/* contador fijo (ronda 2): el total es el camino más largo; si una rama es más corta, se salta el número que falta */
+function campoRama(p){ return p.dataset.si ? Object.keys(JSON.parse(p.dataset.si))[0] : ""; }
+var RAMAS = {};
+TODOS.forEach(function(p){
+  var c = campoRama(p); if (!c) return;
+  var si = JSON.parse(p.dataset.si)[c];
+  RAMAS[c] = RAMAS[c] || {};
+  si.forEach(function(v){ RAMAS[c][v] = (RAMAS[c][v] || 0) + 1; });
+});
+function maxRama(c){ var m = 0; for (var v in RAMAS[c]) m = Math.max(m, RAMAS[c][v]); return m; }
+var TOTAL = TODOS.filter(function(p){ return !p.dataset.si; }).length + Object.keys(RAMAS).reduce(function(t, c){ return t + maxRama(c); }, 0);
+function numeros(lista){
+  var n = 0, out = [];
+  lista.forEach(function(p, k){
+    n++; out.push(n);
+    var c = campoRama(p) || (RAMAS[p.dataset.paso] ? p.dataset.paso : "");
+    var sig = lista[k + 1];
+    if (c && !(sig && campoRama(sig) === c)){
+      var r = respuesta(c);
+      if (r) n += maxRama(c) - (RAMAS[c][r] || 0);
+    }
+  });
+  return out;
+}
 var PASOS = activos();
 function pasoDe(k){ var el = $(campos[k]); return activos().indexOf(el.closest(".paso-f")); }
 function mostrar(i){
@@ -213,8 +238,13 @@ function mostrar(i){
   var ultimo = i === PASOS.length - 1;
   sig.hidden = ultimo; btn.hidden = !ultimo;
   $("#onb-atras").disabled = i === 0;
-  $("#onb-barra").style.width = Math.round((i + 1) / PASOS.length * 100) + "%";
-  $("#onb-n").textContent = (i + 1) + " de " + PASOS.length;
+  /* reunión 9-dic: las primeras preguntas avanzan rápido y luego más despacio */
+  var x = Math.min(numeros(PASOS)[i], TOTAL) / TOTAL;
+  $("#onb-barra").style.width = Math.round(Math.pow(x, 0.55) * 100) + "%";
+  $(".onb-prog").classList.toggle("lleno", i === PASOS.length - 1);
+  var num = numeros(PASOS)[i];
+  if (i === PASOS.length - 1) num = TOTAL;
+  $("#onb-n").textContent = Math.min(num, TOTAL) + " de " + TOTAL;
   var p = PASOS[i];
   var nom = $("#f-nombre").value.trim().split(/\s+/)[0];
   $$("[data-hola]", form).forEach(function(h){ h.textContent = nom ? "un gusto, " + nom + ". " : ""; });
@@ -241,12 +271,26 @@ function seguir(){
   if (malos.length){ $(campos[malos[0]]).focus(); return; }
   if (!perfilOk(p, true)){ var r0 = p.querySelector("input"); if (r0) r0.focus(); return; }
   if (actual >= PASOS.length - 1) return;
+  if (p.dataset.paso === "whatsapp" && !leadEnviado){
+    leadEnviado = true;
+    var dl = datosForm();
+    try { fetch("/api/lead", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({nombre: dl.nombre, correo: dl.correo, whatsapp: dl.whatsapp, mayor18: true, web: dl.web, ms: dl.ms, utm_source: dl.utm_source, utm_medium: dl.utm_medium, utm_campaign: dl.utm_campaign, utm_content: dl.utm_content}), credentials:"same-origin", keepalive:true}).catch(function(){}); } catch(e){}
+  }
   /* al pasar al último paso se registra de verdad: ahí ya dice «ya estás registrado» */
   if (PASOS[actual + 1].dataset.paso === "final" && !registrado){
     sig.setAttribute("aria-busy","true"); sig.disabled = true; sig.textContent = "registrando…";
+    var an = $("#analiza"), t0a = Date.now(), msA = an ? Number(an.dataset.ms) || 3600 : 0;
+    if (an){
+      p.hidden = true; an.hidden = false; $(".onb-pie").hidden = true;
+      var lis = $$("li", an);
+      lis.forEach(function(li, j){ li.classList.remove("ok"); setTimeout(function(){ li.classList.add("ok"); }, (j + 1) * msA / (lis.length + 1)); });
+    }
     enviar(false, function(ok, err){
+      var espera = Math.max(0, msA - (Date.now() - t0a));
+      setTimeout(function(){
+      if (an){ an.hidden = true; $(".onb-pie").hidden = false; }
       sig.removeAttribute("aria-busy"); sig.disabled = false; sig.textContent = "seguir";
-      if (!ok){ var res = $("#resumen-err"); res.hidden = false; res.textContent = err; res.focus(); return; }
+      if (!ok){ p.hidden = false; var res = $("#resumen-err"); res.hidden = false; res.textContent = err; res.focus(); return; }
       $("#resumen-err").hidden = true;
       registrado = true;
       marcarRegistroAds();
@@ -254,6 +298,7 @@ function seguir(){
       var fe = $("#f-felic"); fe.dataset.base = fe.dataset.base || fe.textContent;
       fe.textContent = (nom ? nom + ", " : "") + fe.dataset.base;
       mostrar(actual + 1);
+      }, ok ? espera : 0);
     });
     return;
   }
@@ -284,7 +329,7 @@ if (typeof HTMLDialogElement === "function"){
   /* tocar una opción ya responde: pasa sola a la siguiente pregunta */
   form.addEventListener("click", function(e){
     var r = e.target.closest(".opcion input"); if (!r) return;
-    setTimeout(function(){ if (r.checked && PASOS[actual].contains(r)) seguir(); }, 260);
+    setTimeout(function(){ if (r.checked && PASOS[actual].contains(r)) seguir(); }, 750);
   });
   mostrar(0);
 }
@@ -339,7 +384,7 @@ function enviar(conFinal, listo){
           try {
             sessionStorage.setItem("lk_nombre", datos.nombre.split(/\s+/)[0]);
             if (typeof x.j.grupo === "number") sessionStorage.setItem("lk_grupo", String(x.j.grupo));
-            if (x.j.casa) sessionStorage.setItem("lk_casa", x.j.casa);
+            var kc = x.j.kasa || x.j.casa; if (kc){ sessionStorage.setItem("lk_kasa", kc); sessionStorage.setItem("lk_casa", kc); }
           } catch(e){}
           return listo(true);
         }

@@ -37,7 +37,7 @@
   <div class="in">
     <nav aria-label="principal"><ul>
       <li><a href="#webinar">el bootcamp</a></li>
-      <li><a href="#komunidad">la comunidad</a></li>
+      <li><a href="#komunidad">con Rodrigo</a></li>
       <li><a href="#{{navTercero}}">{{navTerceroTexto}}</a></li>
     </ul></nav>
     <a class="marca" href="#inicio" aria-label="La Komu, ir al inicio">LA KOMU</a>
@@ -61,6 +61,7 @@
         <div><b data-u="s">--</b><span>segundos</span></div>
       </div>
       <p class="cd-estado" data-cd-estado aria-live="polite"></p>
+      {{#if cuposTexto}}<p class="cupos">{{cuposTexto}}</p>{{/if}}
     </div>
     <div class="acc">
       <a class="btn" href="#registro" data-cta="hero">regístrame gratis</a>
@@ -69,6 +70,8 @@
   </div>
   <img class="fondo" src="/assets/img/hero-1024.webp" srcset="/assets/img/hero-640.webp 640w, /assets/img/hero-1024.webp 1024w, /assets/img/hero-1536.webp 1536w" sizes="(max-width: 899px) 580px, 1024px" fetchpriority="high" decoding="async" alt="ilustración en pixel art de La Komu de noche: casas con luces cálidas, un arco de madera al centro y dos personajes que se pasan una moneda" width="1536" height="1024">
 </section>
+
+{{{dolorHtml}}}
 
 <!-- 2 · qué te llevas -->
 <section class="lleva cla" id="webinar" aria-labelledby="h-lleva">
@@ -85,12 +88,13 @@
   </div>
 </section>
 
-<!-- 3 · la comunidad: galería + Rodrigo y La Komu -->
+<!-- 3 · quién lo da: Rodrigo. la landing es solo del bootcamp; la comunidad, la membresía, los eventos e Instagram van en la landing de La Komu -->
 <section class="kom cla" id="komunidad" aria-labelledby="h-kom">
   <div class="wrap">
     {{{galeriaHtml}}}
     {{{rodrigoHtml}}}
-    <div class="que-es revela">{{{logoQueEsHtml}}}<h3>¿y qué es La Komu?</h3><p>{{komuQueEs}}</p></div>
+    {{#if mostrarQueEs}}<div class="que-es revela">{{{logoQueEsHtml}}}<h3>¿y qué es La Komu?</h3><p>{{komuQueEs}}</p></div>{{/if}}
+    {{{instagramHtml}}}
     {{{testimoniosHtml}}}
   </div>
 </section>
@@ -112,6 +116,7 @@
       <div><b data-u="s">--</b><span>segundos</span></div>
     </div>
     <p class="cd-estado" data-cd-estado aria-live="polite"></p>
+    {{#if cuposTexto}}<p class="cupos">{{cuposTexto}}</p>{{/if}}
     <div class="plat">
       <p class="zona">{{{salaTexto}}}</p>
       <a class="btn" href="#registro" data-cta="fecha">regístrame gratis</a>
@@ -145,7 +150,7 @@
   <div class="wrap"><div class="tarj">
     <div class="reg-intro">
       <span class="ceja" style="color:var(--lav)">bootcamp gratis y en vivo</span>
-      <h2 id="h-reg">{{{titularHtml}}}</h2>
+      <h2 id="h-reg">{{{registroTitularHtml}}}</h2>
       <p class="bajada">{{fechasTexto}} · {{horaTexto}} (hora Lima) · en vivo con {{anfitrion}} · trae papel y lápiz</p>
       <p class="mini">{{{registroMiniHtml}}}</p>
       <button class="btn grande abrir-onb" type="button" data-cta="registro" hidden>empezar mi registro · 1 minuto</button>
@@ -171,14 +176,18 @@
           </div>
         </fieldset>
 
-        <fieldset class="paso-f" data-paso="contacto">
-          <legend class="p-preg"><span data-hola></span>¿dónde te mandamos el link?</legend>
+        <fieldset class="paso-f" data-paso="correo">
+          <legend class="p-preg"><span data-hola></span>¿a qué correo te mandamos el link?</legend>
           <div class="campo">
             <label for="f-correo">tu correo</label>
             <input class="ctrl" id="f-correo" name="correo" type="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" required maxlength="120" placeholder="nombre@correo.com" aria-describedby="a-correo e-correo">
             <span class="ayuda" id="a-correo">acá te llega la confirmación y el link</span>
             <span class="err" id="e-correo"></span>
           </div>
+        </fieldset>
+
+        <fieldset class="paso-f" data-paso="whatsapp">
+          <legend class="p-preg">¿y tu WhatsApp?</legend>
           <div class="campo">
             <span class="leyenda" id="l-wa">tu WhatsApp{{#unless waObligatorio}} <span class="op">(opcional)</span>{{/unless}}</span>
             <div class="tel" role="group" aria-labelledby="l-wa">
@@ -218,9 +227,12 @@
 
         {{{pasosPerfilHtml}}}
 
+        {{{pasoKasaHtml}}}
+
         <fieldset class="paso-f" data-paso="final">
           <legend class="p-preg"><span class="solo-pasos" id="f-felic">{{felicitaciones}}</span><span class="sin-pasos">último paso</span></legend>
           <div class="festejo solo-pasos">{{{festejoHtml}}}</div>
+          {{{kasaElegidaHtml}}}
           <div class="campo">
             <label for="f-espera">{{pregunta}} <span class="op">(opcional)</span></label>
             <textarea class="ctrl" id="f-espera" name="espera" maxlength="280" rows="3" aria-describedby="c-espera"></textarea>
@@ -235,7 +247,7 @@
         <div class="onb-pie">
           <button class="btn grande" type="button" id="onb-sig" hidden>seguir</button>
           <button class="btn grande" type="submit" id="f-enviar"><span class="normal"><span class="solo-pasos">{{botonFinal}}</span><span class="sin-pasos">regístrame gratis</span></span><span class="cargando">un momento…</span></button>
-          <p class="pie-form">organiza {{organiza}} · RUC {{ruc}} · dudas a <a href="mailto:{{contacto}}">{{contacto}}</a></p>
+          <p class="pie-form">organiza {{organiza}} · RUC {{ruc}} · solo mayores de 18 · dudas a <a href="mailto:{{contacto}}">{{contacto}}</a></p>
         </div>
       </form>
     </div>
@@ -247,9 +259,9 @@
   <div class="wrap">
     <div class="pie">
       <div><a class="marca" href="#inicio">LA KOMU</a><p>la comunidad de futuros millonarios del Perú</p></div>
-      <ul><li><a href="#webinar">qué te llevas</a></li><li><a href="#komunidad">la comunidad</a></li><li><a href="#preguntas">preguntas</a></li><li><a href="{{avisoUrl}}">aviso de privacidad</a></li><li><a href="{{komuWeb}}">{{komuWebTexto}}</a></li><li><a href="mailto:{{contacto}}">{{contacto}}</a></li></ul>
+      <ul><li><a href="#webinar">qué te llevas</a></li><li><a href="#komunidad">con Rodrigo</a></li><li><a href="#preguntas">preguntas</a></li><li><a href="{{avisoUrl}}">aviso de privacidad</a></li><li><a href="{{komuWeb}}">{{komuWebTexto}}</a></li><li><a href="mailto:{{contacto}}">{{contacto}}</a></li></ul>
     </div>
-    <p class="legal">organiza {{organiza}} · RUC {{ruc}} · dudas a {{contacto}}</p>
+    <p class="legal">organiza {{organiza}} · RUC {{ruc}} · solo mayores de 18 · dudas a {{contacto}}</p>
   </div>
 </footer>
 

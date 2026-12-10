@@ -9,7 +9,7 @@ import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { render, minCss, contexto, ics, fotosVisibles, OCUPACION_TEXTOS } from "./render.mjs";
 import { casaDe, gruposWhatsapp, gruposPorCasa, todosLosGrupos, pixelMeta } from "./casas.mjs";
-import { validarRegistro } from "./validar.mjs";
+import { validarRegistro, OCUPACIONES } from "./validar.mjs";
 import { Cola } from "./cola.mjs";
 import { Visitas, contactosDeLista, resumen, diaLima, PERIODOS } from "./metricas.mjs";
 
@@ -30,6 +30,7 @@ function empaquetar(cuerpo, tipo, cache) {
 export async function crearApp(env = process.env, opciones = {}) {
   const log = opciones.log || console;
   const cfg = JSON.parse(await fsp.readFile(path.join(RAIZ, "config/evento.json"), "utf8"));
+  opciones.ajustarCfg?.(cfg); // solo en las pruebas
   const produccion = env.MODO === "produccion";
 
   // ---- comprobaciones de arranque ----
@@ -49,6 +50,9 @@ export async function crearApp(env = process.env, opciones = {}) {
   if (cfg.membresia?.mostrar && !cfg.membresia.aprobado) faltan.push("membresia.aprobado (ok de Rodrigo a las portadas, o membresia.mostrar=false)");
   if (cfg.semana?.mostrar && !cfg.semana.aprobado) faltan.push("semana.aprobado (ok de Rodrigo, o semana.mostrar=false)");
   if (cfg.textosNuevos && !cfg.textosNuevos.aprobado) faltan.push("textosNuevos.aprobado (ok de Rodrigo al calendario, las historias de las fotos, su perfil y los destacados)");
+  if (cfg.dolor?.mostrar && !cfg.dolor.aprobado) faltan.push("dolor.aprobado (ok de Rodrigo a la sección del dolor y a la frase de cada noche)");
+  if (cfg.registroFinal && !cfg.registroFinal.aprobado) faltan.push("registroFinal.aprobado (ok de Rodrigo al titular del último llamado)");
+  if (cfg.formulario.kasa?.mostrar && !cfg.formulario.kasa.aprobado) faltan.push("formulario.kasa.aprobado (nombres reales de las kasas)");
   if (cfg.komu.perfil && !cfg.komu.perfil.aprobado) faltan.push("komu.perfil.aprobado (foto y trayectoria de Rodrigo)");
   if (cfg.formulario.onboarding?.mostrarPerfil && !cfg.formulario.onboarding.aprobadoLegal) faltan.push("formulario.onboarding.aprobadoLegal (Legal tiene que sumar al aviso las preguntas de ahorro e inversión)");
   if (cfg.textosFigma && !cfg.textosFigma.aprobado) faltan.push("textosFigma.aprobado (ok de Rodrigo a las frases nuevas)");
@@ -91,7 +95,7 @@ export async function crearApp(env = process.env, opciones = {}) {
     const sinCodigo = html.replace(/<(script|style)[\s\S]*?<\/\1>/g, "");
     const marca = sinCodigo.match(/\[(PENDIENTE|CONFIRMAR|LINK|URL)[^\]]*\]/);
     if (marca && produccion) throw new Error(`${archivo} tiene una marca sin resolver: ${marca[0]}`);
-    archivos.set(ruta, empaquetar(html, TIPOS[".html"], "public, max-age=60, stale-while-revalidate=600"));
+    archivos.set(ruta, empaquetar(html, TIPOS[".html"], produccion ? "public, max-age=60, stale-while-revalidate=600" : "no-cache"));
   }
   // Panel /admin: solo la cáscara (sin datos). Los números llegan por /api/admin/metricas con el ADMIN_TOKEN.
   const cssAdmin = minCss((await fsp.readFile(path.join(RAIZ, "src/styles/tokens.css"), "utf8")) + (await fsp.readFile(path.join(RAIZ, "src/styles/admin.css"), "utf8")));
@@ -110,6 +114,7 @@ export async function crearApp(env = process.env, opciones = {}) {
     brevo: {
       apiKey: env.BREVO_API_KEY || "",
       listId: Number(env.BREVO_LIST_ID) || 0,
+      listIdIncompletos: Number(env.BREVO_LIST_ID_INCOMPLETOS) || 0,
       apiUrl: env.BREVO_API_URL || "https://api.brevo.com/v3",
       attrNombre: env.BREVO_ATTR_NOMBRE || "NOMBRE",
       attrWhatsapp: env.BREVO_ATTR_WHATSAPP || "WHATSAPP",
@@ -184,6 +189,7 @@ export async function crearApp(env = process.env, opciones = {}) {
 
   const gruposWhatsappGenerales = gruposWhatsapp(env).length;
   const preguntasPerfil = cfg.formulario.onboarding?.mostrarPerfil ? cfg.formulario.onboarding.preguntas || [] : [];
+  const leadsActivos = Boolean(Number(env.BREVO_LIST_ID_INCOMPLETOS));
 
   async function registro(req, res) {
     const origen = req.headers.origin;
@@ -222,7 +228,27 @@ export async function crearApp(env = process.env, opciones = {}) {
       return json(res, 503, { ok: false, error: "no pudimos registrarte. intenta de nuevo en un momento" });
     }
     if (esForm) { res.writeHead(303, { location: "/gracias/" }); return res.end(); }
-    return json(res, 200, { ok: true, casa, grupo });
+    return json(res, 200, { ok: true, casa, kasa: casa, grupo });
+  }
+
+  // Reunión 9-dic: nombre, correo y WhatsApp apenas los deja (antes de las preguntas), para el correo de «te falta un paso».
+  // Queda apagado hasta que existan la lista de incompletos (BREVO_LIST_ID_INCOMPLETOS) y el atributo REGISTRO_COMPLETO en Brevo, y Legal lo apruebe.
+  async function lead(req, res) {
+    const origen = req.headers.origin;
+    if (origen && origenPermitido && produccion && origen !== origenPermitido) return json(res, 403, { ok: false });
+    if (!pasaLimite(ipDe(req))) return json(res, 429, { ok: false });
+    let body;
+    try { body = JSON.parse((await leerCuerpo(req)) || "{}"); } catch { return json(res, 400, { ok: false }); }
+    if (!leadsActivos) return json(res, 200, { ok: true });
+    const v = validarRegistro({ ...body, ocupacion: OCUPACIONES[0] }, { waObligatorio: cfg.formulario.whatsappObligatorio });
+    if (v.bot || !v.ok) return json(res, v.bot ? 200 : 422, { ok: v.bot });
+    const d = v.datos;
+    try {
+      await cola.encolar({ incompleto: true, nombre: d.nombre, correo: d.correo, whatsapp: d.whatsapp, utm: d.utm, fuente: d.fuente, fecha: new Date().toISOString(), avisoVersion: cfg.formulario.avisoVersion });
+    } catch (e) {
+      log.error("no se pudo guardar el lead:", e);
+    }
+    return json(res, 200, { ok: true });
   }
 
   // Un contador por bolsa de links: la de cada casa, o la general si la casa no tiene links propios.
@@ -295,6 +321,7 @@ export async function crearApp(env = process.env, opciones = {}) {
   async function manejar(req, res) {
     const url = new URL(req.url, "http://x");
     const p = url.pathname;
+    if (p === "/api/lead" && req.method === "POST") return lead(req, res);
     if (p === "/api/registro") {
       if (req.method !== "POST") return json(res, 405, { ok: false });
       return registro(req, res);

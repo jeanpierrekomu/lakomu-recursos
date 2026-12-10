@@ -5,7 +5,7 @@ import { existsSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { calcularFuente } from "../server/fuente.mjs";
-import { validarRegistro, normalizarWhatsapp } from "../server/validar.mjs";
+import { validarRegistro, normalizarWhatsapp, asignarKasa } from "../server/validar.mjs";
 import { contactoBrevo } from "../server/brevo.mjs";
 import { inicioNoche, googleCalUrl, ics } from "../server/render.mjs";
 import { crearApp } from "../server/server.mjs";
@@ -77,6 +77,9 @@ test("horas: 15-dic 20:00 Lima = 16-dic 01:00 UTC; calendario con 3 noches y avi
   assert.match(i, /DTSTART:20261216T010000Z/);
   assert.match(i, /TRIGGER:-PT30M/);
 });
+
+// Lo que falta aprobar en el config (9-dic): para probar producción se marca como aprobado solo en la prueba.
+const aprobarTodo = (c) => { c.dolor.aprobado = true; c.registroFinal.aprobado = true; c.formulario.kasa.aprobado = true; c.komu.perfil.aprobado = true; };
 
 async function levantar(env, opciones = {}) {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), "lk-"));
@@ -154,8 +157,7 @@ test("páginas: Open Graph, textos legales y sin marcas pendientes visibles", as
   try {
     const html = await (await fetch(app.url + "/?utm_source=email")).text();
     assert.match(html, /og:image" content="https:\/\/webinar\.lakomu\.org\/assets\/img\/og-1200x630\.jpg"/);
-    assert.match(html, /KOMU AI E\.I\.R\.L\. · RUC 20616368185 · dudas a/);
-    assert.doesNotMatch(html, /RUC 20616368185 · solo mayores de 18/, "sin «solo mayores de 18» en el pie");
+    assert.match(html, /KOMU AI E\.I\.R\.L\. · RUC 20616368185 · solo mayores de 18/, "ronda 3: «solo mayores de 18» se queda");
     assert.match(html, /martes 15, miércoles 16 y jueves 17 de diciembre/);
     assert.doesNotMatch(html.replace(/<(script|style)[\s\S]*?<\/\1>/g, ""), /\[(PENDIENTE|CONFIRMAR)/);
     assert.match(html, /name="marketing" value="si">/, "la casilla de marketing va sin marcar");
@@ -170,24 +172,22 @@ test("producción no arranca si falta algo", async () => {
   await assert.rejects(crearApp({ MODO: "produccion", DATA_DIR: os.tmpdir() }, { log: silencio, sinWorker: true }), /falta/);
 });
 
-test("diseño: galería, membresía destacada; las fotos se sirven en revisión", async () => {
+test("ronda 2 y 4: cupos limitados, Rodrigo + Instagram, sin galería ni membresía, titular propio al final", async () => {
   const app = await levantar({});
   try {
     const html = await (await fetch(app.url + "/")).text();
-    // las fotos de personas viven en pendientes/ (fuera de git): solo se prueban si están en esta máquina
-    if (existsSync(new URL("../pendientes/fotos/komu-terraza.jpg", import.meta.url))) {
-      assert.match(html, /esto ya está pasando/);
-      assert.match(html, /vista de revisión: estas fotos no salen/);
-      assert.equal((await fetch(app.url + "/assets/fotos/komu-terraza.jpg")).status, 200);
-    } else {
-      assert.doesNotMatch(html, /\/assets\/fotos\//);
-    }
-    assert.match(html, /lo que tienes adentro/);
-    assert.equal((html.match(/class="dest"/g) || []).length, 4, "4 destacadas: las clases en vivo primero");
-    assert.ok(html.indexOf("clases de finanzas en vivo") < html.indexOf("clases de inversiones en vivo"));
-    assert.equal((html.match(/class="tarjeta"/g) || []).length, 12);
-    assert.match(html, /id="resto-lista" hidden/);
-    assert.doesNotMatch(html, /así se ve una semana/);
+    assert.equal((html.match(/<p class="cupos">cupos limitados<\/p>/g) || []).length, 2, "debajo de los dos contadores");
+    assert.doesNotMatch(html, /\d+ cupos/, "sin número de cupos");
+    assert.doesNotMatch(html, /\/assets\/fotos\//, "la galería de La Komu pasa a la página oficial");
+    assert.doesNotMatch(html, /¿y qué es La Komu\?/);
+    assert.doesNotMatch(html, /class="dest"|class="tarjeta"/, "la membresía pasa a la página oficial");
+    assert.doesNotMatch(html, /class="ig revela"/, "solo bootcamp: el Instagram va en la landing de La Komu");
+    assert.doesNotMatch(html, />la comunidad</, "el menú ya no lleva a «la comunidad»");
+    assert.match(html, /<h2 id="h-reg">tu <span class="oro">camino al millón<\/span> empieza el martes 15<\/h2>/);
+    assert.match(html, /data-paso="correo"[\s\S]*data-paso="whatsapp"[\s\S]*id="analiza"[\s\S]*data-paso="final"/, "correo y WhatsApp separados; Pablo analiza antes del final");
+    assert.doesNotMatch(html, /data-paso="kasa"/, "la kasa ya no se elige");
+    assert.ok(html.indexOf('id="dolor"') > 0 && html.indexOf('id="dolor"') < html.indexOf('id="webinar"'), "el dolor va antes de las 3 noches");
+    assert.equal((html.match(/class="c-dolor"/g) || []).length, 3, "cada noche abre con su problema");
     assert.match(html, /class="hero-cd" data-cd/);
   } finally { app.cerrar(); }
 });
@@ -199,9 +199,9 @@ test("calendario de diciembre, perfil de Rodrigo y onboarding por pasos", async 
     assert.equal((html.match(/class="c-d c-n"/g) || []).length, 3, "las 3 noches marcadas");
     assert.match(html, /data-f="2026-12-15" data-noche="0"/);
     assert.equal((html.match(/class="c-v"/g) || []).length, 1, "diciembre 2026 empieza martes");
-    assert.match(html, /src="\/assets\/img\/rodrigo-libertad\.webp"/);
+    assert.match(html, /src="\/assets\/img\/rodrigo-jardin\.webp"/);
     assert.match(html, /class="hitos"/);
-    for (const paso of ["nombre", "contacto", "ocupacion", "negocioEtapa", "rubro", "ahorroMes", "invertir", "experiencia", "dolor", "meta", "final"]) assert.match(html, new RegExp(`data-paso="${paso}"`));
+    for (const paso of ["nombre", "correo", "whatsapp", "ocupacion", "negocioEtapa", "rubro", "ahorroMes", "invertir", "experiencia", "dolor", "meta", "final"]) assert.match(html, new RegExp(`data-paso="${paso}"`));
     assert.match(html, /name="p_ahorroMes" value="300_800"/);
     assert.match(html, /data-paso="negocioEtapa" data-perfil data-si='\{&quot;ocupacion&quot;:\[&quot;negocio&quot;/);
     assert.match(html, /name="ocupacion" value="dependiente" id="f-ocup" required/);
@@ -237,7 +237,8 @@ test("onboarding con ramas: solo se guarda lo que le tocaba contestar y va a Bre
 test("producción: con todo aprobado arranca, sin noindex y sin las fotos que no tienen permiso", async () => {
   const env = { MODO: "produccion", SITE_URL: "https://x.lakomu.org", BREVO_API_KEY: "k", BREVO_LIST_ID: "1", ADMIN_TOKEN: "x".repeat(24), PRIVACIDAD_APROBADA: "1", META_PIXEL_ID: "1025306667248567",
     WHATSAPP_GRUPOS_AHORRADOR: "https://chat.whatsapp.com/A", WHATSAPP_GRUPOS_EMPRENDEDOR: "https://chat.whatsapp.com/E", WHATSAPP_GRUPOS_INVERSIONISTA: "https://chat.whatsapp.com/I" };
-  const app = await levantar(env);
+  await assert.rejects(crearApp({ ...env, DATA_DIR: os.tmpdir() }, { log: silencio, sinWorker: true }), /dolor\.aprobado[\s\S]*registroFinal\.aprobado[\s\S]*formulario\.kasa\.aprobado[\s\S]*komu\.perfil\.aprobado/, "sin el ok de Rodrigo no arranca");
+  const app = await levantar(env, { ajustarCfg: aprobarTodo });
   try {
     const html = await (await fetch(app.url + "/")).text();
     assert.doesNotMatch(html, /name="robots" content="noindex"/);
@@ -250,29 +251,29 @@ test("producción: con todo aprobado arranca, sin noindex y sin las fotos que no
   const cfgPath = new URL("../config/evento.json", import.meta.url);
   const cfg = JSON.parse(await fs.readFile(cfgPath, "utf8"));
   assert.equal(cfg.membresia.aprobado && cfg.formulario.onboarding.aprobadoLegal, true);
-  await assert.rejects(crearApp({ ...env, PRIVACIDAD_APROBADA: "0", DATA_DIR: os.tmpdir() }, { log: silencio, sinWorker: true }), /PRIVACIDAD_APROBADA/);
+  await assert.rejects(crearApp({ ...env, PRIVACIDAD_APROBADA: "0", DATA_DIR: os.tmpdir() }, { log: silencio, sinWorker: true, ajustarCfg: aprobarTodo }), /PRIVACIDAD_APROBADA/);
 });
 
 test("ronda 3: grupos repartidos parejo, el mismo correo no cambia de grupo, sin «otra cosa»", async () => {
-  const grupos = ["A1", "A2", "B1", "B2", "C1", "C2"].map((x) => "https://chat.whatsapp.com/" + x);
-  const app = await levantar({ WHATSAPP_GRUPOS: grupos.join(",") });
+  const grupos = ["E1", "E2"].map((x) => "https://chat.whatsapp.com/" + x);
+  const app = await levantar({ WHATSAPP_GRUPOS_EMPRENDEDOR: grupos.join(","), WHATSAPP_GRUPOS_AHORRADOR: "https://chat.whatsapp.com/A1", WHATSAPP_GRUPOS_INVERSIONISTA: "https://chat.whatsapp.com/I1" });
   try {
     const manda = async (correo, extra = {}) => (await fetch(app.url + "/api/registro", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...base, correo, ...extra }) })).json();
     const r = [];
     for (let i = 0; i < 7; i++) r.push((await manda(`p${i}@ejemplo.com`)).grupo);
-    assert.deepEqual(r, [0, 1, 2, 3, 4, 5, 0]);
+    assert.deepEqual(r, [0, 1, 0, 1, 0, 1, 0], "base es «negocio» → kasa del emprendedor, sus 2 grupos por turno");
     assert.equal((await manda("p1@ejemplo.com", { espera: "algo", marketing: true })).grupo, 1, "el último paso no mueve el reparto");
     assert.equal((await fetch(app.url + "/api/registro", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...base, ocupacion: "otro" }) })).status, 422);
     const html = await (await fetch(app.url + "/")).text();
     assert.doesNotMatch(html, /otra cosa|prefiero no decirlo|no estoy seguro|saltar"/);
-    assert.match(html, /empieza mi camino/);
+    assert.match(html, /descubre tu kasa/);
     assert.match(html, /<details class="leer"><summary>leer más<\/summary>/);
     assert.match(html, /solo para unirte al grupo privado del bootcamp/);
     assert.match(html, /team@lakomu\.org/);
     const g = await (await fetch(app.url + "/gracias/")).text();
     assert.match(g, /¡felicitaciones/);
     assert.match(g, /id="g-timer"/);
-    assert.ok(g.includes(JSON.stringify(grupos)), "los 6 links van a la página de gracias");
+    assert.ok(g.includes(JSON.stringify(grupos)), "los links de la kasa van a la página de gracias");
   } finally { app.cerrar(); }
 });
 
@@ -310,9 +311,10 @@ test("casas: cada casa reparte entre sus grupos, la casa va a Brevo y gracias la
     const i1 = regs.find((x) => x.correo === "i1@ejemplo.com");
     assert.equal(contactoBrevo(i1, { attrNombre: "NOMBRE", attrWhatsapp: "WHATSAPP", attrFechaRegistro: "F", listId: 1 }).attributes.CASA, "inversionista");
     const g = await (await fetch(app.url + "/gracias/")).text();
-    assert.match(g, /descubre tu casa/);
-    assert.match(g, /id="g-casas"/);
-    assert.ok(g.includes("chat.whatsapp.com/IN2") && g.includes("casa del inversionista"));
+    const kasas = JSON.parse(g.match(/<script id="g-kasas" type="application\/json">([\s\S]*?)<\/script>/)[1]);
+    const ki = kasas.find((k) => k.id === "inversionista");
+    assert.deepEqual(ki.grupos, ["https://chat.whatsapp.com/IN1", "https://chat.whatsapp.com/IN2"], "gracias revela la kasa y lleva a sus grupos");
+    assert.match(ki.nombre, /Kasa del Inversionista/);
   } finally { app.cerrar(); }
 });
 
@@ -465,7 +467,7 @@ test("panel de punta a punta: /admin, clave, Brevo simulado, GRUPO en el contact
 
 test("producción: robots.txt cierra /admin/ y apunta al sitemap", async () => {
   const app = await levantar({ MODO: "produccion", SITE_URL: "https://x.lakomu.org", BREVO_API_KEY: "k", BREVO_LIST_ID: "1", ADMIN_TOKEN: "x".repeat(24), PRIVACIDAD_APROBADA: "1",
-    WHATSAPP_GRUPOS_AHORRADOR: "https://chat.whatsapp.com/A", WHATSAPP_GRUPOS_EMPRENDEDOR: "https://chat.whatsapp.com/E", WHATSAPP_GRUPOS_INVERSIONISTA: "https://chat.whatsapp.com/I" });
+    WHATSAPP_GRUPOS_AHORRADOR: "https://chat.whatsapp.com/A", WHATSAPP_GRUPOS_EMPRENDEDOR: "https://chat.whatsapp.com/E", WHATSAPP_GRUPOS_INVERSIONISTA: "https://chat.whatsapp.com/I" }, { ajustarCfg: aprobarTodo });
   try {
     const robots = await (await fetch(app.url + "/robots.txt")).text();
     assert.match(robots, /Disallow: \/admin\//);
@@ -517,4 +519,63 @@ test("/bootcamp/ es la misma landing, conserva las UTM y cuenta la visita", asyn
     const [raiz, boot] = await Promise.all([fetch(app.url + "/").then((x) => x.text()), fetch(app.url + "/bootcamp/?utm_source=email", { headers: { "user-agent": "Mozilla/5.0 Safari" } }).then((x) => x.text())]);
     assert.equal(boot, raiz);
   } finally { await app.cerrar(); }
+});
+
+
+test("reunión 9-dic: la kasa la deciden las reglas aprobadas (formulario.casas), va a Brevo como CASA y no se elige desde afuera", async () => {
+  const app = await levantar({ WHATSAPP_GRUPOS_EMPRENDEDOR: "https://chat.whatsapp.com/E1,https://chat.whatsapp.com/E2", WHATSAPP_GRUPOS_AHORRADOR: "https://chat.whatsapp.com/A1", WHATSAPP_GRUPOS_INVERSIONISTA: "https://chat.whatsapp.com/I1" });
+  try {
+    const manda = async (correo, extra) => fetch(app.url + "/api/registro", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...base, correo, ocupacion: "negocio", perfil: { meta: "ingresos" }, ...extra }) });
+    const r = [];
+    for (let i = 0; i < 3; i++) r.push(await (await manda(`k${i}@ejemplo.com`)).json());
+    assert.deepEqual(r.map((x) => [x.kasa, x.casa]), Array(3).fill(["emprendedor", "emprendedor"]));
+    assert.deepEqual(r.map((x) => x.grupo), [0, 1, 0], "los 2 grupos de su kasa, por turno");
+    assert.equal((await (await manda("z@ejemplo.com", { kasa: "inversionista", casa: "inversionista" })).json()).kasa, "emprendedor", "no se puede elegir la kasa desde afuera");
+  } finally { app.cerrar(); }
+  const c = contactoBrevo({ ...base, correo: "a@b.co", utm: {}, perfilAtributos: { CASA: "ahorrador", GRUPO: "ahorrador 1" } }, { attrNombre: "N", attrWhatsapp: "W", attrFechaRegistro: "F", listId: 1 });
+  assert.equal(c.attributes.CASA, "ahorrador");
+  assert.equal("KASA" in c.attributes, false, "el panel cuenta CASA");
+  assert.equal("REGISTRO_COMPLETO" in c.attributes, false, "sin la lista de incompletos, Brevo no tiene ese atributo");
+  assert.equal(contactoBrevo({ ...base, correo: "a@b.co", utm: {} }, { attrNombre: "N", attrWhatsapp: "W", attrFechaRegistro: "F", listId: 1, listIdIncompletos: 9 }).attributes.REGISTRO_COMPLETO, true);
+});
+
+test("reunión 9-dic: quien abandona después del WhatsApp queda como incompleto, en su propia lista", async () => {
+  const llamadas = [];
+  const fetchFalso = async (u, o) => { llamadas.push(JSON.parse(o.body)); return new Response(null, { status: 204 }); };
+  const app = await levantar({ BREVO_API_KEY: "k", BREVO_LIST_ID: "7", BREVO_LIST_ID_INCOMPLETOS: "9" }, { fetchImpl: fetchFalso });
+  try {
+    const r = await fetch(app.url + "/api/lead", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ nombre: "Ana", correo: "ana@ejemplo.com", whatsapp: "987654321", mayor18: true, ms: 5000 }) });
+    assert.equal(r.status, 200);
+    await app.cola.vuelta();
+    assert.deepEqual(llamadas[0].listIds, [9]);
+    assert.equal(llamadas[0].attributes.REGISTRO_COMPLETO, false);
+    assert.equal("OCUPACION" in llamadas[0].attributes, false);
+    assert.equal((await fetch(app.url + "/api/lead", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ nombre: "Ana", correo: "x", whatsapp: "1" }) })).status, 422);
+  } finally { app.cerrar(); }
+  // sin BREVO_LIST_ID_INCOMPLETOS (hoy en producción) no se guarda nada antes de terminar
+  const llamadas2 = [];
+  const apagado = await levantar({ BREVO_API_KEY: "k", BREVO_LIST_ID: "7" }, { fetchImpl: async (u, o) => { llamadas2.push(o); return new Response(null, { status: 204 }); } });
+  try {
+    const r = await fetch(apagado.url + "/api/lead", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ nombre: "Ana", correo: "ana@ejemplo.com", whatsapp: "987654321", mayor18: true, ms: 5000 }) });
+    assert.equal(r.status, 200);
+    await apagado.cola.vuelta();
+    assert.equal(llamadas2.length, 0);
+  } finally { apagado.cerrar(); }
+});
+
+test("reunión 9-dic (2ª parte): la kasa no se dice antes de tocar el botón; se revela en gracias y a los 10 s va al grupo", async () => {
+  const app = await levantar({ WHATSAPP_GRUPOS: "https://chat.whatsapp.com/A1,https://chat.whatsapp.com/A2" });
+  try {
+    const html = await (await fetch(app.url + "/")).text();
+    const final = html.slice(html.indexOf('data-paso="final"'), html.indexOf('id="f-enviar"'));
+    assert.match(final, /Pablo ya eligió tu kasa/);
+    assert.doesNotMatch(final, /Kasa del/, "el último paso no dice cuál es");
+    assert.match(final, /class="kv kv-vacio"/, "espacio del video horizontal en revisión");
+    assert.equal((html.match(/class="d-ico"/g) || []).length, 3, "el dolor con dibujitos");
+    const g = await (await fetch(app.url + "/gracias/")).text();
+    assert.match(g, /id="gk-revela"/);
+    assert.match(g, /<span id="g-seg">10<\/span>/);
+    const kasas = JSON.parse(g.match(/<script id="g-kasas" type="application\/json">([\s\S]*?)<\/script>/)[1]);
+    assert.ok(kasas.every((k) => k.svg.startsWith("<svg") && k.grupo), "cada kasa con su dibujo y su mensaje");
+  } finally { app.cerrar(); }
 });
