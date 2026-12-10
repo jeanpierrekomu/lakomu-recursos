@@ -11,10 +11,11 @@ const DESFASE_LIMA_MS = -5 * 3600 * 1000; // Lima no tiene horario de verano
 /** Día calendario en Lima (AAAA-MM-DD) de un instante. */
 export function diaLima(t = Date.now()) {
   const ms = typeof t === "number" ? t : Date.parse(t);
+  if (!Number.isFinite(ms)) return ""; // fecha ilegible: sin día, en vez de romper todo el panel
   return new Date(ms + DESFASE_LIMA_MS).toISOString().slice(0, 10);
 }
 
-const BOT = /bot|crawl|spider|slurp|facebookexternalhit|meta-externalagent|whatsapp|telegram|preview|curl|wget|python|node-fetch|undici|go-http|headless|lighthouse|pagespeed|monitor|uptime|dokploy/i;
+const BOT = /bot|crawl|spider|slurp|facebookexternal|meta-external|externalhit|whatsapp|telegram|preview|curl|wget|python|node-fetch|undici|go-http|headless|lighthouse|pagespeed|monitor|uptime|dokploy|google-|ahrefs|semrush|scrapy|axios|libwww|httpclient|postman|java\//i;
 
 /** Contador de visitas a la landing. Guarda solo totales por día; los únicos se cuentan con un hash que vive en memoria. */
 export class Visitas {
@@ -29,7 +30,13 @@ export class Visitas {
   }
 
   async iniciar() {
-    try { this.dias = JSON.parse(await fsp.readFile(this.archivo, "utf8")).dias || {}; } catch { this.dias = {}; }
+    try {
+      const d = JSON.parse(await fsp.readFile(this.archivo, "utf8")).dias;
+      this.dias = d && typeof d === "object" && !Array.isArray(d) ? d : {};
+    } catch (e) {
+      this.dias = {};
+      if (e.code !== "ENOENT") this.log.error("visitas: el archivo no se pudo leer, se empieza en cero:", e.message);
+    }
   }
 
   /** Cuenta una vista de la landing. Devuelve false si parece un bot. */
@@ -57,7 +64,8 @@ export class Visitas {
   }
 
   async guardar() {
-    const tmp = this.archivo + ".tmp";
+    // un nombre propio por escritura: dos guardados a la vez (el reloj y el cierre del servidor) no se pisan
+    const tmp = `${this.archivo}.${process.pid}.${crypto.randomBytes(4).toString("hex")}.tmp`;
     await fsp.writeFile(tmp, JSON.stringify({ dias: this.dias }));
     await fsp.rename(tmp, this.archivo);
   }
@@ -67,9 +75,11 @@ export class Visitas {
   }
 }
 
-/** Trae todos los contactos de una lista de Brevo (de 500 en 500). */
+/** Trae todos los contactos de una lista de Brevo (de 500 en 500). Sin repetidos: si entra un registro mientras se lee, Brevo corre las páginas y un contacto puede venir dos veces. */
 export async function contactosDeLista({ apiUrl, apiKey, listId }, fetchImpl = fetch) {
+  const vistos = new Set();
   const todos = [];
+  let recibidos = 0;
   for (let offset = 0; offset < 200000; offset += 500) {
     const r = await fetchImpl(`${apiUrl.replace(/\/$/, "")}/contacts/lists/${listId}/contacts?limit=500&offset=${offset}`, {
       headers: { "api-key": apiKey, accept: "application/json" },
@@ -77,11 +87,29 @@ export async function contactosDeLista({ apiUrl, apiKey, listId }, fetchImpl = f
     });
     if (!r.ok) throw new Error(`Brevo respondió ${r.status} al leer la lista ${listId}`);
     const j = await r.json();
-    const pagina = j.contacts || [];
-    todos.push(...pagina);
-    if (pagina.length < 500) break;
+    const pagina = Array.isArray(j.contacts) ? j.contacts : [];
+    recibidos += pagina.length;
+    for (const c of pagina) {
+      const clave = c.id ?? c.email;
+      if (clave !== undefined && vistos.has(clave)) continue;
+      if (clave !== undefined) vistos.add(clave);
+      todos.push(c);
+    }
+    // Termina con una página vacía, o cuando ya llegaron todos los que Brevo dice que hay (`count`); sin `count`, con una página corta.
+    if (!pagina.length || (Number.isFinite(j.count) ? recibidos >= j.count : pagina.length < 500)) break;
   }
   return todos;
+}
+
+/** Cuántos contactos tiene una lista (una sola llamada). null si Brevo no responde. */
+export async function totalDeLista({ apiUrl, apiKey, listId }, fetchImpl = fetch) {
+  try {
+    const r = await fetchImpl(`${apiUrl.replace(/\/$/, "")}/contacts/lists/${listId}`, { headers: { "api-key": apiKey, accept: "application/json" }, signal: AbortSignal.timeout(10000) });
+    if (!r.ok) return null;
+    const j = await r.json();
+    const n = Number(j.totalSubscribers ?? j.uniqueSubscribers);
+    return Number.isFinite(n) ? n : null;
+  } catch { return null; }
 }
 
 const contar = (lista) => {
@@ -99,6 +127,7 @@ function rangoDias(desde, hasta, max = 60) {
 }
 
 const SIN_DATO = "(sin dato)";
+const SIN_FECHA = "(sin fecha)";
 
 const sumarDias = (dia, n) => new Date(Date.parse(dia + "T00:00:00Z") + n * 86400000).toISOString().slice(0, 10);
 const diasEntre = (a, b) => Math.round((Date.parse(b + "T00:00:00Z") - Date.parse(a + "T00:00:00Z")) / 86400000);
@@ -122,25 +151,32 @@ export function resumen(contactos, dias, cfg) {
   const hoy = cfg.hoy || diaLima();
   const per = rangoPeriodo(cfg.periodo || "todo", hoy);
   const attr = (c, k) => { const v = c.attributes?.[k]; return v === undefined || v === null || v === "" ? SIN_DATO : String(v); };
-  const diaDe = (c) => { const f = c.attributes?.[cfg.attrFecha]; return f ? String(f).slice(0, 10) : diaLima(c.createdAt); };
+  const diaDe = (c) => { const f = c.attributes?.[cfg.attrFecha]; return f ? String(f).slice(0, 10) : diaLima(c.createdAt) || SIN_FECHA; };
   const conDia = contactos.map((c) => ({ c, dia: diaDe(c) }));
   const porDiaReg = contar(conDia.map((x) => x.dia));
   const valido = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d);
   const primero = [...porDiaReg.keys(), ...Object.keys(dias)].filter(valido).sort()[0] || hoy;
   const desde = per.desde || primero;
   const en = (dia, a, b) => dia >= a && dia <= b;
-  const sel = conDia.filter((x) => en(x.dia, desde, per.hasta)).map((x) => x.c);
+  // «Todo» son todos los contactos de la lista (también los de fecha ilegible): así «registros» y «registrados» siempre coinciden.
+  const sel = (per.desde ? conDia.filter((x) => en(x.dia, desde, per.hasta)) : conDia).map((x) => x.c);
+  // El contador de visitas empezó después que los registros: la conversión solo cuenta registros desde el primer día con visitas,
+  // si no, los registros anteriores la inflaban (más del 100 %).
+  const primeraVisita = Object.keys(dias).filter(valido).sort()[0] || null;
+  const desdeConv = (a) => (primeraVisita && primeraVisita > a ? primeraVisita : a);
+  const convRegistros = (a, b) => (primeraVisita ? registrosEntre(desdeConv(a), b) : 0);
+  const selConv = primeraVisita ? conDia.filter((x) => en(x.dia, desdeConv(desde), per.hasta)).map((x) => x.c) : [];
 
   const visitasEntre = (a, b) => Object.entries(dias).filter(([d]) => en(d, a, b)).reduce((s, [, v]) => ({ unicas: s.unicas + (v.unicas || 0), vistas: s.vistas + (v.vistas || 0) }), { unicas: 0, vistas: 0 });
   const registrosEntre = (a, b) => conDia.filter((x) => en(x.dia, a, b)).length;
   const vis = visitasEntre(desde, per.hasta);
-  const periodo = { id: per.id, desde, hasta: per.hasta, registros: sel.length, visitantes: vis.unicas, vistas: vis.vistas, conversion: vis.unicas ? sel.length / vis.unicas : null, marketingOk: sel.filter((c) => c.attributes?.MARKETING_OK === true).length };
+  const periodo = { id: per.id, desde, hasta: per.hasta, registros: sel.length, visitantes: vis.unicas, vistas: vis.vistas, conversion: vis.unicas ? convRegistros(desde, per.hasta) / vis.unicas : null, marketingOk: sel.filter((c) => c.attributes?.MARKETING_OK === true).length };
   let anterior = null;
   if (per.desde) {
     const largo = diasEntre(per.desde, per.hasta) + 1;
     const a = sumarDias(per.desde, -largo), b = sumarDias(per.desde, -1);
     const va = visitasEntre(a, b), ra = registrosEntre(a, b);
-    anterior = { desde: a, hasta: b, registros: ra, visitantes: va.unicas, conversion: va.unicas ? ra / va.unicas : null };
+    anterior = { desde: a, hasta: b, registros: ra, visitantes: va.unicas, conversion: va.unicas ? convRegistros(a, b) / va.unicas : null };
   }
 
   // Gráfico: los días del periodo; si es de un día, los últimos 14 con ese día marcado.
@@ -155,6 +191,7 @@ export function resumen(contactos, dias, cfg) {
   const faltanDias = cfg.metaFecha ? diasEntre(hoy, cfg.metaFecha) : -1;
   const avance = { total: contactos.length, meta: cfg.meta, metaFecha: cfg.metaFecha || null, ritmo, proyeccion: faltanDias > 0 ? Math.round(contactos.length + ritmo * faltanDias) : null, faltanDias };
 
+  const minus = (v) => v.trim().toLowerCase(); // «Meta» y «meta» son la misma fuente
   const nombresCasa = Object.fromEntries((cfg.casas || []).map((c) => [c.id, c.nombre || c.id]));
   const porCasa = ordenar(contar(sel.map((c) => attr(c, "CASA"))), nombresCasa);
 
@@ -172,8 +209,9 @@ export function resumen(contactos, dias, cfg) {
   const porFuente = ordenar(contar(sel.map((c) => attr(c, "FUENTE"))), fuentesTexto);
   const visitasPorFuente = new Map();
   for (const [d, v] of Object.entries(dias)) if (en(d, desde, per.hasta)) for (const [f, n] of Object.entries(v.fuentes || {})) visitasPorFuente.set(f, (visitasPorFuente.get(f) || 0) + n);
-  for (const [f, v] of visitasPorFuente) if (!porFuente.some((x) => x.valor === f)) porFuente.push({ valor: f, texto: fuentesTexto[f] || f, n: 0 });
-  for (const f of porFuente) { const v = visitasPorFuente.get(f.valor) || 0; f.visitas = v; f.conversion = v ? f.n / v : null; }
+  for (const f of visitasPorFuente.keys()) if (!porFuente.some((x) => x.valor === f)) porFuente.push({ valor: f, texto: fuentesTexto[f] || f, n: 0 });
+  const regConv = contar(selConv.map((c) => attr(c, "FUENTE")));
+  for (const f of porFuente) { const v = visitasPorFuente.get(f.valor) || 0; f.visitas = v; f.conversion = v ? (regConv.get(f.valor) || 0) / v : null; }
 
   const preguntas = (cfg.preguntas || []).map((q) => {
     const etiquetas = Object.fromEntries((q.opciones || []).map((o) => (Array.isArray(o) ? o : [o.valor, o.texto])));
@@ -194,9 +232,9 @@ export function resumen(contactos, dias, cfg) {
     porCasa,
     grupos,
     porFuente,
-    utmSource: ordenar(contar(sel.map((c) => attr(c, "UTM_SOURCE")))),
-    utmCampaign: ordenar(contar(sel.map((c) => attr(c, "UTM_CAMPAIGN")))),
-    utmContent: ordenar(contar(sel.map((c) => attr(c, "UTM_CONTENT")))),
+    utmSource: ordenar(contar(sel.map((c) => minus(attr(c, "UTM_SOURCE"))))),
+    utmCampaign: ordenar(contar(sel.map((c) => minus(attr(c, "UTM_CAMPAIGN"))))),
+    utmContent: ordenar(contar(sel.map((c) => minus(attr(c, "UTM_CONTENT"))))),
     ocupacion: ordenar(contar(sel.map((c) => attr(c, "OCUPACION"))), cfg.ocupaciones || {}),
     preguntas,
   };

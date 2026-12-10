@@ -12,5 +12,5 @@ export function calcularFuente({ utm_source = "", utm_content = "" } = {}) {
 }
 
 export function limpiarUtm(v) {
-  return String(v ?? "").replace(/[^\w.\-~+%@ ]/g, "").trim().slice(0, 100);
+  return String(v ?? "").replace(/[^\p{L}\p{N}_.\-~+%@ ]/gu, "").trim().slice(0, 100);
 }

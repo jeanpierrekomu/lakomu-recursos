@@ -4,6 +4,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import crypto from "node:crypto";
 import { contactoBrevo, enviarContacto } from "./brevo.mjs";
+import { diaLima } from "./metricas.mjs";
 
 export class Cola {
   constructor({ dir, brevo, log = console, concurrencia = 4, fetchImpl }) {
@@ -37,7 +38,7 @@ export class Cola {
 
   /** Respuesta abierta: aparte del contacto, sin nombre ni correo (Legal, punto 5). */
   async guardarRespuesta({ respuesta, ocupacion, fuente }) {
-    const linea = JSON.stringify({ fecha: new Date().toISOString().slice(0, 10), ocupacion, fuente, respuesta }) + "\n";
+    const linea = JSON.stringify({ fecha: diaLima(), ocupacion, fuente, respuesta }) + "\n";
     await fs.appendFile(this.respuestas, linea);
   }
 

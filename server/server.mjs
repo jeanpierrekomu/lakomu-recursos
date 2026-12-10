@@ -12,7 +12,7 @@ import { casaDe, gruposWhatsapp, gruposPorCasa, todosLosGrupos, pixelMeta } from
 import { validarRegistro, OCUPACIONES } from "./validar.mjs";
 import { Cola } from "./cola.mjs";
 import { Recordatorios } from "./recordatorio.mjs";
-import { Visitas, contactosDeLista, resumen, diaLima, PERIODOS } from "./metricas.mjs";
+import { Visitas, contactosDeLista, totalDeLista, resumen, diaLima, PERIODOS } from "./metricas.mjs";
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const TIPOS = { ".jpeg": "image/jpeg", ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".json": "application/json", ".svg": "image/svg+xml", ".webp": "image/webp", ".jpg": "image/jpeg", ".png": "image/png", ".woff2": "font/woff2", ".ics": "text/calendar; charset=utf-8", ".txt": "text/plain; charset=utf-8", ".ico": "image/x-icon" };
@@ -192,9 +192,13 @@ export async function crearApp(env = process.env, opciones = {}) {
     });
   }
 
+  // La IP real es la que agregó NUESTRO proxy (Traefik), o sea la última de x-forwarded-for, no la primera:
+  // la primera la puede escribir quien llama, y con ella se saltaría el límite de intentos y el bloqueo del panel
+  // (o se bloquearía a otra persona). Si algún día hay un proxy más delante (por ejemplo Cloudflare), PROXY_SALTOS=2.
+  const SALTOS = Math.max(1, Number(env.PROXY_SALTOS) || 1);
   function ipDe(req) {
-    const xf = env.CONFIAR_PROXY !== "0" ? String(req.headers["x-forwarded-for"] || "").split(",")[0].trim() : "";
-    return xf || req.socket.remoteAddress || "?";
+    const xf = env.CONFIAR_PROXY !== "0" ? String(req.headers["x-forwarded-for"] || "").split(",").map((x) => x.trim()).filter(Boolean) : [];
+    return xf[Math.max(0, xf.length - SALTOS)] || req.socket.remoteAddress || "?";
   }
 
   const gruposWhatsappGenerales = gruposWhatsapp(env).length;
@@ -308,6 +312,20 @@ export async function crearApp(env = process.env, opciones = {}) {
     return c.promesa;
   }
 
+  // Registro a medias: cuántos dejaron sus datos (lista de incompletos de Brevo, con la misma caché) y cuántos correos «te falta un paso» van.
+  // Esa lista no entra en ningún número de «registrados»: el panel solo cuenta la lista principal.
+  let cacheIncompletos = { t: 0, total: null };
+  async function incompletosPanel() {
+    const id = cola.brevo.listIdIncompletos;
+    if (!id) return { activo: false };
+    if (Date.now() - cacheIncompletos.t >= CACHE_MS) {
+      const total = await totalDeLista({ apiUrl: cola.brevo.apiUrl, apiKey: cola.brevo.apiKey, listId: id }, opciones.fetchImpl);
+      cacheIncompletos = { t: Date.now(), total: total ?? cacheIncompletos.total };
+    }
+    const e = recordatorios.estado();
+    return { activo: true, dejaronDatos: cacheIncompletos.total, correoActivo: recordatorios.activo(), pendientes: e.pendientes, correosEnviados: e.enviados };
+  }
+
   // Clave del panel: puede ser corta y fácil de recordar (pedido de Hugo, 2026-12-09), así que cada IP
   // tiene 10 intentos fallidos cada 15 minutos; después responde 429 aunque la clave sea la buena.
   const fallosAdmin = new Map();
@@ -317,7 +335,9 @@ export async function crearApp(env = process.env, opciones = {}) {
     const f = fallosAdmin.get(ip);
     if (f && ahora - f.desde > 15 * 60000) fallosAdmin.delete(ip);
     if ((fallosAdmin.get(ip)?.n || 0) >= 10) return "bloqueado";
-    const ok = Boolean(env.ADMIN_TOKEN) && t.length === env.ADMIN_TOKEN.length && crypto.timingSafeEqual(Buffer.from(t), Buffer.from(env.ADMIN_TOKEN));
+    // Se comparan los hash (mismo largo siempre): con tildes o emojis en la clave, Buffer.from(t) tiene otro largo y timingSafeEqual lanzaba un 500 sin contar el fallo.
+    const sha = (x) => crypto.createHash("sha256").update(String(x)).digest();
+    const ok = Boolean(env.ADMIN_TOKEN) && crypto.timingSafeEqual(sha(t), sha(env.ADMIN_TOKEN));
     if (ok) fallosAdmin.delete(ip);
     else {
       const g = fallosAdmin.get(ip) || { n: 0, desde: ahora };
@@ -345,7 +365,8 @@ export async function crearApp(env = process.env, opciones = {}) {
       const c = await contactos(url.searchParams.has("refrescar"));
       if (!c.contactos) return json(res, 502, { ok: false, error: c.error || "no se pudo leer Brevo" });
       const periodo = PERIODOS.includes(url.searchParams.get("periodo")) ? url.searchParams.get("periodo") : "todo";
-      return json(res, 200, { ok: true, actualizado: new Date(c.t).toISOString(), aviso: c.error ? "No se pudo actualizar desde Brevo: son los números de la última lectura." : null, ...resumen(c.contactos, visitas.dias, { ...metricasCfg, hoy: diaLima(), periodo }) });
+      const incompletos = await incompletosPanel();
+      return json(res, 200, { ok: true, actualizado: new Date(c.t).toISOString(), incompletos, aviso: c.error ? "No se pudo actualizar desde Brevo: son los números de la última lectura." : null, ...resumen(c.contactos, visitas.dias, { ...metricasCfg, hoy: diaLima(), periodo }) });
     }
     if (p === "/api/admin/respuestas") {
       { const a = autorizado(req); if (a !== true) return rechazoAdmin(res, a); }
@@ -356,7 +377,10 @@ export async function crearApp(env = process.env, opciones = {}) {
     if (p === "/api/admin/respuestas.csv") {
       { const a = autorizado(req); if (a !== true) return rechazoAdmin(res, a); }
       const txt = await fsp.readFile(cola.respuestas, "utf8").catch(() => "");
-      const csv = "fecha,ocupacion,fuente,respuesta\n" + txt.trim().split("\n").filter(Boolean).map((l) => { const o = JSON.parse(l); return [o.fecha, o.ocupacion, o.fuente, o.respuesta].map((x) => '"' + String(x).replace(/"/g, '""') + '"').join(","); }).join("\n");
+      // Una respuesta que empieza con = + - @ se abriría como fórmula en Excel o Sheets: se le antepone una comilla simple.
+      const celda = (x) => { let v = String(x ?? ""); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
+      const filas = txt.trim().split("\n").filter(Boolean).map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean);
+      const csv = "\ufefffecha,ocupacion,fuente,respuesta\n" + filas.map((o) => [o.fecha, o.ocupacion, o.fuente, o.respuesta].map(celda).join(",")).join("\n");
       res.writeHead(200, { ...cabeceras, "content-type": "text/csv; charset=utf-8", "cache-control": "no-store", "content-disposition": "attachment; filename=respuestas.csv" });
       return res.end(csv);
     }
