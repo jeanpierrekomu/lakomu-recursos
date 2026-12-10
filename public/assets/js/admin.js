@@ -15,10 +15,11 @@ var dNum = function(d){ var p = d.split("-"); return Number(p[2]) + "/" + Number
 var CLAVE = "lk_admin", PER = "lk_admin_periodo";
 var token = "", periodo = "todo", vista = "res", metrica = "registros";
 try { token = sessionStorage.getItem(CLAVE) || ""; periodo = sessionStorage.getItem(PER) || "todo"; } catch(e){}
-var D = null, R = null;
+var D = null, R = null, G = null, gViejo = false, gCargando = false, gTab = "ok", gVer = 200;
 
 var VISTAS = {
   res: ["Resumen", function(){ var a = D && D.avance; return a && a.faltanDias > 0 ? "Faltan " + a.faltanDias + (a.faltanDias === 1 ? " día" : " días") + " para la primera noche del bootcamp (" + dLargo(a.metaFecha) + ")." : "Cómo va el registro al bootcamp."; }],
+  reg: ["Registrados", "Quiénes se registraron, con su WhatsApp para escribirles. «A medias» son los que dejaron sus datos y no terminaron."],
   cas: ["Casas y grupos", "Cuántos hay en cada casa y qué tan llenos están los grupos de WhatsApp."],
   qui: ["Quiénes son", "Lo que contestaron al registrarse."],
   fue: ["De dónde llegan", "De dónde vino cada registro, según la UTM del link, y cuántos de cada fuente se registran."],
@@ -41,6 +42,7 @@ function cargar(forzar){
       try { sessionStorage.setItem(CLAVE, token); } catch(e){}
       D = j; abrir();
       if (forzar) R = null;
+      gViejo = forzar ? "forzar" : true; /* la lista de personas se vuelve a pedir al verla (el servidor la guarda 2 minutos) */
       dibujar();
     });
   }).catch(function(e){
@@ -57,13 +59,26 @@ function cargarRespuestas(){
   });
 }
 
+function cargarRegistrados(forzar){
+  if (gCargando) return;
+  gCargando = true;
+  pedir("/api/admin/registrados" + (forzar ? "?refrescar=1" : "")).then(function(r){
+    if (r.status === 401) { cerrar("La clave cambió. Vuelve a entrar."); throw null; }
+    return r.json();
+  }).then(function(j){
+    if (!j.ok) throw new Error(j.error || "No se pudo leer la lista.");
+    G = j; gViejo = false;
+  }).catch(function(e){ if (e) avisar(e.message || "No se pudo leer la lista."); })
+    .then(function(){ gCargando = false; if (vista === "reg" && D) pRegistrados(); });
+}
+
 function avisar(t){ var a = $("#aviso"); a.textContent = t || ""; a.hidden = !t; }
 
 /* ---------- puerta ---------- */
 function mostrarPuerta(){ $("#lock").hidden = false; $("#app").hidden = true; setTimeout(function(){ $("#lk-p").focus(); }, 0); }
 function abrir(){ $("#lock").hidden = true; $("#app").hidden = false; }
 function cerrar(msg){
-  token = ""; D = null; R = null;
+  token = ""; D = null; R = null; G = null;
   try { sessionStorage.removeItem(CLAVE); } catch(e){}
   $("#lk-p").value = ""; $("#lk-e").textContent = msg || "";
   mostrarPuerta();
@@ -75,7 +90,7 @@ function ir(v, sinHash){
   vista = v;
   $$(".nv").forEach(function(b){ if (b.dataset.v === v) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
   $$("[data-view]").forEach(function(s){ s.hidden = s.dataset.view !== v; });
-  $("#csv").hidden = v !== "esp";
+  $("#csv").hidden = v !== "esp" && v !== "reg";
   if (!sinHash && location.hash !== "#" + v) history.replaceState(null, "", v === "res" ? location.pathname : "#" + v);
   ocultarTip();
   if (D) dibujar();
@@ -166,7 +181,8 @@ function dibujar(){
   avisar(D.aviso);
   var alertas = D.grupos.filter(function(g){ return g.casa && g.n >= g.max * 0.9; }).length;
   $("#n-cas").textContent = alertas; $("#n-cas").hidden = !alertas;
-  ({res: pResumen, cas: pCasas, qui: pQuienes, fue: pFuentes, vis: pVisitas, esp: pEsperan})[vista]();
+  $("#n-reg").textContent = nf.format(D.avance.total); $("#n-reg").hidden = !D.avance.total;
+  ({res: pResumen, reg: pRegistrados, cas: pCasas, qui: pQuienes, fue: pFuentes, vis: pVisitas, esp: pEsperan})[vista]();
 }
 
 /* registro a medias: dejaron sus datos y no terminaron (no cuentan como registrados) */
@@ -263,6 +279,60 @@ function pEsperan(){
   }).join("") : "<tr><td class=\"none\" colspan=\"4\">" + (R.length ? "Ninguna respuesta con ese filtro." : "Todavía nadie contestó la pregunta abierta.") + "</td></tr>";
 }
 
+/* Registrados: la lista de personas (pedido de Rodrigo, 2026-12-09) */
+function nombreKasa(k){ var c = (D.casas || []).filter(function(x){ return x.id === k; })[0]; return c ? c.nombre : k; }
+function filtrarRegistrados(){
+  var lista = (gTab === "medias" ? G.aMedias : G.registrados) || [];
+  var q = $("#r-q").value.trim().toLowerCase(), qd = q.replace(/\D/g, ""), k = $("#r-k").value, f = $("#r-f").value, P = D.periodo;
+  return lista.filter(function(r){
+    if (periodo !== "todo" && !(r.d >= P.desde && r.d <= P.hasta)) return false;
+    if (k && r.k !== k) return false;
+    if (f && r.f !== f) return false;
+    if (!q) return true;
+    return (r.n + " " + r.e).toLowerCase().indexOf(q) >= 0 || (qd.length >= 3 && String(r.w).replace(/\D/g, "").indexOf(qd) >= 0);
+  });
+}
+function pRegistrados(){
+  var rows = $("#r-rows");
+  if (!G || gViejo) cargarRegistrados(gViejo === "forzar");
+  if (!G) { rows.innerHTML = "<tr><td class=\"none\" colspan=\"6\">Cargando…</td></tr>"; return; }
+  var selK = $("#r-k"), selF = $("#r-f");
+  if (selK.options.length === 1) (D.casas || []).forEach(function(c){ var o = document.createElement("option"); o.value = c.id; o.textContent = c.nombre; selK.appendChild(o); });
+  if (selF.options.length === 1) Object.keys(FUENTE).forEach(function(k){ var o = document.createElement("option"); o.value = k; o.textContent = FUENTE[k]; selF.appendChild(o); });
+  var hayMedias = G.aMedias != null;
+  if (!hayMedias) gTab = "ok";
+  $$("#r-tab button").forEach(function(b){ b.setAttribute("aria-pressed", String(b.dataset.t === gTab)); if (b.dataset.t === "medias") b.hidden = !hayMedias; });
+  $("#r-n-ok").textContent = nf.format(G.registrados.length);
+  $("#r-n-me").textContent = hayMedias ? nf.format(G.aMedias.length) : "";
+  var lista = filtrarRegistrados();
+  $("#r-n").textContent = nf.format(lista.length) + (lista.length === 1 ? " persona" : " personas");
+  rows.innerHTML = lista.length ? lista.slice(0, gVer).map(function(r){
+    var wa = String(r.w || "").replace(/\D/g, "");
+    var grupo = r.g && /\d+$/.test(r.g) ? "grupo " + r.g.match(/\d+$/)[0] : "";
+    var utm = [r.uca, r.uc].filter(Boolean).join(" · ");
+    return "<tr><td class=\"dt\">" + (r.d ? esc(dLargo(r.d)) : "—") + "</td>" +
+      "<td class=\"c-main\"><b>" + esc(r.n || "(sin nombre)") + "</b><small>" + esc(r.e) + "</small></td>" +
+      "<td data-l=\"WhatsApp\">" + (wa.length >= 7 ? "<a class=\"wa\" href=\"https://wa.me/" + esc(wa) + "\" target=\"_blank\" rel=\"noopener\" title=\"Abrir el chat\">" + esc(r.w) + "</a>" : "—") + "</td>" +
+      "<td data-l=\"Kasa\">" + (r.k ? esc(nombreKasa(r.k)) + (grupo ? "<span class=\"sub\">" + esc(grupo) + "</span>" : "") : "—") + "</td>" +
+      "<td data-l=\"Fuente\">" + esc(FUENTE[r.f] || r.f || "—") + (utm ? "<span class=\"sub\">" + esc(utm) + "</span>" : "") + "</td>" +
+      "<td data-l=\"Ocupación\">" + esc(OCUP[r.o] || r.o || "—") + "</td></tr>";
+  }).join("") : "<tr><td class=\"none\" colspan=\"6\">" + ((gTab === "medias" ? G.aMedias : G.registrados).length ? "Nadie con ese filtro en este periodo." : gTab === "medias" ? "Nadie dejó el registro a medias." : "Todavía no hay registrados.") + "</td></tr>";
+  $("#r-mas").hidden = lista.length <= gVer;
+  $("#r-mas").textContent = "Ver " + nf.format(Math.min(200, lista.length - gVer)) + " más";
+  $("#r-nota").innerHTML = gTab === "medias"
+    ? "Dejaron nombre, correo y WhatsApp en el primer paso, pero no terminaron. No cuentan en «Registrados» ni en la meta. Si después terminan, pasan solos a la otra pestaña."
+    : "Sale de la lista de Brevo del bootcamp y se actualiza cada 2 minutos. «Descargar CSV» baja lo que estás viendo, con los filtros puestos. Son datos personales: no los compartas fuera del equipo.";
+}
+function csvRegistrados(){
+  var celda = function(x){ var v = String(x == null ? "" : x); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return "\"" + v.replace(/"/g, "\"\"") + "\""; };
+  var filas = filtrarRegistrados().map(function(r){ return [r.d, r.n, r.e, r.w, r.k ? nombreKasa(r.k) : "", r.g, FUENTE[r.f] || r.f, r.us, r.uca, r.uc, OCUP[r.o] || r.o, r.m ? "sí" : "no"].map(celda).join(","); });
+  return "\ufeffdia,nombre,correo,whatsapp,kasa,grupo,fuente,utm_source,utm_campaign,utm_content,ocupacion,acepta_marketing\n" + filas.join("\n");
+}
+function bajar(blob, nombre){
+  var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nombre;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
+}
+
 /* ---------- eventos ---------- */
 $("#lk-f").addEventListener("submit", function(e){
   e.preventDefault();
@@ -276,6 +346,8 @@ document.addEventListener("click", function(e){
   if (t) { ir(t.dataset.v || t.dataset.go); return; }
   var r = e.target.closest("#rng button");
   if (r && r.dataset.r !== periodo) { periodo = r.dataset.r; try { sessionStorage.setItem(PER, periodo); } catch(x){} cargar(false); return; }
+  var tb = e.target.closest("#r-tab button");
+  if (tb) { gTab = tb.dataset.t; gVer = 200; pRegistrados(); return; }
   var m = e.target.closest("#ch-m button");
   if (m) { metrica = m.dataset.m; pResumen(); }
 });
@@ -283,7 +355,12 @@ $("#refrescar").addEventListener("click", function(){ cargar(true); });
 $("#salir").addEventListener("click", function(){ cerrar(""); });
 $("#e-q").addEventListener("input", function(){ if (R) pEsperan(); });
 $("#e-o").addEventListener("change", function(){ if (R) pEsperan(); });
+$("#r-q").addEventListener("input", function(){ gVer = 200; if (G) pRegistrados(); });
+$("#r-k").addEventListener("change", function(){ gVer = 200; if (G) pRegistrados(); });
+$("#r-f").addEventListener("change", function(){ gVer = 200; if (G) pRegistrados(); });
+$("#r-mas").addEventListener("click", function(){ gVer += 200; pRegistrados(); });
 $("#csv").addEventListener("click", function(){
+  if (vista === "reg") { if (G) bajar(new Blob([csvRegistrados()], {type: "text/csv;charset=utf-8"}), (gTab === "medias" ? "a-medias" : "registrados") + "-bootcamp.csv"); return; }
   pedir("/api/admin/respuestas.csv").then(function(r){ if (!r.ok) throw new Error("No se pudo descargar."); return r.blob(); }).then(function(b){
     var a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "respuestas-bootcamp.csv";
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);

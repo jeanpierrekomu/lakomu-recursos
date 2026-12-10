@@ -14,7 +14,7 @@ import { validarRegistro, OCUPACIONES } from "./validar.mjs";
 import { Cola } from "./cola.mjs";
 import { Reparto } from "./grupos.mjs";
 import { Recordatorios } from "./recordatorio.mjs";
-import { Visitas, contactosDeLista, totalDeLista, resumen, diaLima, PERIODOS } from "./metricas.mjs";
+import { Visitas, contactosDeLista, totalDeLista, resumen, diaLima, PERIODOS, fichas } from "./metricas.mjs";
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const TIPOS = { ".jpeg": "image/jpeg", ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".json": "application/json", ".svg": "image/svg+xml", ".webp": "image/webp", ".jpg": "image/jpeg", ".png": "image/png", ".woff2": "font/woff2", ".ics": "text/calendar; charset=utf-8", ".txt": "text/plain; charset=utf-8", ".ico": "image/x-icon",
@@ -254,6 +254,14 @@ export async function crearApp(env = process.env, opciones = {}) {
     res.end(b);
   }
 
+  /** Igual que json(), comprimido con gzip si el navegador lo acepta (la lista de registrados pesa ~250 bytes por persona). */
+  function jsonGzip(req, res, status, obj) {
+    if (!/\bgzip\b/.test(String(req.headers["accept-encoding"] || ""))) return json(res, status, obj);
+    const b = zlib.gzipSync(JSON.stringify(obj));
+    res.writeHead(status, { ...cabeceras, "content-type": "application/json; charset=utf-8", "content-encoding": "gzip", vary: "accept-encoding", "cache-control": "no-store", "x-robots-tag": "noindex", "content-length": b.length });
+    res.end(b);
+  }
+
   /** Cuerpo demasiado grande: se contesta 413 y se cierra la conexión sin leer el resto (así el cliente recibe el aviso en vez de un corte). */
   function cortar(req, res) {
     res.setHeader("connection", "close");
@@ -425,6 +433,21 @@ export async function crearApp(env = process.env, opciones = {}) {
     return { activo: true, dejaronDatos: cacheIncompletos.total, correoActivo: recordatorios.activo(), pendientes: e.pendientes, correosEnviados: e.enviados };
   }
 
+  // Registrados a medias para la lista del panel: los contactos de la lista de incompletos, con la misma caché.
+  // Solo se leen al abrir «Registrados» (los números del resumen siguen usando el total de la lista).
+  let cacheMedias = { t: 0, contactos: null, promesa: null };
+  async function contactosMedias(forzar) {
+    const id = cola.brevo.listIdIncompletos;
+    if (!id) return null;
+    const c = cacheMedias;
+    if (c.promesa) return c.promesa;
+    if (c.contactos && Date.now() - c.t < (forzar ? 20000 : CACHE_MS)) return c.contactos;
+    c.promesa = contactosDeLista({ apiUrl: cola.brevo.apiUrl, apiKey: cola.brevo.apiKey, listId: id }, opciones.fetchImpl)
+      .then((lista) => { cacheMedias = { t: Date.now(), contactos: lista, promesa: null }; return lista; })
+      .catch((e) => { log.error("panel (a medias):", e.message); cacheMedias = { ...c, promesa: null }; return c.contactos; });
+    return c.promesa;
+  }
+
   // Clave del panel: puede ser corta y fácil de recordar (pedido de Hugo, 2026-12-09), así que cada IP
   // tiene 10 intentos fallidos cada 15 minutos; después responde 429 aunque la clave sea la buena.
   const fallosAdmin = new Map();
@@ -485,6 +508,24 @@ export async function crearApp(env = process.env, opciones = {}) {
       const periodo = PERIODOS.includes(url.searchParams.get("periodo")) ? url.searchParams.get("periodo") : "todo";
       const incompletos = await incompletosPanel();
       return json(res, 200, { ok: true, actualizado: new Date(c.t).toISOString(), incompletos, aviso: c.error ? "No se pudo actualizar desde Brevo: son los números de la última lectura." : null, ...resumen(c.contactos, visitas.dias, { ...metricasCfg, hoy: diaLima(), periodo }) });
+    }
+    // La lista de personas (nombre, correo, WhatsApp, kasa…): con la misma clave del panel, pedido de Hugo y Rodrigo (2026-12-09).
+    if (p === "/api/admin/registrados") {
+      { const a = autorizado(req); if (a !== true) return rechazoAdmin(res, a); }
+      if (!cola.listo()) return json(res, 503, { ok: false, error: "Brevo no está configurado (BREVO_API_KEY y BREVO_LIST_ID)" });
+      const forzar = url.searchParams.has("refrescar");
+      const [c, medias] = await Promise.all([contactos(forzar), contactosMedias(forzar)]);
+      if (!c.contactos) return json(res, 502, { ok: false, error: c.error || "no se pudo leer Brevo" });
+      const cfgF = { attrNombre: cola.brevo.attrNombre, attrWhatsapp: cola.brevo.attrWhatsapp, attrFecha: metricasCfg.attrFecha };
+      const registrados = fichas(c.contactos, cfgF);
+      const ya = new Set(registrados.map((x) => x.e));
+      return jsonGzip(req, res, 200, {
+        ok: true,
+        actualizado: new Date(c.t).toISOString(),
+        registrados,
+        // null: no hay lista de incompletos configurada
+        aMedias: cola.brevo.listIdIncompletos ? fichas(medias || [], { ...cfgF, attrFecha: null, aparte: ya }) : null,
+      });
     }
     if (p === "/api/admin/respuestas") {
       { const a = autorizado(req); if (a !== true) return rechazoAdmin(res, a); }

@@ -247,3 +247,37 @@ export function resumen(contactos, dias, cfg) {
     preguntas,
   };
 }
+
+/**
+ * Lista de personas para la vista «Registrados» del panel (el CRM que pidió Rodrigo, 2026-12-09).
+ * Solo lo que sirve para escribirles: nombre, correo, WhatsApp, kasa, grupo, de dónde llegaron y qué hacen.
+ * «aparte»: correos que no deben salir (los incompletos que ya terminaron y están en la lista principal).
+ * Ordenada del más nuevo al más viejo.
+ */
+export function fichas(contactos, { attrNombre = "FIRSTNAME", attrWhatsapp = "WHATSAPP", attrFecha, aparte } = {}) {
+  const txt = (v) => (v === undefined || v === null ? "" : String(v).trim());
+  const out = [];
+  for (const c of contactos || []) {
+    const correo = txt(c.email).toLowerCase();
+    if (aparte && aparte.has(correo)) continue;
+    const a = c.attributes || {};
+    const f = attrFecha && a[attrFecha] ? String(a[attrFecha]).slice(0, 10) : "";
+    const t = c.modifiedAt || c.createdAt || "";
+    out.push({
+      d: /^\d{4}-\d{2}-\d{2}$/.test(f) ? f : diaLima(t) || "",
+      t: txt(t),
+      n: [txt(a[attrNombre] ?? a.NOMBRE ?? a.FIRSTNAME), txt(a.LASTNAME)].filter(Boolean).join(" "),
+      e: correo,
+      w: txt(a[attrWhatsapp] ?? a.WHATSAPP ?? a.SMS),
+      k: txt(a.CASA),
+      g: txt(a.GRUPO),
+      f: txt(a.FUENTE),
+      o: txt(a.OCUPACION),
+      us: txt(a.UTM_SOURCE).toLowerCase(),
+      uca: txt(a.UTM_CAMPAIGN),
+      uc: txt(a.UTM_CONTENT),
+      m: a.MARKETING_OK === true,
+    });
+  }
+  return out.sort((x, y) => (x.d === y.d ? (x.t < y.t ? 1 : x.t > y.t ? -1 : 0) : x.d < y.d ? 1 : -1));
+}
