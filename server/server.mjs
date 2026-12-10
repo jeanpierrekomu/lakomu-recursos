@@ -297,7 +297,16 @@ export async function crearApp(env = process.env, opciones = {}) {
   const preguntasPerfil = cfg.formulario.onboarding?.mostrarPerfil ? cfg.formulario.onboarding.preguntas || [] : [];
   const leadsActivos = Boolean(Number(env.BREVO_LIST_ID_INCOMPLETOS));
 
+  // Reunión 9-dic: al empezar la noche 1 se cierran los cupos (sala.cierreRegistro). La página sigue en pie; el servidor ya no registra.
+  const cierreMs = Date.parse(cfg.sala?.cierreRegistro || "");
+  const cerrado = () => Number.isFinite(cierreMs) && reloj() >= cierreMs;
+
   async function registro(req, res) {
+    if (cerrado()) {
+      req.resume();
+      if (String(req.headers["content-type"] || "").includes("application/x-www-form-urlencoded")) { res.writeHead(303, { location: "/#registro" }); return res.end(); }
+      return json(res, 410, { ok: false, cerrado: true, error: cfg.sala.cerradoDetalle || "el registro ya cerró" });
+    }
     const origen = req.headers.origin;
     if (origen && origenPermitido && produccion && origen !== origenPermitido) return json(res, 403, { ok: false, error: "origen no permitido" });
     if (!pasaLimite(ipDe(req), "registro")) return json(res, 429, { ok: false, error: "muchos intentos seguidos. espera un minuto e intenta de nuevo" });
@@ -346,7 +355,7 @@ export async function crearApp(env = process.env, opciones = {}) {
   async function lead(req, res) {
     const origen = req.headers.origin;
     if (origen && origenPermitido && produccion && origen !== origenPermitido) return json(res, 403, { ok: false });
-    if (!leadsActivos) { req.resume(); return json(res, 200, { ok: true }); } // apagado: no gasta ni límite ni lectura
+    if (!leadsActivos || cerrado()) { req.resume(); return json(res, 200, { ok: true }); } // apagado: no gasta ni límite ni lectura
     const ip = ipDe(req);
     if (!pasaLimite(ip, "lead")) return json(res, 429, { ok: false });
     let body;

@@ -46,7 +46,11 @@
     "respaldo": "YouTube",
     "mostrarCupo": false,
     "cupo": "1.000",
-    "cuposTexto": "cupos limitados"
+    "cuposTexto": "cupos limitados",
+    "cierreRegistro": "2026-12-15T20:00:00-05:00",
+    "cerradoTexto": "cupos cerrados",
+    "cerradoDetalle": "el registro al bootcamp ya cerró. si te registraste, el link está en el grupo de tu kasa y en tu correo",
+    "_notaCierre": "reunión 9-dic (con Lucas): cuando empieza la noche 1 se cierran los cupos y la página se queda tal cual, sin precio ni oferta. cierreRegistro vacío = no cierra nunca"
   },
   "formulario": {
     "whatsappObligatorio": true,

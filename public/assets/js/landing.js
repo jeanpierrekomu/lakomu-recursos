@@ -55,7 +55,22 @@ function pintar(){
   if (e.tipo === "paso") html = "<strong>ya pasó</strong> · quienes se registraron reciben la repetición por correo";
   $$("[data-cd-estado]").forEach(function(m){ m.innerHTML = html; });
 }
-pintar(); setInterval(pintar, 1000);
+/* ---------- cupos cerrados (reunión 9-dic): al empezar la noche 1 la página queda en pie, pero ya no registra ---------- */
+var CIERRE = D.cierre ? Date.parse(D.cierre) : NaN, cerrado = false;
+function cerrar(){
+  if (cerrado || !(ahora() >= CIERRE)) return;
+  cerrado = true;
+  document.documentElement.classList.add("cerrado");
+  /* los botones siguen llevando a #registro, donde se explica que ya cerró (el onboarding ya no se abre) */
+  $$('a.btn[href="#registro"]').forEach(function(a){ a.textContent = D.cerradoTexto; });
+  $$(".cupos").forEach(function(c){ c.textContent = D.cerradoTexto; });
+  var ab = $(".abrir-onb"); if (ab){ ab.textContent = D.cerradoTexto; ab.disabled = true; }
+  var intro = $(".reg-intro");
+  if (intro && D.cerradoDetalle){ var p = document.createElement("p"); p.className = "cerrado-detalle"; p.textContent = D.cerradoDetalle; intro.appendChild(p); }
+  var rf = $(".reg-form"); if (rf) rf.hidden = true;
+  if (window.__lkOnb && window.__lkOnb.open) window.__lkOnb.close();
+}
+pintar(); cerrar(); setInterval(function(){ pintar(); cerrar(); }, 1000);
 try {
   var zona = Intl.DateTimeFormat().resolvedOptions().timeZone;
   if (zona && zona !== "America/Lima" && zona !== "America/Bogota" && zona !== "America/Guayaquil"){
@@ -302,7 +317,13 @@ function seguir(){
     analizando = true; $("#onb-atras").disabled = true;
     if (an){
       p.hidden = true; an.hidden = false; $(".onb-pie").hidden = true;
+<<<<<<< Updated upstream
       cargaEscena();
+=======
+      /* Pablo anotando (video): arranca desde el inicio; con «reducir movimiento» se queda en la primera imagen */
+      var pv = $(".a-video", an);
+      if (pv && !reducido.matches){ try { pv.currentTime = 0; var pr = pv.play(); if (pr && pr.catch) pr.catch(function(){}); } catch(e){} }
+>>>>>>> Stashed changes
       var lis = $$("li", an);
       lis.forEach(function(li, j){ li.classList.remove("ok"); setTimeout(function(){ li.classList.add("ok"); }, (j + 1) * msA / (lis.length + 1)); });
       /* barra de carga de videojuego: se llena por bloques hasta el 100 % */
@@ -314,7 +335,7 @@ function seguir(){
     enviar(false, function(ok, err){
       var espera = Math.max(0, msA - (Date.now() - t0a));
       setTimeout(function(){
-      if (an){ an.hidden = true; $(".onb-pie").hidden = false; }
+      if (an){ an.hidden = true; $(".onb-pie").hidden = false; var pv2 = $(".a-video", an); if (pv2) try { pv2.pause(); } catch(e){} }
       sig.removeAttribute("aria-busy"); sig.disabled = false; sig.textContent = "seguir"; analizando = false; $("#onb-atras").disabled = false;
       if (!ok){ p.hidden = false; var res = $("#resumen-err"); res.hidden = false; res.textContent = err; res.focus(); return; }
       $("#resumen-err").hidden = true;
@@ -333,14 +354,19 @@ function seguir(){
 /* la escena pixel art de «Pablo analiza» se baja recién cuando se abre el registro (no pesa en la primera carga) */
 function cargaEscena(){ $$("#analiza img[data-src]").forEach(function(im){ im.src = im.getAttribute("data-src"); im.removeAttribute("data-src"); }); }
 function abrirOnb(){
+<<<<<<< Updated upstream
   if (!onb) return false;
   cargaEscena();
+=======
+  if (!onb || cerrado) return false;
+>>>>>>> Stashed changes
   if (!onb.open){ if (typeof onb.showModal === "function") onb.showModal(); else onb.setAttribute("open",""); }
   mostrar(actual);
   return true;
 }
 if (typeof HTMLDialogElement === "function"){
   onb = document.createElement("dialog");
+  window.__lkOnb = onb;
   onb.className = "onb"; onb.id = "onb"; onb.setAttribute("aria-labelledby", "onb-titulo");
   document.body.appendChild(onb); onb.appendChild(form);
   form.classList.add("modo-pasos");

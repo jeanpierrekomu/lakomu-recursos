@@ -624,3 +624,20 @@ h1 .oro,h2 .oro{color:var(--oro)}
 .paso-f:has(.kasa-elegida) .festejo{display:none}
 .g-festejo[hidden]{display:none}
 .g-kasa{margin-top:26px}
+
+/* ---- Pablo anotando (video animado con fondo transparente, carpeta «imagenes pablo»): mientras «analiza» toma nota ---- */
+/* .mov HEVC con transparencia para Safari/iPhone (Chrome no lo reconoce y salta al .webm VP9 con transparencia) */
+.a-pablo.pensando{width:230px;height:200px;margin-top:-20px}
+.a-video{display:block;width:230px;height:194px;object-fit:contain;background:transparent;filter:drop-shadow(0 10px 18px rgba(0,0,0,.35))}
+.a-puntos{position:absolute;left:50%;bottom:-8px;display:flex;gap:6px;transform:translateX(-50%)}
+.a-puntos i{width:7px;height:7px;border-radius:50%;background:var(--oro);opacity:.25;animation:punto 1.2s ease-in-out infinite}
+.a-puntos i:nth-child(2){animation-delay:.2s}.a-puntos i:nth-child(3){animation-delay:.4s}
+@keyframes punto{0%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-4px)}}
+@media (prefers-reduced-motion:reduce){.a-puntos i{animation:none;opacity:.7}}
+
+/* ---- cupos cerrados (reunión 9-dic, con Lucas): la página sigue, el registro no ---- */
+.cerrado .cupos{border-color:currentColor;color:inherit;opacity:.8}
+.cerrado .cupos::before{background:currentColor}
+.cerrado a.btn[href="#registro"]{opacity:.6}
+.cerrado .abrir-onb{opacity:.55;cursor:not-allowed}
+.cerrado-detalle{margin-top:18px;font-size:15px;opacity:.85}
