@@ -1,6 +1,7 @@
 // Servidor de la landing: páginas armadas en memoria (con gzip y brotli), archivos estáticos y API de registro.
 // Sin dependencias: node >= 20.
 import http from "node:http";
+import { destinoCorto } from "./fuente.mjs";
 import fs from "node:fs";
 import fsp from "node:fs/promises";
 import path from "node:path";
@@ -542,6 +543,8 @@ export async function crearApp(env = process.env, opciones = {}) {
       return res.end(csv);
     }
     if (req.method !== "GET" && req.method !== "HEAD") return json(res, 405, { ok: false });
+    // Links cortos: lakomu.org/rodrigo → la landing con las UTM de la bio de Rodrigo (302: si cambia el destino, no queda guardado en el celular).
+    { const d = destinoCorto(p, url.search); if (d) { res.writeHead(302, { location: d, "cache-control": "no-store" }); return res.end(); } }
     // /Bootcamp, /GRACIAS, /bootcamp… llegan a su página con las UTM intactas, en un solo salto.
     let norm = p.toLowerCase();
     if (SIN_BARRA.includes(norm)) norm += "/";

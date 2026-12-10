@@ -636,3 +636,12 @@ test("registro a medias: a las 3 horas le llega un solo correo «te falta un pas
   const apagado = await levantar({ BREVO_API_KEY: "k", BREVO_LIST_ID: "7", BREVO_LIST_ID_INCOMPLETOS: "9" }, { fetchImpl: fetchFalso });
   try { assert.equal(apagado.recordatorios.activo(), false); } finally { apagado.cerrar(); }
 });
+
+test("links cortos: /rodrigo, /komu, /correo… llevan a la landing con sus UTM, conservan lo que traiga el link y no tapan otras rutas", async () => {
+  const { destinoCorto } = await import("../server/fuente.mjs");
+  assert.equal(destinoCorto("/rodrigo"), "/bootcamp/?utm_campaign=bootcamp-dic-2026&utm_source=instagram&utm_medium=organico&utm_content=bio-rodrigo");
+  assert.equal(destinoCorto("/Komu/"), "/bootcamp/?utm_campaign=bootcamp-dic-2026&utm_source=instagram&utm_medium=organico&utm_content=bio-lakomu");
+  assert.equal(destinoCorto("/correo"), "/bootcamp/?utm_campaign=bootcamp-dic-2026&utm_source=email&utm_medium=correo&utm_content=invitacion-1");
+  assert.equal(destinoCorto("/rodrigo", "?fbclid=abc"), "/bootcamp/?utm_campaign=bootcamp-dic-2026&utm_source=instagram&utm_medium=organico&utm_content=bio-rodrigo&fbclid=abc");
+  for (const r of ["/", "/bootcamp/", "/gracias/", "/admin", "/toString", "/__proto__", "/rodrigo/x"]) assert.equal(destinoCorto(r), null, r);
+});

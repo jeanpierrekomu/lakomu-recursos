@@ -52,3 +52,22 @@ export function textoLink(clave) {
   if (s === "instagram") return c ? `Instagram · ${c}` : "Instagram (sin detalle)";
   return [s, c].filter(Boolean).join(" · ");
 }
+
+// Links cortos (pedido de Rodrigo, 2026-12-10): lakomu.org/rodrigo es lo mismo que el link largo con sus UTM.
+// El servidor redirige al link largo, así el panel los cuenta igual que siempre. Los links largos siguen funcionando.
+const UTM_BASE = "utm_campaign=bootcamp-dic-2026";
+export const LINKS_CORTOS = {
+  rodrigo: `${UTM_BASE}&utm_source=instagram&utm_medium=organico&utm_content=bio-rodrigo`,
+  komu: `${UTM_BASE}&utm_source=instagram&utm_medium=organico&utm_content=bio-lakomu`,
+  historias: `${UTM_BASE}&utm_source=instagram&utm_medium=organico&utm_content=historias`,
+  correo: `${UTM_BASE}&utm_source=email&utm_medium=correo&utm_content=invitacion-1`,
+  dario: `${UTM_BASE}&utm_source=dario&utm_medium=dm`,
+};
+
+/** Si la ruta es un link corto (/rodrigo, /Rodrigo/, …), a dónde redirige; si no, null. Lo que traiga el link (fbclid…) se conserva. */
+export function destinoCorto(ruta, search = "") {
+  const k = String(ruta || "").toLowerCase().replace(/^\/+|\/+$/g, "");
+  if (!Object.hasOwn(LINKS_CORTOS, k)) return null;
+  const extra = String(search || "").replace(/^\?/, "");
+  return `/bootcamp/?${LINKS_CORTOS[k]}${extra ? "&" + extra : ""}`;
+}
