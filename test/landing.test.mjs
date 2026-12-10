@@ -402,7 +402,7 @@ test("visitas: cuenta personas distintas por día, sin bots, y lo guarda en disc
   v.contar({ ip: "2.2.2.2", ua, ahora: t + 2000 });
   assert.equal(v.contar({ ip: "3.3.3.3", ua: "facebookexternalhit/1.1", ahora: t }), false);
   assert.equal(v.contar({ ip: "3.3.3.3", ua: "", ahora: t }), false);
-  assert.deepEqual(v.dias["2026-12-09"], { vistas: 3, unicas: 2, fuentes: { anuncio: 1, organico: 1 } });
+  assert.deepEqual(v.dias["2026-12-09"], { vistas: 3, unicas: 2, fuentes: { anuncio: 1, organico: 1 }, links: { "meta|": 1, "|": 1 } });
   await v.parar();
   const otra = new Visitas({ dir, log: silencio });
   await otra.iniciar();

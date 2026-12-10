@@ -239,6 +239,12 @@ function pQuienes(){
 }
 
 function pFuentes(){
+  /* por link: el nombre claro del link y, debajo, de qué fuente es */
+  var links = D.porLink || [];
+  $("#l-rows").innerHTML = links.length ? links.map(function(l){
+    return "<tr><td class=\"c-main\"><b>" + esc(l.texto) + "</b>" + (l.fuente ? "<span class=\"sub\">" + esc(l.fuente) + "</span>" : "") + "</td><td class=\"num\" data-l=\"Visitantes\">" + (l.visitas ? nf.format(l.visitas) : "—") + "</td><td class=\"num\" data-l=\"Registrados\">" + nf.format(l.n) + "</td><td class=\"num\" data-l=\"Conversión\">" + pct(l.conversion) + "</td></tr>";
+  }).join("") : "<tr><td class=\"none\" colspan=\"4\">Todavía no hay visitas ni registros en este periodo.</td></tr>";
+  if (D.linksDesde) $("#l-desde").textContent = "visitantes por link desde el " + D.linksDesde.split("-").reverse().join("/") + " · conversión = registrados ÷ visitantes de ese link";
   var filas = D.porFuente;
   $("#f-rows").innerHTML = filas.length ? filas.map(function(f){
     return "<tr><td class=\"c-main\"><b>" + esc(f.texto) + "</b></td><td class=\"num\" data-l=\"Registrados\">" + nf.format(f.n) + "</td><td class=\"num\" data-l=\"Visitantes\">" + (f.visitas ? nf.format(f.visitas) : "—") + "</td><td class=\"num\" data-l=\"Conversión\">" + pct(f.conversion) + "</td></tr>";

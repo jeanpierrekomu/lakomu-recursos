@@ -7,7 +7,7 @@ import path from "node:path";
 import { crearApp } from "../server/server.mjs";
 import { resumen, diaLima, Visitas, contactosDeLista, rangoPeriodo, fichas } from "../server/metricas.mjs";
 import zlib from "node:zlib";
-import { calcularFuente, limpiarUtm } from "../server/fuente.mjs";
+import { calcularFuente, limpiarUtm, claveLink, textoLink } from "../server/fuente.mjs";
 
 const silencio = { log() {}, warn() {}, error() {} };
 const TOKEN = "clave-de-prueba-123";
@@ -409,4 +409,57 @@ test("admin.js: escapa el texto que viene de UTM y respuestas, y tiene sintaxis 
   assert.equal(esc(null), "");
   // ningún valor del servidor entra a innerHTML sin pasar por esc(): se revisa que las plantillas de las tablas lo usen
   for (const campo of ["f.texto", "r.respuesta", "s.dia", "q.pregunta", "o.l", "r.n", "r.e", "r.w", "utm"]) assert.ok(new RegExp("esc\\(" + campo.replace(".", "\\.")).test(src) || campo === "s.dia", campo);
+});
+
+// ---------- por link (2026-12-10: Rodrigo tiene que ver de qué Instagram, de qué correo o de qué anuncio llega cada uno) ----------
+
+test("por link: los links que se le dieron a Rodrigo tienen nombre claro, sin importar mayúsculas", () => {
+  assert.equal(textoLink(claveLink("instagram", "bio-rodrigo")), "Bio de Instagram de Rodrigo");
+  assert.equal(textoLink(claveLink("Instagram", "Bio-LaKomu")), "Bio de Instagram de La Komu");
+  assert.equal(textoLink(claveLink("email", "invitacion-1")), "Correo a la lista · invitación 1");
+  assert.equal(textoLink(claveLink("email", "recordatorio-2")), "Correo a la lista · recordatorio 2");
+  assert.equal(textoLink(claveLink("manychat", "kw-millon")), "ManyChat · palabra «millon»");
+  assert.equal(textoLink(claveLink("dario", "")), "DMs de Darío");
+  assert.equal(textoLink(claveLink("meta", "Reel 1")), "Anuncio de Meta · reel 1");
+  assert.equal(textoLink(claveLink("", "")), "Sin link (entró directo o se lo pasaron)");
+});
+
+test("por link: cada visitante único cuenta en su link; las visitas repetidas no; un día con demasiados links distintos los junta en «otros»", () => {
+  const v = new Visitas({ dir: os.tmpdir(), log: silencio });
+  const t = Date.parse("2026-12-10T15:00:00Z"), ua = "Mozilla/5.0 (iPhone) Instagram 350.0";
+  v.contar({ ip: "1.1.1.1", ua, utm_source: "instagram", utm_content: "bio-rodrigo", ahora: t });
+  v.contar({ ip: "1.1.1.1", ua, utm_source: "instagram", utm_content: "bio-rodrigo", ahora: t }); // recargó: no es otro visitante
+  v.contar({ ip: "2.2.2.2", ua, utm_source: "instagram", utm_content: "bio-rodrigo", ahora: t });
+  v.contar({ ip: "3.3.3.3", ua, utm_source: "instagram", utm_content: "bio-lakomu", ahora: t });
+  v.contar({ ip: "4.4.4.4", ua, ahora: t });
+  assert.deepEqual(v.dias["2026-12-10"].links, { "instagram|bio-rodrigo": 2, "instagram|bio-lakomu": 1, "|": 1 });
+  for (let i = 0; i < 320; i++) v.contar({ ip: "10.0." + Math.floor(i / 250) + "." + (i % 250), ua, utm_source: "x", utm_content: "basura-" + i, ahora: t });
+  const links = v.dias["2026-12-10"].links;
+  assert.ok(Object.keys(links).length <= 301, "tope de links distintos por día");
+  assert.ok(links["otros|"] > 0);
+});
+
+test("por link: el resumen da visitantes, registrados y conversión de cada link, ordenados por registrados", () => {
+  const dias = { "2026-12-10": { vistas: 30, unicas: 25, fuentes: { organico: 15, correo: 10 }, links: { "instagram|bio-rodrigo": 10, "instagram|bio-lakomu": 5, "email|invitacion-1": 10 } } };
+  const reg = (n, s, c) => contacto(n, { FECHA: "2026-12-10", UTM_SOURCE: s, UTM_CONTENT: c, FUENTE: calcularFuente({ utm_source: s, utm_content: c }) });
+  const contactos = [reg(1, "instagram", "bio-rodrigo"), reg(2, "instagram", "bio-rodrigo"), reg(3, "Instagram", "Bio-Rodrigo"), reg(4, "email", "invitacion-1"), reg(5, "instagram", "bio-lakomu")];
+  const r = resumen(contactos, dias, { ...CFG, periodo: "hoy" });
+  const fila = (texto) => r.porLink.find((l) => l.texto === texto);
+  assert.equal(r.porLink[0].texto, "Bio de Instagram de Rodrigo");
+  assert.deepEqual([fila("Bio de Instagram de Rodrigo").n, fila("Bio de Instagram de Rodrigo").visitas], [3, 10]);
+  assert.equal(fila("Bio de Instagram de Rodrigo").conversion, 0.3);
+  assert.equal(fila("Bio de Instagram de Rodrigo").fuente, "Orgánico (Rodrigo y referidos)");
+  assert.equal(fila("Correo a la lista · invitación 1").conversion, 0.1);
+  assert.equal(fila("Correo a la lista · invitación 1").fuente, "Correo");
+  assert.equal(fila("Bio de Instagram de La Komu").n, 1);
+  assert.equal(r.linksDesde, "2026-12-10");
+});
+
+test("por link: los registros de antes de contar visitas por link no inflan la conversión", () => {
+  const dias = { "2026-12-09": { vistas: 5, unicas: 5, fuentes: { correo: 5 } }, "2026-12-10": { vistas: 4, unicas: 4, fuentes: { correo: 4 }, links: { "email|invitacion-1": 4 } } };
+  const reg = (n, dia) => contacto(n, { FECHA: dia, UTM_SOURCE: "email", UTM_CONTENT: "invitacion-1", FUENTE: "correo" });
+  const r = resumen([reg(1, "2026-12-09"), reg(2, "2026-12-09"), reg(3, "2026-12-09"), reg(4, "2026-12-10")], dias, { ...CFG, periodo: "todo" });
+  const l = r.porLink.find((x) => x.clave === "email|invitacion-1");
+  assert.equal(l.n, 4, "registrados: todos los del periodo");
+  assert.equal(l.conversion, 0.25, "conversión: solo los del 10 (1) sobre las 4 visitas de ese día");
 });

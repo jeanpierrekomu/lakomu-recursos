@@ -1,10 +1,10 @@
 // Métricas del panel /admin. Solo números: ni nombres, ni correos, ni teléfonos (Legal).
 // - Registros: se leen de la lista de Brevo, que es donde viven los datos de la gente (la web no los guarda).
-// - Visitas: un contador anónimo por día en DATA_DIR/visitas.json (vistas, visitantes únicos aproximados y fuente).
+// - Visitas: un contador anónimo por día en DATA_DIR/visitas.json (vistas, visitantes únicos aproximados, fuente y link).
 import fsp from "node:fs/promises";
 import path from "node:path";
 import crypto from "node:crypto";
-import { calcularFuente, limpiarUtm } from "./fuente.mjs";
+import { calcularFuente, limpiarUtm, claveLink, textoLink } from "./fuente.mjs";
 
 const DESFASE_LIMA_MS = -5 * 3600 * 1000; // Lima no tiene horario de verano
 
@@ -16,6 +16,8 @@ export function diaLima(t = Date.now()) {
 }
 
 const BOT = /bot|crawl|spider|slurp|facebookexternal|meta-external|externalhit|whatsapp|telegram|preview|curl|wget|python|node-fetch|undici|go-http|headless|lighthouse|pagespeed|monitor|uptime|dokploy|google-|ahrefs|semrush|scrapy|axios|libwww|httpclient|postman|java\//i;
+
+const MAX_LINKS_DIA = 300;
 
 /** Contador de visitas a la landing. Guarda solo totales por día; los únicos se cuentan con un hash que vive en memoria. */
 export class Visitas {
@@ -52,6 +54,12 @@ export class Visitas {
       d.unicas++;
       const f = calcularFuente({ utm_source: limpiarUtm(utm_source), utm_content: limpiarUtm(utm_content) });
       d.fuentes[f] = (d.fuentes[f] || 0) + 1;
+      // por link (desde el 2026-12-10): así se sabe cuántos entraron por la bio de Rodrigo, por la de La Komu, por cada correo o anuncio.
+      // Tope de links distintos por día, para que alguien que inventa utm_content no infle el archivo.
+      const links = (d.links ||= {});
+      let k = claveLink(utm_source, utm_content);
+      if (!(k in links) && Object.keys(links).length >= MAX_LINKS_DIA) k = "otros|";
+      links[k] = (links[k] || 0) + 1;
     }
     this.guardarLuego();
     return true;
@@ -159,7 +167,8 @@ export function resumen(contactos, dias, cfg) {
   const hoy = cfg.hoy || diaLima();
   const per = rangoPeriodo(cfg.periodo || "todo", hoy);
   const attr = (c, k) => { const v = c.attributes?.[k]; return v === undefined || v === null || v === "" ? SIN_DATO : String(v); };
-  const diaDe = (c) => { const f = c.attributes?.[cfg.attrFecha]; return f ? String(f).slice(0, 10) : diaLima(c.createdAt) || SIN_FECHA; };
+  // sin fecha ni createdAt: «sin fecha» (diaLima sin argumento daría el día de hoy y lo contaría como registro de hoy)
+  const diaDe = (c) => { const f = c.attributes?.[cfg.attrFecha]; return f ? String(f).slice(0, 10) : (c.createdAt && diaLima(c.createdAt)) || SIN_FECHA; };
   const conDia = contactos.map((c) => ({ c, dia: diaDe(c) }));
   const porDiaReg = contar(conDia.map((x) => x.dia));
   const valido = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d);
@@ -221,6 +230,21 @@ export function resumen(contactos, dias, cfg) {
   const regConv = contar(selConv.map((c) => attr(c, "FUENTE")));
   for (const f of porFuente) { const v = visitasPorFuente.get(f.valor) || 0; f.visitas = v; f.conversion = v ? (regConv.get(f.valor) || 0) / v : null; }
 
+  // Por link: visitantes, registrados y conversión de cada link repartido (bio de Rodrigo, bio de La Komu, cada correo, cada anuncio).
+  // Las visitas por link se cuentan desde el 2026-12-10: la conversión solo usa registros desde el primer día con visitas por link.
+  const claveDe = (c) => claveLink(c.attributes?.UTM_SOURCE ?? "", c.attributes?.UTM_CONTENT ?? "");
+  const primerDiaLinks = Object.keys(dias).filter((d) => valido(d) && dias[d]?.links).sort()[0] || null;
+  const desdeLinks = primerDiaLinks && primerDiaLinks > desde ? primerDiaLinks : desde;
+  const regLink = contar(sel.map(claveDe));
+  const regLinkConv = primerDiaLinks ? contar(conDia.filter((x) => en(x.dia, desdeLinks, per.hasta)).map((x) => claveDe(x.c))) : new Map();
+  const visLink = new Map();
+  for (const [d, v] of Object.entries(dias)) if (en(d, desde, per.hasta)) for (const [k, n] of Object.entries(v.links || {})) visLink.set(k, (visLink.get(k) || 0) + n);
+  const porLink = [...new Set([...regLink.keys(), ...visLink.keys()])].map((clave) => {
+    const [us = "", uc = ""] = clave.split("|");
+    const v = visLink.get(clave) || 0;
+    return { clave, texto: clave === "otros|" ? "Otros links (demasiados distintos ese día)" : textoLink(clave), fuente: fuentesTexto[calcularFuente({ utm_source: us, utm_content: uc })] || "", n: regLink.get(clave) || 0, visitas: v, conversion: v ? (regLinkConv.get(clave) || 0) / v : null };
+  }).sort((a, b) => b.n - a.n || b.visitas - a.visitas);
+
   const preguntas = (cfg.preguntas || []).map((q) => {
     const etiquetas = Object.fromEntries((q.opciones || []).map((o) => (Array.isArray(o) ? o : [o.valor, o.texto])));
     const respondieron = sel.filter((c) => attr(c, q.atributo) !== SIN_DATO);
@@ -240,6 +264,8 @@ export function resumen(contactos, dias, cfg) {
     porCasa,
     grupos,
     porFuente,
+    porLink,
+    linksDesde: primerDiaLinks,
     utmSource: ordenar(contar(sel.map((c) => minus(attr(c, "UTM_SOURCE"))))),
     utmCampaign: ordenar(contar(sel.map((c) => minus(attr(c, "UTM_CAMPAIGN"))))),
     utmContent: ordenar(contar(sel.map((c) => minus(attr(c, "UTM_CONTENT"))))),
