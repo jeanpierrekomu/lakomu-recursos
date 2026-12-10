@@ -115,14 +115,9 @@ export function contexto(cfg, env, css) {
     ruc: cfg.legal.ruc,
     contacto: cfg.legal.contacto,
     avisoUrl: cfg.legal.avisoUrl,
-    grupoUrl: gruposWhatsapp(env)[0] || Object.values(gruposPorCasa(cfg.formulario.casas, env)).flatMap((c) => c.grupos)[0] || "",
+    // Respaldo del botón de gracias (si no se sabe su kasa): un link general o, si no hay, el primer grupo de la kasa por defecto (no el de la primera de la lista).
+    grupoUrl: gruposWhatsapp(env)[0] || (gruposPorCasa(cfg.formulario.casas, env)[cfg.formulario.casas?.porDefecto]?.grupos[0]) || Object.values(gruposPorCasa(cfg.formulario.casas, env)).flatMap((c) => c.grupos)[0] || "",
     gruposJson: JSON.stringify(gruposWhatsapp(env)).replace(/</g, "\\u003c"),
-    // casas: nombre, línea y links de cada una. La página de gracias revela la casa y lleva a su grupo.
-    casasJson: JSON.stringify(Object.fromEntries((cfg.formulario.casas?.lista || []).map((c) => [c.id, { nombre: c.nombre, linea: c.linea, grupos: gruposPorCasa(cfg.formulario.casas, env)[c.id].grupos }]))).replace(/</g, "\\u003c"),
-    hayCasas: Boolean(cfg.formulario.casas?.lista?.length),
-    casasTitulo: cfg.formulario.casas?.titulo || "lo más importante: entra al grupo privado de WhatsApp",
-    casasBajada: cfg.formulario.casas?.bajada || `por ahí salen los avisos y el link de ${s.plataforma} de cada noche. sin el grupo te puedes perder el link`,
-    casasBoton: cfg.formulario.casas?.boton || "descubre tu casa",
     pixelId: pixelMeta(env),
     cuposTexto: s.cuposTexto || "",
     dolorHtml: dolorHtml(cfg),

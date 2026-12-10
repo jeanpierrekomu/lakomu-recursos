@@ -170,7 +170,7 @@
           <legend class="p-preg">hola. ¿cómo te llamas?</legend>
           <div class="campo">
             <label class="sr" for="f-nombre">tu nombre</label>
-            <input class="ctrl" id="f-nombre" name="nombre" type="text" autocomplete="given-name" autocapitalize="words" required maxlength="60" placeholder="tu nombre" aria-describedby="a-nombre e-nombre">
+            <input class="ctrl" id="f-nombre" name="nombre" type="text" enterkeyhint="next" autocomplete="given-name" autocapitalize="words" required maxlength="60" placeholder="tu nombre" aria-describedby="a-nombre e-nombre">
             <span class="ayuda" id="a-nombre">como quieres que te diga</span>
             <span class="err" id="e-nombre"></span>
           </div>
@@ -180,7 +180,7 @@
           <legend class="p-preg"><span data-hola></span>¿a qué correo te mandamos el link?</legend>
           <div class="campo">
             <label for="f-correo">tu correo</label>
-            <input class="ctrl" id="f-correo" name="correo" type="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" required maxlength="120" placeholder="nombre@correo.com" aria-describedby="a-correo e-correo">
+            <input class="ctrl" id="f-correo" name="correo" type="email" enterkeyhint="next" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" required maxlength="120" placeholder="nombre@correo.com" aria-describedby="a-correo e-correo">
             <span class="ayuda" id="a-correo">acá te llega la confirmación y el link</span>
             <span class="err" id="e-correo"></span>
           </div>
@@ -207,7 +207,7 @@
                 <option value="1">+1 EE. UU.</option>
               </select>
               <label class="sr" for="f-wa">número de WhatsApp</label>
-              <input class="ctrl" id="f-wa" name="whatsapp" type="tel" autocomplete="tel-national" inputmode="tel" maxlength="20" placeholder="999 999 999" {{#if waObligatorio}}required{{/if}} aria-describedby="a-wa e-wa">
+              <input class="ctrl" id="f-wa" name="whatsapp" type="tel" enterkeyhint="next" autocomplete="tel-national" inputmode="tel" maxlength="20" placeholder="999 999 999" {{#if waObligatorio}}required{{/if}} aria-describedby="a-wa e-wa">
             </div>
             <span class="ayuda" id="a-wa">solo para unirte al grupo privado del bootcamp</span>
             <span class="err" id="e-wa"></span>

@@ -386,7 +386,7 @@ dialog.onb{width:min(620px,100% - 32px);max-height:calc(100svh - 32px);padding:0
 .modo-pasos{padding:0 44px 36px}
 .modo-pasos .onb-cab{display:flex;align-items:center;gap:14px;position:sticky;top:0;z-index:2;background:var(--noche);padding:18px 0 14px;margin-bottom:22px}
 .modo-pasos .cerrar{position:static;flex:none}
-.onb-atras{flex:none;width:40px;height:40px;border-radius:50%;border:1px solid var(--linea-o);background:none;color:var(--crema);font-size:22px;line-height:1;cursor:pointer}
+.onb-atras{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid var(--linea-o);background:none;color:var(--crema);font-size:22px;line-height:1;cursor:pointer}
 .onb-atras:disabled{opacity:.25;cursor:default}
 .onb-prog{flex:1;height:4px;background:var(--linea-o);border-radius:4px;overflow:hidden}
 .onb-prog span{display:block;height:100%;width:0;background:var(--oro);transition:width .4s ease}
@@ -474,8 +474,7 @@ h1 .oro,h2 .oro{color:var(--oro)}
 .g-parar{display:block;margin:14px auto 0;background:none;border:0;color:var(--lav);font:inherit;font-size:14px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .g-nota{margin-top:10px;color:var(--lav);font-size:14px}
 /* casas: «descubre tu casa» y la revelación */
-.g-wa[hidden],.g-descubre[hidden],.g-casa[hidden]{display:none}
-.g-descubre{display:flex;justify-content:center;width:100%;margin-top:22px}
+.g-wa[hidden]{display:none}
 .g-casa{margin-top:22px;padding:22px 20px;border-radius:var(--radio);background:rgba(16,17,48,.55);border:1px dashed var(--oro);text-align:center;animation:entra-arriba .45s ease}
 .g-casa-ceja{font:500 12px/1.4 var(--X);letter-spacing:.22em;text-transform:uppercase;color:var(--lav)}
 .g-casa-nombre{margin-top:8px;font:700 30px/1.15 var(--H);color:var(--oro);outline:none}
