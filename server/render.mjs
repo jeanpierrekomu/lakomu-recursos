@@ -150,7 +150,8 @@ export function contexto(cfg, env, css) {
       isAccessibleForFree: true,
       location: { "@type": "VirtualLocation", url: siteUrl + "/" },
       organizer: { "@type": "Organization", name: "La Komu", url: siteUrl + "/" },
-      subEvent: noches.map((n, i) => ({ "@type": "Event", name: `${cfg.nombre} · noche ${i + 1}`, startDate: n.inicio, endDate: new Date(Date.parse(n.inicio) + cfg.duracionMin * 60000).toISOString(), eventAttendanceMode: "https://schema.org/OnlineEventAttendanceMode", location: { "@type": "VirtualLocation", url: siteUrl + "/" } })),
+      image: [siteUrl + "/assets/img/og-1200x630.jpg"],
+      subEvent: noches.map((n, i) => ({ "@type": "Event", name: `${cfg.nombre} · noche ${i + 1}`, description: cfg.bajada, image: [siteUrl + "/assets/img/og-1200x630.jpg"], startDate: n.inicio, endDate: new Date(Date.parse(n.inicio) + cfg.duracionMin * 60000).toISOString(), eventStatus: "https://schema.org/EventScheduled", eventAttendanceMode: "https://schema.org/OnlineEventAttendanceMode", isAccessibleForFree: true, location: { "@type": "VirtualLocation", url: siteUrl + "/" }, organizer: { "@type": "Organization", name: "La Komu", url: siteUrl + "/" }, offers: { "@type": "Offer", price: 0, priceCurrency: "USD", availability: "https://schema.org/InStock", url: siteUrl + "/", validFrom: new Date().toISOString().slice(0, 10) } })),
     }).replace(/</g, "\\u003c"),
   };
 }
