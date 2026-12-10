@@ -302,8 +302,14 @@ function seguir(){
     analizando = true; $("#onb-atras").disabled = true;
     if (an){
       p.hidden = true; an.hidden = false; $(".onb-pie").hidden = true;
+      cargaEscena();
       var lis = $$("li", an);
       lis.forEach(function(li, j){ li.classList.remove("ok"); setTimeout(function(){ li.classList.add("ok"); }, (j + 1) * msA / (lis.length + 1)); });
+      /* barra de carga de videojuego: se llena por bloques hasta el 100 % */
+      var bloques = $$(".a-bloques i", an), pct = $(".a-pct", an);
+      var pinta = function(){ var x = Math.min(100, Math.round((Date.now() - t0a) / msA * 100)), n = Math.floor(x / 100 * bloques.length);
+        bloques.forEach(function(b, j){ b.classList.toggle("ok", j < n); }); if (pct) pct.textContent = x + "%"; return x; };
+      pinta(); var ivA = setInterval(function(){ if (pinta() >= 100 || an.hidden) clearInterval(ivA); }, 90);
     }
     enviar(false, function(ok, err){
       var espera = Math.max(0, msA - (Date.now() - t0a));
@@ -324,8 +330,11 @@ function seguir(){
   }
   mostrar(actual + 1);
 }
+/* la escena pixel art de «Pablo analiza» se baja recién cuando se abre el registro (no pesa en la primera carga) */
+function cargaEscena(){ $$("#analiza img[data-src]").forEach(function(im){ im.src = im.getAttribute("data-src"); im.removeAttribute("data-src"); }); }
 function abrirOnb(){
   if (!onb) return false;
+  cargaEscena();
   if (!onb.open){ if (typeof onb.showModal === "function") onb.showModal(); else onb.setAttribute("open",""); }
   mostrar(actual);
   return true;

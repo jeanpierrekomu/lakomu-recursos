@@ -534,19 +534,47 @@ h1 .oro,h2 .oro{color:var(--oro)}
 .onb-pie[hidden]{display:none}
 .analiza{padding:24px 0 40px;text-align:center}
 .analiza[hidden]{display:none}
-.a-pablo{position:relative;width:110px;height:110px;margin:0 auto}
-.a-pablo img{width:110px;height:110px;border-radius:22px;animation:pablo 1.1s ease-in-out infinite}
-.a-lupa{position:absolute;right:-14px;bottom:-6px;width:40px;height:40px;border:5px solid var(--oro);border-radius:50%;animation:lupa 1.6s ease-in-out infinite}
-.a-lupa::after{content:"";position:absolute;width:6px;height:18px;background:var(--oro);border-radius:3px;right:-9px;bottom:-15px;transform:rotate(-45deg)}
-.a-titulo{margin-top:26px;font:700 24px/1.25 var(--H);color:var(--crema)}
+/* escena pixel art (la misma aldea del inicio): Pablo y Rodrigo se lanzan la moneda mientras se elige la kasa */
+.analiza{padding-top:8px}
+.a-escena{--t:1.5s;--n:4px;position:relative;width:100%;max-width:520px;margin:0 auto;aspect-ratio:8/5;padding:var(--n);background:var(--oro);
+  clip-path:polygon(0 calc(var(--n)*2),var(--n) calc(var(--n)*2),var(--n) var(--n),calc(var(--n)*2) var(--n),calc(var(--n)*2) 0,calc(100% - var(--n)*2) 0,calc(100% - var(--n)*2) var(--n),calc(100% - var(--n)) var(--n),calc(100% - var(--n)) calc(var(--n)*2),100% calc(var(--n)*2),100% calc(100% - var(--n)*2),calc(100% - var(--n)) calc(100% - var(--n)*2),calc(100% - var(--n)) calc(100% - var(--n)),calc(100% - var(--n)*2) calc(100% - var(--n)),calc(100% - var(--n)*2) 100%,calc(var(--n)*2) 100%,calc(var(--n)*2) calc(100% - var(--n)),var(--n) calc(100% - var(--n)),var(--n) calc(100% - var(--n)*2),0 calc(100% - var(--n)*2))}
+.a-marco{position:relative;display:block;width:100%;height:100%;overflow:hidden;background:#1b1a4f}
+.a-marco::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 36px rgba(16,17,48,.6);pointer-events:none}
+.a-fondo{display:block;width:100%;height:100%;object-fit:cover;image-rendering:pixelated;animation:a-respira 6s ease-in-out infinite alternate}
+.a-luz{position:absolute;left:var(--x);top:var(--y);width:22%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,rgba(255,196,84,.55),rgba(255,170,40,0) 65%);mix-blend-mode:screen;animation:a-parpadeo 1.8s steps(3) var(--d,0s) infinite;pointer-events:none}
+.a-luz-chica{width:14%}
+/* la moneda: va de las manos de Pablo (izquierda) a las de Rodrigo (derecha) y vuelve, girando por cuadros */
+.a-mx{position:absolute;left:42.5%;top:66%;width:6.2%;aspect-ratio:1;margin:-3.1% 0 0 -3.1%;animation:a-va var(--t) linear infinite alternate}
+.a-my{display:block;width:100%;height:100%;animation:a-salta var(--t) infinite}
+.a-moneda{display:block;width:100%;height:100%;image-rendering:pixelated;animation:a-gira .6s steps(1) infinite;filter:drop-shadow(0 0 6px rgba(255,200,60,.8))}
+.a-chispa{position:absolute;width:2.2%;aspect-ratio:1;background:#ffe9a8;opacity:0;
+  clip-path:polygon(40% 0,60% 0,60% 40%,100% 40%,100% 60%,60% 60%,60% 100%,40% 100%,40% 60%,0 60%,0 40%,40% 40%);animation:a-chispa calc(var(--t) * 2) steps(2) infinite}
+.a-ch1{left:44%;top:58%}
+.a-ch2{left:56%;top:56%;animation-delay:var(--t)}
+.a-titulo{margin-top:22px;font:700 22px/1.3 var(--H);color:var(--crema)}
+.a-cursor{display:inline-block;width:.5em;height:.9em;margin-left:6px;vertical-align:-.08em;background:var(--oro);animation:a-cursor 1s steps(1) infinite}
+.a-carga{display:flex;align-items:center;justify-content:center;gap:12px;margin:18px auto 0;max-width:360px}
+.a-bloques{flex:1;display:grid;grid-template-columns:repeat(12,1fr);gap:3px;padding:4px;border:3px solid var(--oro)}
+.a-bloques i{display:block;height:14px;background:rgba(251,169,32,.12)}
+.a-bloques i.ok{background:var(--oro);box-shadow:inset 0 -3px 0 rgba(0,0,0,.18),inset 0 3px 0 rgba(255,255,255,.3)}
+.a-pct{flex:none;min-width:3.4em;text-align:right;font:700 16px/1 var(--H);color:var(--oro);font-variant-numeric:tabular-nums}
+.analiza .a-pasos{margin-top:22px}
+.analiza .a-check{border-radius:0;border-width:3px;width:22px;height:22px}
+.analiza .a-pasos li.ok .a-check::after{width:8px;height:4px;border-width:0 0 3px 3px}
+@keyframes a-va{from{left:42.5%}to{left:58%}}
+@keyframes a-salta{0%,100%{transform:translateY(0);animation-timing-function:cubic-bezier(.3,.7,.5,1)}50%{transform:translateY(-190%);animation-timing-function:cubic-bezier(.5,0,.7,.3)}}
+@keyframes a-gira{0%,100%{transform:scaleX(1)}25%{transform:scaleX(.55)}50%{transform:scaleX(.15)}75%{transform:scaleX(.55)}}
+@keyframes a-parpadeo{0%{opacity:.75}33%{opacity:1}66%{opacity:.6}}
+@keyframes a-chispa{0%{opacity:1;transform:scale(1)}20%{opacity:0;transform:scale(1.6)}100%{opacity:0}}
+@keyframes a-cursor{50%{opacity:0}}
+@keyframes a-respira{from{transform:scale(1.02)}to{transform:scale(1.07) translateY(-1%)}}
+@media (prefers-reduced-motion:reduce){.a-fondo,.a-luz,.a-mx,.a-my,.a-moneda,.a-chispa,.a-cursor{animation:none}.a-mx{left:50%}.a-my{transform:translateY(-200%)}}
 .a-pasos{list-style:none;margin:26px auto 0;padding:0;max-width:330px;text-align:left}
 .a-pasos li{display:flex;align-items:center;gap:12px;padding:10px 0;color:var(--lav);font-size:16px;transition:color .3s}
 .a-check{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid var(--linea-o);display:grid;place-items:center;transition:background-color .3s,border-color .3s}
 .a-pasos li.ok{color:var(--crema)}
 .a-pasos li.ok .a-check{background:var(--oro);border-color:var(--oro)}
 .a-pasos li.ok .a-check::after{content:"";width:9px;height:5px;border-left:2px solid var(--noche);border-bottom:2px solid var(--noche);transform:rotate(-45deg) translate(1px,-1px)}
-@keyframes pablo{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-8px) rotate(3deg)}}
-@keyframes lupa{0%,100%{transform:translate(0,0)}50%{transform:translate(-18px,-10px)}}
 .onb-prog{position:relative;overflow:visible}
 .onb-prog span{border-radius:4px}
 .onb-prog::after{content:"";position:absolute;right:-6px;top:50%;width:16px;height:16px;margin-top:-8px;border-radius:50%;background:var(--noche);border:2px solid var(--linea-o);transition:background-color .4s,border-color .4s,transform .4s}
@@ -588,8 +616,6 @@ h1 .oro,h2 .oro{color:var(--oro)}
 @keyframes sube{0%{transform:translateY(14px);opacity:0}100%{transform:none;opacity:1}}
 @media (max-width:719px){.d-puntos li{flex-direction:row;align-items:center}.d-ico{flex:none;width:60px;height:60px;border-radius:16px}.d-ico svg{width:40px;height:40px}}
 @media (prefers-reduced-motion:reduce){.gk-sello,.gk-rayos,.g-kasa.abierta .gk-icono,.g-kasa.abierta #g-k-nombre{animation:none}}
-
-@media (prefers-reduced-motion:reduce){.a-pablo img,.a-lupa{animation:none}}
 
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
