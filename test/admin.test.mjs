@@ -15,7 +15,8 @@ const GRUPOS = { WHATSAPP_GRUPOS_AHORRADOR: "https://chat.whatsapp.com/A1,https:
 async function levantar(env, opciones = {}) {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), "lk-adm-"));
   const app = await crearApp({ DATA_DIR: dir, BREVO_API_KEY: "k", BREVO_LIST_ID: "45", ADMIN_TOKEN: TOKEN, ...GRUPOS, ...env }, { log: silencio, sinWorker: true, ...opciones });
-  await new Promise((ok) => app.server.listen(0, ok));
+  // 127.0.0.1 y no el comodín: en macOS otro programa puede tomar 127.0.0.1:<mismo puerto> mientras la prueba escucha en «::», y entonces las peticiones a 127.0.0.1 le llegan a él (404 «not found»)
+  await new Promise((ok) => app.server.listen(0, "127.0.0.1", ok));
   // unref: si una prueba falla a medias y no llega a cerrar el servidor, el proceso de la prueba igual termina (falla, no se cuelga)
   app.server.unref();
   return { ...app, url: `http://127.0.0.1:${app.server.address().port}`, dir };

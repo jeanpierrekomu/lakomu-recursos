@@ -56,7 +56,7 @@ async function brevoFalso() {
     if (req.method === "POST" && url.pathname === "/v3/smtp/email") { b.correos.push(cuerpo); return responder(201, { messageId: "m" }); }
     responder(404, {});
   });
-  await new Promise((r) => b.server.listen(0, r));
+  await new Promise((r) => b.server.listen(0, "127.0.0.1", r));
   b.server.unref();
   b.url = `http://127.0.0.1:${b.server.address().port}/v3`;
   b.cerrar = () => { b.server.closeAllConnections?.(); b.server.close(); };
@@ -66,7 +66,8 @@ async function brevoFalso() {
 async function levantar(env, opciones = {}) {
   const dir = env.DATA_DIR || (await fs.mkdtemp(path.join(os.tmpdir(), "lkb-")));
   const app = await crearApp({ DATA_DIR: dir, ...GRUPOS, ...env }, { log: silencio, sinWorker: true, ...opciones });
-  await new Promise((ok) => app.server.listen(0, ok));
+  // 127.0.0.1 y no el comodín: en macOS otro programa puede tomar 127.0.0.1:<mismo puerto> mientras la prueba escucha en «::», y entonces las peticiones a 127.0.0.1 le llegan a él (404 «not found»)
+  await new Promise((ok) => app.server.listen(0, "127.0.0.1", ok));
   // unref: si una prueba falla a medias y no llega a cerrar el servidor, el proceso de la prueba igual termina (falla, no se cuelga)
   app.server.unref();
   return { ...app, url: `http://127.0.0.1:${app.server.address().port}`, dir };
