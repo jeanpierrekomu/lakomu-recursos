@@ -554,8 +554,8 @@
     },
     "perfil": {
       "aprobado": false,
-      "foto": "rodrigo-libertad.webp",
-      "fotoAlt": "Rodrigo con los brazos abiertos en el escenario del retiro, frente al cartel «libertad financiera» de Pablo",
+      "foto": "rodrigo-jardin.webp",
+      "fotoAlt": "Rodrigo en el escenario de un evento de La Komu, de noche en un jardín, junto a Pablo, frente al público",
       "hitos": [
         [
           "Pablo",
@@ -569,8 +569,8 @@
         ]
       ],
       "falta": "",
-      "fotoAncho": 786,
-      "fotoAlto": 741
+      "fotoAncho": 860,
+      "fotoAlto": 1267
     },
     "web": "https://lakomu.org",
     "logoQueEs": "logo-komu",

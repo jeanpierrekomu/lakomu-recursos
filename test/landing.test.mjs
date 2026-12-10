@@ -196,7 +196,7 @@ test("calendario de diciembre, perfil de Rodrigo y onboarding por pasos", async 
     assert.equal((html.match(/class="c-d c-n"/g) || []).length, 3, "las 3 noches marcadas");
     assert.match(html, /data-f="2026-12-15" data-noche="0"/);
     assert.equal((html.match(/class="c-v"/g) || []).length, 1, "diciembre 2026 empieza martes");
-    assert.match(html, /src="\/assets\/img\/rodrigo-libertad\.webp"/);
+    assert.match(html, /src="\/assets\/img\/rodrigo-jardin\.webp"/);
     assert.match(html, /class="hitos"/);
     for (const paso of ["nombre", "correo", "whatsapp", "ocupacion", "negocioEtapa", "rubro", "ahorroMes", "invertir", "experiencia", "dolor", "meta", "final"]) assert.match(html, new RegExp(`data-paso="${paso}"`));
     assert.match(html, /name="p_ahorroMes" value="300_800"/);
