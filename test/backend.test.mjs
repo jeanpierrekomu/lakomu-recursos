@@ -637,3 +637,33 @@ test("SIGTERM en pleno despliegue: no se pierde ningún registro (lo que no sali
     assert.equal(b.contactos.size, N, "al volver salen todos, sin duplicados");
   } finally { for (const h of hijos) h.kill("SIGKILL"); b.cerrar(); }
 });
+
+test("cupos cerrados: desde sala.cierreRegistro ya no registra (410 en JSON, 303 al formulario), antes sí", async () => {
+  const b = await brevoFalso();
+  let reloj = Date.parse("2026-12-15T19:59:00-05:00");
+  const app = await levantar(envBrevo(b), { ahora: () => reloj });
+  try {
+    let r = await registro(app, { correo: "antes@ejemplo.com" });
+    assert.equal(r.status, 200, "un minuto antes del cierre todavía entra");
+    reloj = Date.parse("2026-12-15T20:00:00-05:00");
+    r = await registro(app, { correo: "tarde@ejemplo.com" });
+    assert.equal(r.status, 410);
+    const j = await r.json();
+    assert.equal(j.cerrado, true);
+    assert.ok(j.error.length > 10, "trae el mensaje para la persona");
+    r = await fetch(app.url + "/api/registro", { method: "POST", redirect: "manual", headers: { "content-type": "application/x-www-form-urlencoded" }, body: "nombre=Ana&correo=sinjs%40ejemplo.com" });
+    assert.equal(r.status, 303);
+    await drenar(app);
+    assert.ok(b.contactos.has("antes@ejemplo.com"));
+    assert.ok(!b.contactos.has("tarde@ejemplo.com"), "después del cierre nada llega a Brevo");
+  } finally { app.cerrar(); b.cerrar(); }
+});
+
+test("cupos cerrados: con cierreRegistro vacío no cierra nunca", async () => {
+  const b = await brevoFalso();
+  const app = await levantar(envBrevo(b), { ahora: () => Date.parse("2027-01-10T12:00:00Z"), ajustarCfg: (c) => { c.sala.cierreRegistro = ""; } });
+  try {
+    const r = await registro(app, { correo: "enero@ejemplo.com" });
+    assert.equal(r.status, 200);
+  } finally { app.cerrar(); b.cerrar(); }
+});

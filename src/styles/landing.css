@@ -624,3 +624,20 @@ h1 .oro,h2 .oro{color:var(--oro)}
 .paso-f:has(.kasa-elegida) .festejo{display:none}
 .g-festejo[hidden]{display:none}
 .g-kasa{margin-top:26px}
+
+/* ---- Pablo pensando (pose de «imagenes pablo», no pixel art; pedido de Jean 9-dic): se mece, ladea la cabeza y salen puntitos ---- */
+.a-pablo.pensando{position:relative;width:180px;height:196px;margin:0 auto}
+.a-pablo.pensando img{display:block;width:180px;height:180px;border-radius:0;transform-origin:50% 92%;animation:piensa 2.4s ease-in-out infinite;filter:drop-shadow(0 12px 20px rgba(0,0,0,.4))}
+@keyframes piensa{0%,100%{transform:translateY(0) rotate(-4deg)}30%{transform:translateY(-7px) rotate(2deg)}60%{transform:translateY(-2px) rotate(5deg)}}
+.a-puntos{position:absolute;left:50%;bottom:-8px;display:flex;gap:6px;transform:translateX(-50%)}
+.a-puntos i{width:7px;height:7px;border-radius:50%;background:var(--oro);opacity:.25;animation:punto 1.2s ease-in-out infinite}
+.a-puntos i:nth-child(2){animation-delay:.2s}.a-puntos i:nth-child(3){animation-delay:.4s}
+@keyframes punto{0%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-4px)}}
+@media (prefers-reduced-motion:reduce){.a-pablo.pensando img,.a-puntos i{animation:none}.a-puntos i{opacity:.7}}
+
+/* ---- cupos cerrados (reunión 9-dic, con Lucas): la página sigue, el registro no ---- */
+.cerrado .cupos{border-color:currentColor;color:inherit;opacity:.8}
+.cerrado .cupos::before{background:currentColor}
+.cerrado a.btn[href="#registro"]{opacity:.6}
+.cerrado .abrir-onb{opacity:.55;cursor:not-allowed}
+.cerrado-detalle{margin-top:18px;font-size:15px;opacity:.85}

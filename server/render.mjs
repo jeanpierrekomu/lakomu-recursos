@@ -135,7 +135,7 @@ export function contexto(cfg, env, css) {
     googleCalUrl: googleCalUrl(cfg),
     compartirUrl: "https://wa.me/?text=" + encodeURIComponent(compartirTxt),
     borradoTexto: new Intl.DateTimeFormat("es-PE", { day: "numeric", month: "long", year: "numeric", timeZone: "America/Lima" }).format(borrado),
-    datosJson: JSON.stringify({ noches: noches.map((n) => ({ inicio: n.inicio, dia: n.dia, fecha: n.fecha })), duracionMin: cfg.duracionMin, desfaseMs: cfg.desfaseUTC * 3600000, horaTexto: cfg.horaTexto, waObligatorio: cfg.formulario.whatsappObligatorio }).replace(/</g, "\\u003c"),
+    datosJson: JSON.stringify({ noches: noches.map((n) => ({ inicio: n.inicio, dia: n.dia, fecha: n.fecha })), duracionMin: cfg.duracionMin, desfaseMs: cfg.desfaseUTC * 3600000, horaTexto: cfg.horaTexto, cierre: cfg.sala.cierreRegistro || "", cerradoTexto: cfg.sala.cerradoTexto || "cupos cerrados", cerradoDetalle: cfg.sala.cerradoDetalle || "", waObligatorio: cfg.formulario.whatsappObligatorio }).replace(/</g, "\\u003c"),
     jsonld: JSON.stringify({
       "@context": "https://schema.org",
       "@type": "EventSeries",
@@ -281,12 +281,7 @@ function pasoKasaHtml(cfg, produccion) {
   if (k.modo === "asignada") {
     const a = k.analisis || {};
     return `<div class="analiza" id="analiza" role="status" aria-live="polite" hidden data-ms="${Number(a.ms) || 3600}">
-          <div class="a-escena" aria-hidden="true"><span class="a-marco">
-            <img class="a-fondo" alt="" width="640" height="400" data-src="/assets/img/analiza-escena.webp">
-            <span class="a-luz" style="--x:6%;--y:64%"></span><span class="a-luz" style="--x:96%;--y:64%;--d:-.7s"></span><span class="a-luz a-luz-chica" style="--x:76%;--y:86%;--d:-.3s"></span><span class="a-luz a-luz-chica" style="--x:53%;--y:19%;--d:-1.1s"></span>
-            <span class="a-chispa a-ch1"></span><span class="a-chispa a-ch2"></span>
-            <span class="a-mx"><span class="a-my"><img class="a-moneda" alt="" width="39" height="39" data-src="/assets/img/analiza-moneda.webp"></span></span>
-          </span></div>
+          <div class="a-pablo pensando" aria-hidden="true"><img alt="" width="180" height="180" data-src="/assets/img/pablo-pensando.webp"><span class="a-puntos"><i></i><i></i><i></i></span></div>
           <p class="a-titulo">${esc(a.titulo || "Pablo está analizando tus respuestas")}<span class="a-cursor" aria-hidden="true"></span></p>
           <div class="a-carga" aria-hidden="true"><span class="a-bloques">${"<i></i>".repeat(12)}</span><span class="a-pct">0%</span></div>
           <ol class="a-pasos">${(a.pasos || []).map((t) => `<li><span class="a-check" aria-hidden="true"></span>${esc(t)}</li>`).join("")}</ol>

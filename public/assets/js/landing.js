@@ -55,7 +55,22 @@ function pintar(){
   if (e.tipo === "paso") html = "<strong>ya pasó</strong> · quienes se registraron reciben la repetición por correo";
   $$("[data-cd-estado]").forEach(function(m){ m.innerHTML = html; });
 }
-pintar(); setInterval(pintar, 1000);
+/* ---------- cupos cerrados (reunión 9-dic): al empezar la noche 1 la página queda en pie, pero ya no registra ---------- */
+var CIERRE = D.cierre ? Date.parse(D.cierre) : NaN, cerrado = false;
+function cerrar(){
+  if (cerrado || !(ahora() >= CIERRE)) return;
+  cerrado = true;
+  document.documentElement.classList.add("cerrado");
+  /* los botones siguen llevando a #registro, donde se explica que ya cerró (el onboarding ya no se abre) */
+  $$('a.btn[href="#registro"]').forEach(function(a){ a.textContent = D.cerradoTexto; });
+  $$(".cupos").forEach(function(c){ c.textContent = D.cerradoTexto; });
+  var ab = $(".abrir-onb"); if (ab){ ab.textContent = D.cerradoTexto; ab.disabled = true; }
+  var intro = $(".reg-intro");
+  if (intro && D.cerradoDetalle){ var p = document.createElement("p"); p.className = "cerrado-detalle"; p.textContent = D.cerradoDetalle; intro.appendChild(p); }
+  var rf = $(".reg-form"); if (rf) rf.hidden = true;
+  if (window.__lkOnb && window.__lkOnb.open) window.__lkOnb.close();
+}
+pintar(); cerrar(); setInterval(function(){ pintar(); cerrar(); }, 1000);
 try {
   var zona = Intl.DateTimeFormat().resolvedOptions().timeZone;
   if (zona && zona !== "America/Lima" && zona !== "America/Bogota" && zona !== "America/Guayaquil"){
@@ -333,7 +348,7 @@ function seguir(){
 /* la escena pixel art de «Pablo analiza» se baja recién cuando se abre el registro (no pesa en la primera carga) */
 function cargaEscena(){ $$("#analiza img[data-src]").forEach(function(im){ im.src = im.getAttribute("data-src"); im.removeAttribute("data-src"); }); }
 function abrirOnb(){
-  if (!onb) return false;
+  if (!onb || cerrado) return false;
   cargaEscena();
   if (!onb.open){ if (typeof onb.showModal === "function") onb.showModal(); else onb.setAttribute("open",""); }
   mostrar(actual);
@@ -341,6 +356,7 @@ function abrirOnb(){
 }
 if (typeof HTMLDialogElement === "function"){
   onb = document.createElement("dialog");
+  window.__lkOnb = onb;
   onb.className = "onb"; onb.id = "onb"; onb.setAttribute("aria-labelledby", "onb-titulo");
   document.body.appendChild(onb); onb.appendChild(form);
   form.classList.add("modo-pasos");
