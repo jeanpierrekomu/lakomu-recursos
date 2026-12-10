@@ -32,6 +32,24 @@ function empaquetar(cuerpo, tipo, cache) {
   return e;
 }
 
+/**
+ * Todos los archivos de una carpeta (con subcarpetas): [{ rel, buf }]. Un archivo o carpeta que desaparece mientras se
+ * recorre (alguien lo borró justo en ese momento) se salta en vez de tumbar el arranque; cualquier otro error sí se lanza.
+ */
+async function leerArbol(raiz, rel = "") {
+  const sinEnoent = (e) => { if (e.code === "ENOENT") return null; throw e; };
+  const nombres = rel ? await fsp.readdir(path.join(raiz, rel)).catch(sinEnoent) : await fsp.readdir(raiz); // sin la carpeta raíz no se arranca
+  const out = [];
+  for (const n of (nombres || []).sort()) {
+    const r = path.join(rel, n), abs = path.join(raiz, r);
+    const st = await fsp.stat(abs).catch(sinEnoent);
+    if (!st) continue;
+    if (st.isDirectory()) out.push(...(await leerArbol(raiz, r)));
+    else if (st.isFile()) { const buf = await fsp.readFile(abs).catch(sinEnoent); if (buf) out.push({ rel: r, buf }); }
+  }
+  return out;
+}
+
 export async function crearApp(env = process.env, opciones = {}) {
   const log = opciones.log || console;
   const cfg = JSON.parse(await fsp.readFile(path.join(RAIZ, "config/evento.json"), "utf8"));
@@ -70,13 +88,13 @@ export async function crearApp(env = process.env, opciones = {}) {
   const archivos = new Map();
   const versiones = new Map();
   const pub = path.join(RAIZ, "public");
-  for (const f of (await fsp.readdir(pub, { recursive: true }))) {
-    const abs = path.join(pub, f);
-    if (!(await fsp.stat(abs)).isFile()) continue;
-    const ruta = "/" + f.split(path.sep).join("/");
-    const buf = await fsp.readFile(abs);
-    versiones.set(ruta, crypto.createHash("sha1").update(buf).digest("hex").slice(0, 10));
-    archivos.set(ruta, empaquetar(buf, TIPOS[path.extname(f)] || "application/octet-stream", "public, max-age=86400"));
+  // public/ y, solo en las pruebas, una carpeta aparte con archivos extra (así ninguna prueba escribe dentro del repo).
+  for (const raiz of [pub, ...(opciones.publicoExtra ? [opciones.publicoExtra] : [])]) {
+    for (const { rel, buf } of await leerArbol(raiz)) {
+      const ruta = "/" + rel.split(path.sep).join("/");
+      versiones.set(ruta, crypto.createHash("sha1").update(buf).digest("hex").slice(0, 10));
+      archivos.set(ruta, empaquetar(buf, TIPOS[path.extname(rel).toLowerCase()] || "application/octet-stream", "public, max-age=86400"));
+    }
   }
   // Fotos de personas: viven fuera de public/ hasta tener permiso. En revisión se sirven todas;
   // en producción solo las marcadas con permiso (y el Dockerfile no copia pendientes/).
@@ -251,6 +269,9 @@ export async function crearApp(env = process.env, opciones = {}) {
   // Dirección con la que se lleva la cuenta: solo IPs válidas; las IPv6 se agrupan por su red /64 (una persona tiene miles de direcciones ahí).
   function normalizarIp(x) {
     x = String(x || "").trim();
+    // algunos proxies escriben el puerto: «1.2.3.4:5678» o «[2800:200::1]:443» (Traefik no, pero no cuesta aceptarlo)
+    const conPuerto = /^\[([^\]]+)\](?::\d+)?$/.exec(x) || /^(\d{1,3}(?:\.\d{1,3}){3}):\d+$/.exec(x);
+    if (conPuerto) x = conPuerto[1];
     if (!net.isIP(x)) return "";
     if (net.isIPv4(x)) return x;
     const bajo = x.toLowerCase();
@@ -306,12 +327,13 @@ export async function crearApp(env = process.env, opciones = {}) {
         marketing: d.marketing, casillaVersion: cfg.formulario.casillaMarketingVersion,
         utm: d.utm, fuente: d.fuente, fecha: new Date().toISOString(), avisoVersion: cfg.formulario.avisoVersion,
       });
-      await recordatorios.completar(d.correo).catch(() => {});
-      if (d.espera) await cola.guardarRespuesta({ respuesta: d.espera, ocupacion: d.ocupacion, fuente: d.fuente });
     } catch (e) {
       log.error("no se pudo guardar el registro:", e);
       return json(res, 503, { ok: false, error: "no pudimos registrarte. intenta de nuevo en un momento" });
     }
+    // El registro ya está en disco: lo que sigue es secundario y si falla no puede convertirse en un «no pudimos registrarte».
+    await recordatorios.completar(d.correo).catch((e) => log.error("recordatorio:", e.message));
+    if (d.espera) await cola.guardarRespuesta({ respuesta: d.espera, ocupacion: d.ocupacion, fuente: d.fuente }).catch((e) => log.error("respuesta abierta:", e.message));
     if (esForm) { res.writeHead(303, { location: "/gracias/" }); return res.end(); }
     return json(res, 200, { ok: true, casa, kasa: casa, grupo });
   }
@@ -492,20 +514,26 @@ export async function crearApp(env = process.env, opciones = {}) {
     res.end();
   }
 
-  const espera = (ms) => new Promise((ok) => setTimeout(ok, ms));
-  /** Apagado ordenado (SIGTERM en un Deploy): deja de aceptar, termina lo que está en vuelo, vacía lo pendiente en disco y recién ahí sale. */
-  async function apagar(topeMs = 7000) {
-    if (cerrando) return;
-    cerrando = true;
-    const hasta = Date.now() + topeMs;
-    const cerrado = new Promise((ok) => server.close(ok)); // en Node 19+ cierra también las conexiones ociosas
-    server.closeIdleConnections?.();
-    await Promise.race([cerrado, espera(topeMs)]);
-    recordatorios.parar();
-    await cola.cerrar(Math.max(500, hasta + 2000 - Date.now())); // una vuelta a Brevo a medias se termina; lo demás queda en cola/
-    await visitas.parar();
-    clearInterval(purga); clearInterval(limpieza);
-    server.closeAllConnections?.();
+  /**
+   * Apagado ordenado (SIGTERM en un Deploy): deja de aceptar, termina lo que está en vuelo, vacía lo pendiente en disco y recién ahí sale.
+   * Termina siempre: como mucho topeMs esperando a las conexiones y 2 s más a la vuelta de la cola (docker stop da 10 s).
+   */
+  let apagado = null;
+  function apagar(topeMs = 7000) {
+    return (apagado ||= (async () => {
+      cerrando = true;
+      const hasta = Date.now() + topeMs;
+      let tope;
+      const cerrado = new Promise((ok) => server.close(() => ok())); // en Node 19+ cierra también las conexiones ociosas
+      server.closeIdleConnections?.();
+      await Promise.race([cerrado, new Promise((ok) => { tope = setTimeout(ok, topeMs); })]);
+      clearTimeout(tope);
+      recordatorios.parar();
+      clearInterval(purga); clearInterval(limpieza);
+      await cola.cerrar(Math.max(500, hasta + 2000 - Date.now())); // una vuelta a Brevo a medias se termina; lo demás queda en cola/
+      await visitas.parar();
+      server.closeAllConnections?.(); // lo que siga abierto (una conexión colgada) no frena la salida
+    })());
   }
 
   const server = http.createServer((req, res) => {
@@ -516,13 +544,19 @@ export async function crearApp(env = process.env, opciones = {}) {
   });
   server.keepAliveTimeout = 65000;
   server.headersTimeout = 66000;
-  return { server, cola, ctx, visitas, recordatorios, reparto, apagar, cerrar: () => { cola.parar(); visitas.parar(); recordatorios.parar(); clearInterval(purga); clearInterval(limpieza); server.close(); } };
+  // cerrar(): el cierre inmediato de las pruebas. Corta también las conexiones keep-alive (si no, una que estaba en uso al cerrar
+  // deja vivo el proceso de la prueba ~65 s, lo que dura keepAliveTimeout).
+  const cerrar = () => { cola.parar(); visitas.parar(); recordatorios.parar(); clearInterval(purga); clearInterval(limpieza); server.close(); server.closeAllConnections?.(); };
+  return { server, cola, ctx, visitas, recordatorios, reparto, apagar, cerrar };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { server, apagar } = await crearApp();
   const puerto = Number(process.env.PORT) || 3000;
-  server.listen(puerto, () => console.log(`landing en http://localhost:${puerto} · modo ${process.env.MODO || "prueba"}`));
+  // Si no se puede abrir el puerto, se sale con error (para que Docker lo reinicie) en vez de quedar vivo sin atender a nadie.
+  const alAbrir = (e) => { console.error(`no se pudo abrir el puerto ${puerto}:`, e.message); process.exit(1); };
+  server.once("error", alAbrir);
+  server.listen(puerto, () => { server.removeListener("error", alAbrir); console.log(`landing en http://localhost:${puerto} · modo ${process.env.MODO || "prueba"}`); });
   // Un error suelto no tumba la web: queda en el log. Los registros ya están en disco (cola/) y los datos no dependen de la memoria.
   process.on("unhandledRejection", (e) => console.error("promesa sin atender:", e));
   process.on("uncaughtException", (e) => console.error("error no capturado:", e));

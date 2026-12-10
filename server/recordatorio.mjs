@@ -103,7 +103,9 @@ export class Recordatorios {
         try {
           while (this.sucio) {
             this.sucio = false;
-            const tmp = this.archivo + ".tmp";
+            // .tmp propio de cada escritura: en un Deploy el contenedor viejo y el nuevo comparten /data unos segundos,
+            // y con un .tmp común uno podía renombrar el archivo a medio escribir del otro.
+            const tmp = `${this.archivo}.${process.pid}-${crypto.randomBytes(4).toString("hex")}.tmp`;
             await fs.writeFile(tmp, JSON.stringify(this.datos));
             await fs.rename(tmp, this.archivo);
           }

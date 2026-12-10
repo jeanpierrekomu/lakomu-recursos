@@ -90,7 +90,10 @@ export class Cola {
   async cerrar(max = 4000) {
     this.parar();
     this.cerrando = true;
-    if (this.actual) await Promise.race([this.actual.catch(() => {}), new Promise((r) => setTimeout(r, max))]);
+    if (!this.actual) return;
+    let t;
+    await Promise.race([this.actual.catch(() => {}), new Promise((r) => { t = setTimeout(r, max); })]);
+    clearTimeout(t);
   }
 
   /** Procesa lo que haya en la cola, de a 50 y sin esperar un segundo entre tandas mientras haya avance. */

@@ -63,11 +63,19 @@ export class Visitas {
     this.pendiente.unref?.();
   }
 
-  async guardar() {
-    // un nombre propio por escritura: dos guardados a la vez (el reloj y el cierre del servidor) no se pisan
-    const tmp = `${this.archivo}.${process.pid}.${crypto.randomBytes(4).toString("hex")}.tmp`;
-    await fsp.writeFile(tmp, JSON.stringify({ dias: this.dias }));
-    await fsp.rename(tmp, this.archivo);
+  /**
+   * Las escrituras van en fila (cada una con la foto del momento en que le toca), así la última en terminar siempre es la más nueva;
+   * y cada una usa su propio .tmp, así no se pisan con las de otro proceso (el contenedor viejo y el nuevo en un Deploy).
+   */
+  guardar() {
+    const escribir = async () => {
+      const tmp = `${this.archivo}.${process.pid}-${crypto.randomBytes(4).toString("hex")}.tmp`;
+      await fsp.writeFile(tmp, JSON.stringify({ dias: this.dias }));
+      await fsp.rename(tmp, this.archivo);
+    };
+    const p = (this.fila || Promise.resolve()).then(escribir, escribir);
+    this.fila = p.catch(() => {});
+    return p;
   }
 
   async parar() {
