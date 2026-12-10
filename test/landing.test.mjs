@@ -579,3 +579,57 @@ test("reunión 9-dic (2ª parte): la kasa no se dice antes de tocar el botón; s
     assert.ok(kasas.every((k) => k.svg.startsWith("<svg") && k.grupo), "cada kasa con su dibujo y su mensaje");
   } finally { app.cerrar(); }
 });
+
+test("registro a medias: a las 3 horas le llega un solo correo «te falta un paso», salvo que haya terminado", async () => {
+  const { horaLima, cierreRegistro } = await import("../server/recordatorio.mjs");
+  let reloj = Date.parse("2026-12-10T14:00:00Z"); // 9 a. m. en Lima
+  const llamadas = [];
+  const enLista45 = new Set();
+  const fetchFalso = async (u, o = {}) => {
+    const url = new URL(u);
+    llamadas.push({ metodo: o.method || "GET", ruta: url.pathname, cuerpo: o.body ? JSON.parse(o.body) : null });
+    if (url.pathname.startsWith("/v3/contacts/") && (o.method || "GET") === "GET") {
+      const correo = decodeURIComponent(url.pathname.split("/").pop());
+      return new Response(JSON.stringify({ email: correo, listIds: enLista45.has(correo) ? [7, 9] : [9], attributes: { REGISTRO_COMPLETO: enLista45.has(correo) } }), { status: 200 });
+    }
+    return new Response(JSON.stringify({ messageId: "x" }), { status: 201 });
+  };
+  const env = { BREVO_API_KEY: "k", BREVO_LIST_ID: "7", BREVO_LIST_ID_INCOMPLETOS: "9", RECORDATORIO_REMITENTE: "rodrigo@usapablo.com", SITE_URL: "https://lakomu.org" };
+  const app = await levantar(env, { fetchImpl: fetchFalso, ahora: () => reloj });
+  try {
+    const lead = (correo, nombre = "Ana Pérez") => fetch(app.url + "/api/lead", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ nombre, correo, whatsapp: "987654321", mayor18: true, ms: 5000 }) });
+    await lead("ana@ejemplo.com");
+    await lead("ana@ejemplo.com"); // volvió a empezar: no se agenda dos veces
+    await lead("beto@ejemplo.com", "Beto");
+    await lead("caro@ejemplo.com", "Caro");
+    // Caro terminó el registro en la web; Beto terminó desde otro lado (Brevo ya lo tiene en la lista de registrados)
+    await fetch(app.url + "/api/registro", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...base, correo: "caro@ejemplo.com" }) });
+    enLista45.add("beto@ejemplo.com");
+    assert.equal(app.recordatorios.estado().pendientes, 2);
+    await app.recordatorios.vuelta();
+    assert.equal(llamadas.filter((l) => l.ruta === "/v3/smtp/email").length, 0, "antes de las 3 horas no sale nada");
+    reloj += 3 * 3600000;
+    await app.recordatorios.vuelta();
+    const correos = llamadas.filter((l) => l.ruta === "/v3/smtp/email");
+    assert.equal(correos.length, 1, "solo a Ana: Beto y Caro ya terminaron");
+    const c = correos[0].cuerpo;
+    assert.deepEqual(c.to, [{ email: "ana@ejemplo.com", name: "Ana Pérez" }]);
+    assert.deepEqual(c.sender, { email: "rodrigo@usapablo.com", name: "Rodrigo de La Komu" });
+    assert.match(c.subject, /^Ana, te falta un paso/);
+    assert.match(c.htmlContent, /https:\/\/lakomu\.org\/bootcamp\/\?utm_source=email&amp;utm_medium=correo&amp;utm_campaign=bootcamp-dic-2026&amp;utm_content=recordatorio-incompleto/);
+    assert.equal(app.recordatorios.estado().pendientes, 0);
+    await lead("ana@ejemplo.com");
+    reloj += 4 * 3600000;
+    await app.recordatorios.vuelta();
+    assert.equal(llamadas.filter((l) => l.ruta === "/v3/smtp/email").length, 1, "nunca dos veces a la misma persona");
+    const salud = await (await fetch(app.url + "/healthz")).text();
+    assert.doesNotMatch(salud, /@/, "healthz no muestra correos");
+  } finally { app.cerrar(); }
+  // de noche no se escribe y después del cierre del registro ya no se manda nada
+  assert.equal(horaLima(Date.parse("2026-12-11T03:00:00Z")), 22);
+  const cfg = JSON.parse(await fs.readFile(new URL("../config/evento.json", import.meta.url), "utf8"));
+  assert.equal(new Date(cierreRegistro(cfg)).toISOString(), "2026-12-16T00:30:00.000Z", "7:30 p. m. del 15 en Lima");
+  // sin remitente queda apagado
+  const apagado = await levantar({ BREVO_API_KEY: "k", BREVO_LIST_ID: "7", BREVO_LIST_ID_INCOMPLETOS: "9" }, { fetchImpl: fetchFalso });
+  try { assert.equal(apagado.recordatorios.activo(), false); } finally { apagado.cerrar(); }
+});

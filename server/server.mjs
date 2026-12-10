@@ -11,6 +11,7 @@ import { render, minCss, contexto, ics, fotosVisibles, OCUPACION_TEXTOS } from "
 import { casaDe, gruposWhatsapp, gruposPorCasa, todosLosGrupos, pixelMeta } from "./casas.mjs";
 import { validarRegistro, OCUPACIONES } from "./validar.mjs";
 import { Cola } from "./cola.mjs";
+import { Recordatorios } from "./recordatorio.mjs";
 import { Visitas, contactosDeLista, resumen, diaLima, PERIODOS } from "./metricas.mjs";
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -125,8 +126,17 @@ export async function crearApp(env = process.env, opciones = {}) {
   const visitas = new Visitas({ dir: env.DATA_DIR || path.join(RAIZ, "data"), log });
   await visitas.iniciar();
   if (!opciones.sinWorker) cola.arrancar();
+  // Correo «te falta un paso» para el registro a medias. Se apaga sin RECORDATORIO_REMITENTE.
+  const remitente = String(env.RECORDATORIO_REMITENTE || "").trim();
+  const recordatorios = new Recordatorios({
+    dir: env.DATA_DIR || path.join(RAIZ, "data"), cfg, sitio: env.SITE_URL, log, fetchImpl: opciones.fetchImpl,
+    horas: Number(env.RECORDATORIO_HORAS) || 3, ahora: opciones.ahora,
+    brevo: { ...cola.brevo, remitente: /^[^@\s]+@[^@\s]+$/.test(remitente) ? { email: remitente, name: env.RECORDATORIO_NOMBRE || "Rodrigo de La Komu" } : null },
+  });
+  await recordatorios.iniciar();
+  if (!opciones.sinWorker) recordatorios.arrancar();
   await cola.purgar(cfg.borradoDatos);
-  const purga = setInterval(() => cola.purgar(cfg.borradoDatos).catch(() => {}), 6 * 3600 * 1000);
+  const purga = setInterval(() => { cola.purgar(cfg.borradoDatos).catch(() => {}); recordatorios.purgar(cfg.borradoDatos).catch(() => {}); }, 6 * 3600 * 1000);
   purga.unref?.();
 
   // ---- límite por IP (generoso: en Perú muchas personas salen por la misma IP del operador) ----
@@ -222,6 +232,7 @@ export async function crearApp(env = process.env, opciones = {}) {
         marketing: d.marketing, casillaVersion: cfg.formulario.casillaMarketingVersion,
         utm: d.utm, fuente: d.fuente, fecha: new Date().toISOString(), avisoVersion: cfg.formulario.avisoVersion,
       });
+      await recordatorios.completar(d.correo).catch(() => {});
       if (d.espera) await cola.guardarRespuesta({ respuesta: d.espera, ocupacion: d.ocupacion, fuente: d.fuente });
     } catch (e) {
       log.error("no se pudo guardar el registro:", e);
@@ -245,6 +256,7 @@ export async function crearApp(env = process.env, opciones = {}) {
     const d = v.datos;
     try {
       await cola.encolar({ incompleto: true, nombre: d.nombre, correo: d.correo, whatsapp: d.whatsapp, utm: d.utm, fuente: d.fuente, fecha: new Date().toISOString(), avisoVersion: cfg.formulario.avisoVersion });
+      await recordatorios.agendar(d.correo, d.nombre);
     } catch (e) {
       log.error("no se pudo guardar el lead:", e);
     }
@@ -326,7 +338,7 @@ export async function crearApp(env = process.env, opciones = {}) {
       if (req.method !== "POST") return json(res, 405, { ok: false });
       return registro(req, res);
     }
-    if (p === "/healthz") return json(res, 200, { ok: true, ...(await cola.estado()) });
+    if (p === "/healthz") return json(res, 200, { ok: true, ...(await cola.estado()), recordatorios: recordatorios.activo() ? recordatorios.estado() : "apagado" });
     if (p === "/api/admin/metricas") {
       { const a = autorizado(req); if (a !== true) return rechazoAdmin(res, a); }
       if (!cola.listo()) return json(res, 503, { ok: false, error: "Brevo no está configurado (BREVO_API_KEY y BREVO_LIST_ID)" });
@@ -362,7 +374,7 @@ export async function crearApp(env = process.env, opciones = {}) {
   });
   server.keepAliveTimeout = 65000;
   server.headersTimeout = 66000;
-  return { server, cola, ctx, visitas, cerrar: () => { cola.parar(); visitas.parar(); clearInterval(purga); clearInterval(limpieza); server.close(); } };
+  return { server, cola, ctx, visitas, recordatorios, cerrar: () => { cola.parar(); visitas.parar(); recordatorios.parar(); clearInterval(purga); clearInterval(limpieza); server.close(); } };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
