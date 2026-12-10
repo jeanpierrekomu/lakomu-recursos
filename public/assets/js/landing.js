@@ -329,7 +329,7 @@ function seguir(){
     enviar(false, function(ok, err){
       var espera = Math.max(0, msA - (Date.now() - t0a));
       setTimeout(function(){
-      if (an){ an.hidden = true; $(".onb-pie").hidden = false; var pv2 = $(".a-video", an); if (pv2) try { pv2.pause(); } catch(e){} }
+      if (an){ an.hidden = true; $(".onb-pie").hidden = false; }
       sig.removeAttribute("aria-busy"); sig.disabled = false; sig.textContent = "seguir"; analizando = false; $("#onb-atras").disabled = false;
       if (!ok){ p.hidden = false; var res = $("#resumen-err"); res.hidden = false; res.textContent = err; res.focus(); return; }
       $("#resumen-err").hidden = true;
