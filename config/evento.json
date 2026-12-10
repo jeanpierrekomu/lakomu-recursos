@@ -515,7 +515,7 @@
         "texto": "Pablo ya eligió tu kasa. mira el video de Rodrigo y toca el botón para descubrirla",
         "video": "",
         "poster": "",
-        "falta": "el video vertical de Rodrigo (~1 min): qué va a pasar en el bootcamp y que descubran su kasa abajo. Va en public/assets/video/ y su ruta en formulario.kasa.elegida.video"
+        "falta": "el video horizontal (16:9) de Rodrigo (~1 min): qué va a pasar en el bootcamp y que descubran su kasa abajo. Va en public/assets/video/ y su ruta en formulario.kasa.elegida.video"
       },
       "_nota2": "reunión 9-dic (2ª parte): después de Pablo NO se dice la kasa. Sale «ya fue elegida» + video de Rodrigo + «descubre tu kasa». Al tocarlo, animación «eres de la Kasa…», y recién ahí el contador de 5 s al grupo de esa kasa"
     },

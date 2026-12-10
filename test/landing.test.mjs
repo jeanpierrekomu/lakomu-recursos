@@ -304,7 +304,7 @@ test("reunión 9-dic (2ª parte): la kasa no se dice antes de tocar el botón; s
     const final = html.slice(html.indexOf('data-paso="final"'), html.indexOf('id="f-enviar"'));
     assert.match(final, /Pablo ya eligió tu kasa/);
     assert.doesNotMatch(final, /Kasa del/, "el último paso no dice cuál es");
-    assert.match(final, /class="kv kv-vacio"/, "espacio del video vertical en revisión");
+    assert.match(final, /class="kv kv-vacio"/, "espacio del video horizontal en revisión");
     assert.equal((html.match(/class="d-ico"/g) || []).length, 3, "el dolor con dibujitos");
     const g = await (await fetch(app.url + "/gracias/")).text();
     assert.match(g, /id="gk-revela"/);

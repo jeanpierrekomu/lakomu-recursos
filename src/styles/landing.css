@@ -560,7 +560,7 @@ h1 .oro,h2 .oro{color:var(--oro)}
 .ke-texto{display:flex;align-items:center;gap:12px;font-size:17px;line-height:1.45;color:var(--crema)}
 .ke-candado{flex:none;width:44px;height:44px;border-radius:12px;background:rgba(251,169,32,.12);display:grid;place-items:center;filter:grayscale(1) brightness(.8)}
 .ke-candado svg{width:30px;height:30px}
-.kv{margin:16px auto 4px;width:min(260px,70vw);aspect-ratio:9/16;border-radius:16px;overflow:hidden;background:#000}
+.kv{margin:16px 0 4px;width:100%;aspect-ratio:16/9;border-radius:16px;overflow:hidden;background:#000}
 .kv video{width:100%;height:100%;object-fit:cover;display:block}
 .kv-vacio{display:grid;place-items:center;padding:20px;text-align:center;border:2px dashed var(--linea-o);background:rgba(255,255,255,.03);color:var(--lav);font-size:14px}
 .g-kasa{position:relative;overflow:hidden;text-align:center;padding:34px 24px 30px}

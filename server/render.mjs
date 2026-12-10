@@ -258,14 +258,14 @@ function dolorHtml(cfg) {
 </section>`;
 }
 
-/** 9-dic: último paso. La kasa no se dice: «ya fue elegida» + video vertical de Rodrigo. */
+/** 9-dic: último paso. La kasa no se dice: «ya fue elegida» + video horizontal de Rodrigo. */
 function kasaElegidaHtml(cfg, produccion) {
   const k = cfg.formulario.kasa;
   if (!k?.mostrar || k.modo !== "asignada" || !k.elegida) return "";
   const e = k.elegida;
   const video = e.video
-    ? `<div class="kv"><video src="${esc(e.video)}"${e.poster ? ` poster="${esc(e.poster)}"` : ""} controls playsinline preload="metadata" width="360" height="640"></video></div>`
-    : !produccion ? `<div class="kv kv-vacio"><span>aquí va el video vertical de Rodrigo (~1 min)</span></div><p class="nota-revision izq">vista de revisión · falta: ${esc(e.falta || "el video")}</p>` : "";
+    ? `<div class="kv"><video src="${esc(e.video)}"${e.poster ? ` poster="${esc(e.poster)}"` : ""} controls playsinline preload="metadata" width="640" height="360"></video></div>`
+    : !produccion ? `<div class="kv kv-vacio"><span>aquí va el video horizontal de Rodrigo (~1 min)</span></div><p class="nota-revision izq">vista de revisión · falta: ${esc(e.falta || "el video")}</p>` : "";
   return `<div class="kasa-elegida solo-pasos"><p class="ke-texto"><span class="ke-candado" aria-hidden="true">${icono("chancho")}</span>${esc(e.texto)}</p>${video}</div>`;
 }
 
