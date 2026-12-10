@@ -87,7 +87,7 @@ export async function crearApp(env = process.env, opciones = {}) {
     const sinCodigo = html.replace(/<(script|style)[\s\S]*?<\/\1>/g, "");
     const marca = sinCodigo.match(/\[(PENDIENTE|CONFIRMAR|LINK|URL)[^\]]*\]/);
     if (marca && produccion) throw new Error(`${archivo} tiene una marca sin resolver: ${marca[0]}`);
-    archivos.set(ruta, empaquetar(html, TIPOS[".html"], "public, max-age=60, stale-while-revalidate=600"));
+    archivos.set(ruta, empaquetar(html, TIPOS[".html"], produccion ? "public, max-age=60, stale-while-revalidate=600" : "no-cache"));
   }
   archivos.set("/calendario.ics", empaquetar(ics(cfg), TIPOS[".ics"], "public, max-age=3600"));
   archivos.set("/robots.txt", empaquetar(produccion ? `User-agent: *\nAllow: /\nDisallow: /gracias/\nDisallow: /api/\n` : "User-agent: *\nDisallow: /\n", TIPOS[".txt"], "public, max-age=3600"));
