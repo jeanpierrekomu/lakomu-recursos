@@ -645,3 +645,22 @@ test("links cortos: /rodrigo, /komu, /correo… llevan a la landing con sus UTM,
   assert.equal(destinoCorto("/rodrigo", "?fbclid=abc"), "/bootcamp/?utm_campaign=bootcamp-dic-2026&utm_source=instagram&utm_medium=organico&utm_content=bio-rodrigo&fbclid=abc");
   for (const r of ["/", "/bootcamp/", "/gracias/", "/admin", "/toString", "/__proto__", "/rodrigo/x"]) assert.equal(destinoCorto(r), null, r);
 });
+
+test("/grupo/ (correo de bienvenida): «ahorrador 1» va al grupo 1 de su kasa, sin número a uno de su kasa, y lo desconocido a la kasa por defecto", async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "lk-g-"));
+  const env = { DATA_DIR: dir, WHATSAPP_GRUPOS_AHORRADOR: "https://chat.whatsapp.com/AH1,https://chat.whatsapp.com/AH2", WHATSAPP_GRUPOS_EMPRENDEDOR: "https://chat.whatsapp.com/EM1,https://chat.whatsapp.com/EM2", WHATSAPP_GRUPOS_INVERSIONISTA: "https://chat.whatsapp.com/IN1,https://chat.whatsapp.com/IN2" };
+  const app = await crearApp(env, { log: silencio, sinWorker: true });
+  await new Promise((ok) => app.server.listen(0, "127.0.0.1", ok));
+  app.server.unref();
+  const base = `http://127.0.0.1:${app.server.address().port}`;
+  const a = async (r) => { const x = await fetch(base + r, { redirect: "manual" }); assert.equal(x.status, 302, r); assert.equal(x.headers.get("cache-control"), "no-store"); return x.headers.get("location"); };
+  try {
+    assert.equal(await a("/grupo/ahorrador%201"), "https://chat.whatsapp.com/AH1");
+    assert.equal(await a("/grupo/inversionista%202"), "https://chat.whatsapp.com/IN2");
+    assert.equal(await a("/grupo/Emprendedor-1"), "https://chat.whatsapp.com/EM1");
+    assert.equal(await a("/grupo/emprendedor+2"), "https://chat.whatsapp.com/EM2");
+    assert.match(await a("/grupo/inversionista"), /IN[12]$/);
+    assert.match(await a("/grupo/inversionista%209"), /IN[12]$/, "un número que no existe no rompe: toca uno de su kasa");
+    for (const r of ["/grupo/", "/grupo", "/grupo/cualquiera", "/grupo/%E0%A4%A"]) assert.match(await a(r), /AH[12]$/, r);
+  } finally { await app.cerrar?.(); app.server.close(); }
+});
