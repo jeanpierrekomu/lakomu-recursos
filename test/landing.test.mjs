@@ -244,7 +244,7 @@ test("producción: con todo aprobado arranca, sin noindex y sin las fotos que no
     assert.doesNotMatch(html, /name="robots" content="noindex"/);
     assert.doesNotMatch(html, /komu-terraza|komu-local|komu-grupo-jardin/, "las fotos sin permiso escrito no salen");
     assert.doesNotMatch(html, /vista de revisión/);
-    assert.equal((await fetch(app.url + "/assets/fotos/komu-terraza.jpg", { redirect: "manual" })).status, 302);
+    assert.equal((await fetch(app.url + "/assets/fotos/komu-terraza.jpg", { redirect: "manual" })).status, 404);
     assert.match(await (await fetch(app.url + "/robots.txt")).text(), /Allow: \//);
   } finally { app.cerrar(); }
   // sin las aprobaciones, no arranca

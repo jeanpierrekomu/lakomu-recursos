@@ -15,7 +15,9 @@ import { Recordatorios } from "./recordatorio.mjs";
 import { Visitas, contactosDeLista, resumen, diaLima, PERIODOS } from "./metricas.mjs";
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const TIPOS = { ".jpeg": "image/jpeg", ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".json": "application/json", ".svg": "image/svg+xml", ".webp": "image/webp", ".jpg": "image/jpeg", ".png": "image/png", ".woff2": "font/woff2", ".ics": "text/calendar; charset=utf-8", ".txt": "text/plain; charset=utf-8", ".ico": "image/x-icon" };
+const TIPOS = { ".jpeg": "image/jpeg", ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".json": "application/json", ".svg": "image/svg+xml", ".webp": "image/webp", ".jpg": "image/jpeg", ".png": "image/png", ".woff2": "font/woff2", ".ics": "text/calendar; charset=utf-8", ".txt": "text/plain; charset=utf-8", ".ico": "image/x-icon",
+  // video y audio: sin el tipo correcto (y sin Range) Safari de iPhone no los reproduce
+  ".mp4": "video/mp4", ".m4v": "video/mp4", ".mov": "video/quicktime", ".webm": "video/webm", ".mp3": "audio/mpeg", ".m4a": "audio/mp4", ".vtt": "text/vtt; charset=utf-8", ".gif": "image/gif", ".avif": "image/avif" };
 const COMPRIMIBLE = /\.(html|css|js|json|svg|ics|txt)$/;
 
 function empaquetar(cuerpo, tipo, cache) {
@@ -104,8 +106,9 @@ export async function crearApp(env = process.env, opciones = {}) {
   archivos.set("/calendario.ics", empaquetar(ics(cfg), TIPOS[".ics"], "public, max-age=3600"));
   const base = String(env.SITE_URL || "").replace(/\/+$/, "");
   archivos.set("/robots.txt", empaquetar(produccion ? `User-agent: *\nAllow: /\nDisallow: /gracias/\nDisallow: /api/\nDisallow: /admin/\n${base ? `Sitemap: ${base}/sitemap.xml\n` : ""}` : "User-agent: *\nDisallow: /\n", TIPOS[".txt"], "public, max-age=3600"));
-  // sitemap para que Google vuelva a leer el sitio (antes en lakomu.org estaba la calculadora de Lovable)
-  if (produccion && base) archivos.set("/sitemap.xml", empaquetar(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${["/", "/bootcamp/", "/privacidad/"].map((u) => `  <url><loc>${base}${u}</loc><lastmod>${new Date().toISOString().slice(0, 10)}</lastmod></url>`).join("\n")}\n</urlset>\n`, "application/xml; charset=utf-8", "public, max-age=3600"));
+  // sitemap para que Google vuelva a leer el sitio (antes en lakomu.org estaba la calculadora de Lovable).
+  // Solo la URL canónica: /bootcamp/ es la misma página (canonical a «/») y /privacidad/ lleva noindex, y un sitemap no debe listar ni duplicados ni noindex.
+  if (produccion && base) archivos.set("/sitemap.xml", empaquetar(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${["/"].map((u) => `  <url><loc>${base}${u}</loc><lastmod>${new Date().toISOString().slice(0, 10)}</lastmod></url>`).join("\n")}\n</urlset>\n`, "application/xml; charset=utf-8", "public, max-age=3600"));
 
   // ---- cola de registros ----
   const cola = new Cola({
@@ -141,11 +144,12 @@ export async function crearApp(env = process.env, opciones = {}) {
 
   // ---- límite por IP (generoso: en Perú muchas personas salen por la misma IP del operador) ----
   const limite = new Map();
-  const MAX = Number(env.LIMITE_POR_MINUTO) || 30;
-  function pasaLimite(ip) {
-    const ahora = Date.now();
-    const v = limite.get(ip);
-    if (!v || v.reset < ahora) { limite.set(ip, { n: 1, reset: ahora + 60000 }); return true; }
+  const MAX = Number(env.LIMITE_POR_MINUTO) || 60;
+  // Cada ruta tiene su propia cuenta: el aviso del paso 1 (/api/lead) no le quita intentos al registro.
+  function pasaLimite(ip, ruta = "registro") {
+    const ahora = Date.now(), k = ruta + "|" + ip;
+    const v = limite.get(k);
+    if (!v || v.reset < ahora) { limite.set(k, { n: 1, reset: ahora + 60000 }); return true; }
     v.n++;
     return v.n <= MAX;
   }
@@ -165,10 +169,34 @@ export async function crearApp(env = process.env, opciones = {}) {
     ...(produccion ? { "strict-transport-security": "max-age=31536000" } : {}),
   };
 
+  /** Un solo rango «bytes=a-b», «a-» o «-n». null = sin rango (se manda todo), "invalido" = 416. */
+  function rangoPedido(req, e) {
+    const r = req.headers.range;
+    if (!r) return null;
+    const ifRange = req.headers["if-range"];
+    if (ifRange && ifRange !== e.etag) return null;
+    const m = /^bytes=(\d*)-(\d*)$/.exec(String(r).trim());
+    if (!m || (m[1] === "" && m[2] === "")) return null; // varios rangos u otra unidad: se manda todo
+    const largo = e.buf.length;
+    let ini, fin;
+    if (m[1] === "") { const n = Number(m[2]); if (n === 0) return "invalido"; ini = Math.max(0, largo - n); fin = largo - 1; }
+    else { ini = Number(m[1]); fin = m[2] === "" ? largo - 1 : Math.min(Number(m[2]), largo - 1); if (m[2] !== "" && Number(m[2]) < ini) return null; if (ini >= largo) return "invalido"; }
+    return { ini, fin };
+  }
+
   function servir(req, res, e, extra = {}) {
     const ae = String(req.headers["accept-encoding"] || "");
-    const h = { ...cabeceras, "content-type": e.tipo, "cache-control": extra.cache || e.cache, etag: e.etag, vary: "Accept-Encoding" };
-    if (req.headers["if-none-match"] === e.etag) { res.writeHead(304, h); return res.end(); }
+    const h = { ...cabeceras, "content-type": e.tipo, "cache-control": extra.cache || e.cache, etag: e.etag, vary: "Accept-Encoding", "accept-ranges": "bytes" };
+    if (extra.robots) h["x-robots-tag"] = extra.robots;
+    const inm = String(req.headers["if-none-match"] || "");
+    if (inm && inm.split(",").some((t) => t.trim().replace(/^W\//, "") === e.etag)) { res.writeHead(304, h); return res.end(); }
+    const rango = rangoPedido(req, e);
+    if (rango === "invalido") { res.writeHead(416, { ...h, "content-range": `bytes */${e.buf.length}`, "content-length": 0 }); return res.end(); }
+    if (rango) { // un rango se corta del archivo sin comprimir (los videos de iPhone lo piden)
+      const parte = e.buf.subarray(rango.ini, rango.fin + 1);
+      res.writeHead(206, { ...h, "content-range": `bytes ${rango.ini}-${rango.fin}/${e.buf.length}`, "content-length": parte.length });
+      return res.end(req.method === "HEAD" ? undefined : parte);
+    }
     let cuerpo = e.buf;
     if (e.br && /\bbr\b/.test(ae)) { cuerpo = e.br; h["content-encoding"] = "br"; }
     else if (e.gz && /\bgzip\b/.test(ae)) { cuerpo = e.gz; h["content-encoding"] = "gzip"; }
@@ -179,7 +207,7 @@ export async function crearApp(env = process.env, opciones = {}) {
 
   function json(res, status, obj) {
     const b = JSON.stringify(obj);
-    res.writeHead(status, { ...cabeceras, "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "content-length": Buffer.byteLength(b) });
+    res.writeHead(status, { ...cabeceras, "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex", "content-length": Buffer.byteLength(b) });
     res.end(b);
   }
 
@@ -247,10 +275,10 @@ export async function crearApp(env = process.env, opciones = {}) {
   async function lead(req, res) {
     const origen = req.headers.origin;
     if (origen && origenPermitido && produccion && origen !== origenPermitido) return json(res, 403, { ok: false });
-    if (!pasaLimite(ipDe(req))) return json(res, 429, { ok: false });
+    if (!leadsActivos) { req.resume(); return json(res, 200, { ok: true }); } // apagado: no gasta ni límite ni lectura
+    if (!pasaLimite(ipDe(req), "lead")) return json(res, 429, { ok: false });
     let body;
     try { body = JSON.parse((await leerCuerpo(req)) || "{}"); } catch { return json(res, 400, { ok: false }); }
-    if (!leadsActivos) return json(res, 200, { ok: true });
     const v = validarRegistro({ ...body, ocupacion: OCUPACIONES[0] }, { waObligatorio: cfg.formulario.whatsappObligatorio });
     if (v.bot || !v.ok) return json(res, v.bot ? 200 : 422, { ok: v.bot });
     const d = v.datos;
@@ -330,15 +358,22 @@ export async function crearApp(env = process.env, opciones = {}) {
     return a === "bloqueado" ? json(res, 429, { ok: false, error: "Demasiados intentos con la clave equivocada. Espera 15 minutos." }) : json(res, 401, { ok: false });
   }
 
+  const SIN_BARRA = ["/gracias", "/privacidad", "/admin", "/bootcamp"];
+  const NO_INDEXAR = ["/gracias/", "/admin/", "/privacidad/"];
+  let cerrando = false;
+
   async function manejar(req, res) {
     const url = new URL(req.url, "http://x");
     const p = url.pathname;
-    if (p === "/api/lead" && req.method === "POST") return lead(req, res);
+    if (p === "/api/lead") {
+      if (req.method !== "POST") return json(res, 405, { ok: false });
+      return lead(req, res);
+    }
     if (p === "/api/registro") {
       if (req.method !== "POST") return json(res, 405, { ok: false });
       return registro(req, res);
     }
-    if (p === "/healthz") return json(res, 200, { ok: true, ...(await cola.estado()), recordatorios: recordatorios.activo() ? recordatorios.estado() : "apagado" });
+    if (p === "/healthz") return json(res, cerrando ? 503 : 200, { ok: true, ...(await cola.estado()), recordatorios: recordatorios.activo() ? recordatorios.estado() : "apagado" });
     if (p === "/api/admin/metricas") {
       { const a = autorizado(req); if (a !== true) return rechazoAdmin(res, a); }
       if (!cola.listo()) return json(res, 503, { ok: false, error: "Brevo no está configurado (BREVO_API_KEY y BREVO_LIST_ID)" });
@@ -357,31 +392,67 @@ export async function crearApp(env = process.env, opciones = {}) {
       { const a = autorizado(req); if (a !== true) return rechazoAdmin(res, a); }
       const txt = await fsp.readFile(cola.respuestas, "utf8").catch(() => "");
       const csv = "fecha,ocupacion,fuente,respuesta\n" + txt.trim().split("\n").filter(Boolean).map((l) => { const o = JSON.parse(l); return [o.fecha, o.ocupacion, o.fuente, o.respuesta].map((x) => '"' + String(x).replace(/"/g, '""') + '"').join(","); }).join("\n");
-      res.writeHead(200, { ...cabeceras, "content-type": "text/csv; charset=utf-8", "cache-control": "no-store", "content-disposition": "attachment; filename=respuestas.csv" });
+      res.writeHead(200, { ...cabeceras, "content-type": "text/csv; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex", "content-disposition": "attachment; filename=respuestas.csv" });
       return res.end(csv);
     }
     if (req.method !== "GET" && req.method !== "HEAD") return json(res, 405, { ok: false });
-    if (p === "/gracias" || p === "/privacidad" || p === "/admin" || p === "/bootcamp") { res.writeHead(301, { location: p + "/" + url.search }); return res.end(); }
+    // /Bootcamp, /GRACIAS, /bootcamp… llegan a su página con las UTM intactas, en un solo salto.
+    let norm = p.toLowerCase();
+    if (SIN_BARRA.includes(norm)) norm += "/";
+    if (norm !== p && archivos.has(norm)) { res.writeHead(301, { location: norm + url.search }); return res.end(); }
     const e = archivos.get(p === "/index.html" ? "/" : p);
     if (e && req.method === "GET" && (p === "/" || p === "/index.html" || p === "/bootcamp/")) visitas.contar({ ip: ipDe(req), ua: String(req.headers["user-agent"] || ""), utm_source: url.searchParams.get("utm_source") || "", utm_content: url.searchParams.get("utm_content") || "" });
-    if (e) return servir(req, res, e, url.searchParams.has("v") ? { cache: "public, max-age=31536000, immutable" } : {});
-    res.writeHead(302, { location: "/" });
+    if (e) {
+      const esPagina = e.tipo.startsWith("text/html");
+      return servir(req, res, e, {
+        // el ?v=hash solo vuelve «para siempre» a los archivos, nunca a una página (si no, un ?v=1 de un link la congelaría un año)
+        ...(url.searchParams.has("v") && !esPagina ? { cache: "public, max-age=31536000, immutable" } : {}),
+        ...(NO_INDEXAR.includes(p) ? { robots: "noindex" } : {}),
+      });
+    }
+    // Lo que parece un archivo, una API o un escáner de bots (/wp-login.php, /.env, /apple-touch-icon-precomposed.png) es 404 de verdad.
+    // Una ruta de página mal escrita sigue yendo a la landing, ahora conservando las UTM.
+    if (/\.[a-z0-9]{1,8}$/i.test(p) || /^\/(api|assets|\.well-known|wp-[^/]*|wordpress)(\/|$)/i.test(p)) {
+      const b = "no encontrado";
+      res.writeHead(404, { ...cabeceras, "content-type": "text/plain; charset=utf-8", "cache-control": "public, max-age=60", "x-robots-tag": "noindex", "content-length": b.length });
+      return res.end(req.method === "HEAD" ? undefined : b);
+    }
+    res.writeHead(302, { location: "/" + url.search });
     res.end();
   }
 
+  const espera = (ms) => new Promise((ok) => setTimeout(ok, ms));
+  /** Apagado ordenado (SIGTERM en un Deploy): deja de aceptar, termina lo que está en vuelo, vacía lo pendiente en disco y recién ahí sale. */
+  async function apagar(topeMs = 7000) {
+    if (cerrando) return;
+    cerrando = true;
+    const hasta = Date.now() + topeMs;
+    const cerrado = new Promise((ok) => server.close(ok)); // en Node 19+ cierra también las conexiones ociosas
+    server.closeIdleConnections?.();
+    await Promise.race([cerrado, espera(topeMs)]);
+    cola.parar(); recordatorios.parar();
+    while (cola.corriendo && Date.now() < hasta + 2000) await espera(25); // una vuelta a Brevo a medias se termina
+    await visitas.parar();
+    clearInterval(purga); clearInterval(limpieza);
+    server.closeAllConnections?.();
+  }
+
   const server = http.createServer((req, res) => {
+    // en un Deploy, la respuesta de lo que venía en vuelo cierra la conexión: el cliente vuelve a conectar con el contenedor nuevo
+    const escribir = res.writeHead.bind(res);
+    res.writeHead = (...a) => { if (cerrando) res.setHeader("connection", "close"); return escribir(...a); };
     manejar(req, res).catch((e) => { log.error(e); if (!res.headersSent) json(res, 500, { ok: false, error: "algo falló. intenta de nuevo" }); else res.end(); });
   });
   server.keepAliveTimeout = 65000;
   server.headersTimeout = 66000;
-  return { server, cola, ctx, visitas, recordatorios, cerrar: () => { cola.parar(); visitas.parar(); recordatorios.parar(); clearInterval(purga); clearInterval(limpieza); server.close(); } };
+  return { server, cola, ctx, visitas, recordatorios, apagar, cerrar: () => { cola.parar(); visitas.parar(); recordatorios.parar(); clearInterval(purga); clearInterval(limpieza); server.close(); } };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const { server, cola, visitas } = await crearApp();
+  const { server, apagar } = await crearApp();
   const puerto = Number(process.env.PORT) || 3000;
   server.listen(puerto, () => console.log(`landing en http://localhost:${puerto} · modo ${process.env.MODO || "prueba"}`));
-  const salir = async () => { cola.parar(); await visitas.parar(); server.close(() => process.exit(0)); setTimeout(() => process.exit(0), 5000).unref(); };
+  const salir = () => { setTimeout(() => process.exit(0), 9500).unref(); apagar().then(() => process.exit(0), () => process.exit(1)); }; // docker stop da 10 s
   process.on("SIGTERM", salir);
   process.on("SIGINT", salir);
 }

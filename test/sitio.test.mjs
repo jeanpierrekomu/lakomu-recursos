@@ -1,0 +1,213 @@
+// Lo que se ve desde afuera: rangos (video en iPhone), cabeceras, redirecciones con UTM, 404, noindex, JSON-LD y apagado ordenado.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs/promises";
+import net from "node:net";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { crearApp } from "../server/server.mjs";
+
+const silencio = { log() {}, warn() {}, error() {} };
+const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const aprobarTodo = (c) => { c.dolor.aprobado = true; c.registroFinal.aprobado = true; c.formulario.kasa.aprobado = true; c.komu.perfil.aprobado = true; };
+const ENV_PROD = { MODO: "produccion", SITE_URL: "https://x.lakomu.org", BREVO_API_KEY: "k", BREVO_LIST_ID: "1", ADMIN_TOKEN: "x".repeat(24), PRIVACIDAD_APROBADA: "1", META_PIXEL_ID: "1025306667248567",
+  WHATSAPP_GRUPOS_AHORRADOR: "https://chat.whatsapp.com/A", WHATSAPP_GRUPOS_EMPRENDEDOR: "https://chat.whatsapp.com/E", WHATSAPP_GRUPOS_INVERSIONISTA: "https://chat.whatsapp.com/I" };
+
+async function levantar(env = ENV_PROD, opciones = {}) {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "lk-sitio-"));
+  const app = await crearApp({ DATA_DIR: dir, ...env }, { log: silencio, sinWorker: true, ajustarCfg: aprobarTodo, ...opciones });
+  await new Promise((ok) => app.server.listen(0, ok));
+  return { ...app, url: `http://127.0.0.1:${app.server.address().port}`, dir };
+}
+
+// Un «video» de prueba dentro de public/ (se borra al final): 1000 bytes conocidos.
+const VIDEO = path.join(RAIZ, "public/assets/video/_prueba-sitio.mp4");
+const bytes = Buffer.from(Array.from({ length: 1000 }, (_, i) => i % 251));
+async function conVideo(fn) {
+  await fs.mkdir(path.dirname(VIDEO), { recursive: true });
+  await fs.writeFile(VIDEO, bytes);
+  const app = await levantar();
+  try { await fn(app, app.url + "/assets/video/_prueba-sitio.mp4"); }
+  finally { app.cerrar(); await fs.rm(VIDEO, { force: true }); await fs.rmdir(path.dirname(VIDEO)).catch(() => {}); }
+}
+
+test("video: tipo video/mp4, Accept-Ranges y rangos 206 (lo que pide Safari de iPhone)", async () => {
+  await conVideo(async (app, url) => {
+    const todo = await fetch(url);
+    assert.equal(todo.status, 200);
+    assert.equal(todo.headers.get("content-type"), "video/mp4");
+    assert.equal(todo.headers.get("accept-ranges"), "bytes");
+    assert.deepEqual(Buffer.from(await todo.arrayBuffer()), bytes);
+    // Safari empieza con bytes=0-1 para saber el tamaño total
+    const r = await fetch(url, { headers: { range: "bytes=0-1" } });
+    assert.equal(r.status, 206);
+    assert.equal(r.headers.get("content-range"), "bytes 0-1/1000");
+    assert.equal(r.headers.get("content-length"), "2");
+    assert.deepEqual(Buffer.from(await r.arrayBuffer()), bytes.subarray(0, 2));
+    const medio = await fetch(url, { headers: { range: "bytes=100-199" } });
+    assert.equal(medio.headers.get("content-range"), "bytes 100-199/1000");
+    assert.deepEqual(Buffer.from(await medio.arrayBuffer()), bytes.subarray(100, 200));
+    const abierto = await fetch(url, { headers: { range: "bytes=900-" } });
+    assert.equal(abierto.headers.get("content-range"), "bytes 900-999/1000");
+    const cola = await fetch(url, { headers: { range: "bytes=-10" } });
+    assert.equal(cola.headers.get("content-range"), "bytes 990-999/1000");
+    assert.deepEqual(Buffer.from(await cola.arrayBuffer()), bytes.subarray(990));
+    const pasado = await fetch(url, { headers: { range: "bytes=0-99999" } });
+    assert.equal(pasado.headers.get("content-range"), "bytes 0-999/1000");
+    const fuera = await fetch(url, { headers: { range: "bytes=5000-6000" } });
+    assert.equal(fuera.status, 416);
+    assert.equal(fuera.headers.get("content-range"), "bytes */1000");
+    // varios rangos o basura: se manda el archivo entero
+    assert.equal((await fetch(url, { headers: { range: "bytes=0-1,5-6" } })).status, 200);
+    assert.equal((await fetch(url, { headers: { range: "pepe" } })).status, 200);
+    // If-Range con otro ETag: archivo entero
+    assert.equal((await fetch(url, { headers: { range: "bytes=0-1", "if-range": '"otro"' } })).status, 200);
+    assert.equal((await fetch(url, { headers: { range: "bytes=0-1", "if-range": todo.headers.get("etag") } })).status, 206);
+    // HEAD con rango: cabeceras sin cuerpo
+    const h = await fetch(url, { method: "HEAD", headers: { range: "bytes=0-9" } });
+    assert.equal(h.status, 206);
+    assert.equal(h.headers.get("content-length"), "10");
+    assert.equal((await h.arrayBuffer()).byteLength, 0);
+    // ETag: 304 también con el formato débil
+    const et = todo.headers.get("etag");
+    assert.equal((await fetch(url, { headers: { "if-none-match": et } })).status, 304);
+    assert.equal((await fetch(url, { headers: { "if-none-match": "W/" + et } })).status, 304);
+  });
+});
+
+test("las páginas siguen yendo comprimidas y con Accept-Ranges; un rango se corta del original", async () => {
+  const app = await levantar();
+  try {
+    const r = await fetch(app.url + "/bootcamp/", { headers: { "accept-encoding": "br" } });
+    assert.equal(r.headers.get("content-encoding"), "br");
+    assert.equal(r.headers.get("accept-ranges"), "bytes");
+    const p = await fetch(app.url + "/robots.txt", { headers: { range: "bytes=0-9", "accept-encoding": "identity" } });
+    assert.equal(p.status, 206);
+    assert.equal((await p.text()).length, 10);
+  } finally { app.cerrar(); }
+});
+
+test("el ?v= vuelve inmutables a los archivos pero no a las páginas", async () => {
+  const app = await levantar();
+  try {
+    const js = await fetch(app.url + "/assets/js/landing.js?v=abc");
+    assert.match(js.headers.get("cache-control"), /immutable/);
+    const pag = await fetch(app.url + "/bootcamp/?v=1&utm_source=email");
+    assert.doesNotMatch(pag.headers.get("cache-control"), /immutable/);
+    assert.match(pag.headers.get("cache-control"), /max-age=60/);
+  } finally { app.cerrar(); }
+});
+
+test("redirecciones: conservan las UTM (con llaves y %), en un solo salto, también con mayúsculas", async () => {
+  const app = await levantar();
+  try {
+    const q = "?utm_source=meta&utm_campaign={{campaign.name}}&utm_content=a%20b&fbclid=IwAR1";
+    const ir = async (ruta) => { const r = await fetch(app.url + ruta, { redirect: "manual" }); return [r.status, r.headers.get("location")]; };
+    const qEsperada = new URL("http://x/" + q).search;
+    assert.deepEqual(await ir("/bootcamp" + q), [301, "/bootcamp/" + qEsperada]);
+    assert.deepEqual(await ir("/Bootcamp" + q), [301, "/bootcamp/" + qEsperada], "mayúscula: un solo salto, con UTM");
+    assert.deepEqual(await ir("/GRACIAS"), [301, "/gracias/"]);
+    assert.deepEqual(await ir("/Bootcamp/?utm_source=email"), [301, "/bootcamp/?utm_source=email"]);
+    assert.deepEqual(await ir("/promo?utm_source=email"), [302, "/?utm_source=email"], "una ruta de página mal escrita va a la landing sin perder las UTM");
+    assert.deepEqual(await ir("/promo"), [302, "/"]);
+    // la página sirve 200 con UTM y sin cadenas
+    assert.equal((await fetch(app.url + "/bootcamp/" + q)).status, 200);
+  } finally { app.cerrar(); }
+});
+
+test("404 de verdad para archivos, APIs y escáneres; /api/lead con GET es 405", async () => {
+  const app = await levantar();
+  try {
+    for (const ruta of ["/wp-login.php", "/.env", "/assets/img/no-existe.webp", "/assets/video/nada.mp4", "/apple-touch-icon-precomposed.png", "/api/otra", "/.well-known/security.txt", "/wp-admin/"]) {
+      const r = await fetch(app.url + ruta, { redirect: "manual" });
+      assert.equal(r.status, 404, ruta);
+      assert.match(r.headers.get("x-robots-tag") || "", /noindex/);
+    }
+    assert.equal((await fetch(app.url + "/api/lead")).status, 405);
+    assert.equal((await fetch(app.url + "/api/registro")).status, 405);
+    assert.equal((await fetch(app.url + "/gracias/")).status, 200);
+  } finally { app.cerrar(); }
+});
+
+test("noindex por cabecera (no solo robots.txt) en /gracias/, /admin/, /privacidad/ y las APIs; la landing sí se indexa", async () => {
+  const app = await levantar();
+  try {
+    for (const ruta of ["/gracias/", "/admin/", "/privacidad/", "/api/admin/metricas", "/healthz"]) {
+      assert.match((await fetch(app.url + ruta)).headers.get("x-robots-tag") || "", /noindex/, ruta);
+    }
+    for (const ruta of ["/", "/bootcamp/"]) assert.equal((await fetch(app.url + ruta)).headers.get("x-robots-tag"), null, ruta);
+  } finally { app.cerrar(); }
+});
+
+test("sitemap: solo la URL canónica, sin duplicados ni páginas noindex", async () => {
+  const app = await levantar();
+  try {
+    const xml = await (await fetch(app.url + "/sitemap.xml")).text();
+    assert.equal((xml.match(/<loc>/g) || []).length, 1);
+    assert.match(xml, /<loc>https:\/\/x\.lakomu\.org\/<\/loc>/);
+    const html = await (await fetch(app.url + "/")).text();
+    assert.match(html, /<link rel="canonical" href="https:\/\/x\.lakomu\.org\/">/);
+  } finally { app.cerrar(); }
+});
+
+test("JSON-LD: serie con las 3 noches, gratis, con imagen y oferta de US$ 0", async () => {
+  const app = await levantar();
+  try {
+    const html = await (await fetch(app.url + "/")).text();
+    const ld = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+    assert.equal(ld["@type"], "EventSeries");
+    assert.equal(ld.subEvent.length, 3);
+    assert.deepEqual(ld.subEvent.map((e) => e.startDate), ["2026-12-16T01:00:00.000Z", "2026-12-17T01:00:00.000Z", "2026-12-18T01:00:00.000Z"]);
+    for (const e of ld.subEvent) {
+      assert.equal(e.offers.price, 0);
+      assert.equal(e.eventStatus, "https://schema.org/EventScheduled");
+      assert.equal(e.image[0], "https://x.lakomu.org/assets/img/og-1200x630.jpg");
+      assert.ok(Date.parse(e.endDate) > Date.parse(e.startDate));
+    }
+  } finally { app.cerrar(); }
+});
+
+test("CSP: deja pasar el píxel y el video propio (sin media-src, rige default-src 'self')", async () => {
+  const app = await levantar();
+  try {
+    const csp = (await fetch(app.url + "/")).headers.get("content-security-policy");
+    assert.match(csp, /default-src 'self'/);
+    assert.doesNotMatch(csp, /media-src/);
+    assert.match(csp, /script-src 'self' https:\/\/connect\.facebook\.net/);
+    assert.match(csp, /img-src 'self' data: https:\/\/www\.facebook\.com/);
+    assert.match(csp, /connect-src 'self' https:\/\/www\.facebook\.com/);
+  } finally { app.cerrar(); }
+});
+
+test("límite por minuto: /api/lead apagado no gasta la cuenta del registro", async () => {
+  const app = await levantar({ ...ENV_PROD, LIMITE_POR_MINUTO: "3" });
+  try {
+    const cab = { "content-type": "application/json", "x-forwarded-for": "9.9.9.9" };
+    for (let i = 0; i < 8; i++) assert.equal((await fetch(app.url + "/api/lead", { method: "POST", headers: cab, body: "{}" })).status, 200, "lead apagado: nunca 429");
+    const malo = { nombre: "", correo: "x", whatsapp: "1" };
+    const estados = [];
+    for (let i = 0; i < 5; i++) estados.push((await fetch(app.url + "/api/registro", { method: "POST", headers: cab, body: JSON.stringify(malo) })).status);
+    assert.deepEqual(estados, [422, 422, 422, 429, 429]);
+  } finally { app.cerrar(); }
+});
+
+test("apagado ordenado (Deploy): lo que viene en vuelo se responde y el registro queda en disco", async () => {
+  const app = await levantar();
+  const { port } = app.server.address();
+  const cuerpo = JSON.stringify({ nombre: "Ana", correo: "ana@ejemplo.com", whatsapp: "987654321", pais: "51", ocupacion: "negocio", mayor18: true, ms: 5000 });
+  const sock = net.connect(port, "127.0.0.1");
+  const respuesta = new Promise((ok) => { let t = ""; sock.on("data", (d) => (t += d)); sock.on("close", () => ok(t)); });
+  // la petición llega a medias (cabeceras y parte del cuerpo)
+  sock.write(`POST /api/registro HTTP/1.1\r\nHost: x\r\nContent-Type: application/json\r\nContent-Length: ${cuerpo.length}\r\n\r\n${cuerpo.slice(0, 20)}`);
+  await new Promise((ok) => setTimeout(ok, 100));
+  const apagando = app.apagar(3000);
+  await new Promise((ok) => setTimeout(ok, 100));
+  sock.write(cuerpo.slice(20)); // el resto llega con el servidor ya apagándose
+  const texto = await respuesta;
+  await apagando;
+  assert.match(texto, /^HTTP\/1\.1 200/, "la petición en vuelo se contestó");
+  assert.match(texto, /connection: close/i);
+  assert.equal((await fs.readdir(path.join(app.dir, "cola"))).filter((f) => f.endsWith(".json")).length, 1, "el registro quedó guardado");
+  await assert.rejects(fetch(app.url + "/healthz"), "ya no acepta conexiones nuevas");
+});
