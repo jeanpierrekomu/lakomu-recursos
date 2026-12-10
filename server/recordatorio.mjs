@@ -60,7 +60,7 @@ Recibes este correo porque empezaste tu registro en lakomu.org. Si no fuiste tú
 }
 
 export class Recordatorios {
-  constructor({ dir, brevo, cfg, sitio, log = console, fetchImpl = fetch, horas = 3, ahora = () => Date.now() }) {
+  constructor({ dir, brevo, cfg, sitio, log = console, fetchImpl = fetch, horas = 3, ahora = () => Date.now(), maxPendientes = 50000, lote = 50 }) {
     this.archivo = path.join(dir, "recordatorios.json");
     this.brevo = brevo;
     this.cfg = cfg;
@@ -68,11 +68,16 @@ export class Recordatorios {
     this.fetchImpl = fetchImpl;
     this.esperaMs = horas * 3600000;
     this.ahora = ahora;
+    this.maxPendientes = maxPendientes;
+    this.lote = lote;
     this.cierre = cierreRegistro(cfg);
     this.link = `${String(sitio || "").replace(/\/+$/, "")}/bootcamp/?utm_source=email&utm_medium=correo&utm_campaign=bootcamp-dic-2026&utm_content=recordatorio-incompleto`;
     this.datos = { pendientes: {}, enviados: [] };
+    this.enviadosSet = new Set(); // los mismos hashes de datos.enviados, para buscar rápido
     this.corriendo = false;
     this.mandados = 0;
+    this.guardando = null;
+    this.sucio = false;
   }
 
   activo() {
@@ -81,21 +86,42 @@ export class Recordatorios {
 
   async iniciar() {
     try { this.datos = { pendientes: {}, enviados: [], ...JSON.parse(await fs.readFile(this.archivo, "utf8")) }; } catch {}
+    if (!this.datos.pendientes || typeof this.datos.pendientes !== "object" || Array.isArray(this.datos.pendientes)) this.datos.pendientes = {};
+    if (!Array.isArray(this.datos.enviados)) this.datos.enviados = [];
+    this.enviadosSet = new Set(this.datos.enviados);
   }
 
-  async guardar() {
-    const tmp = this.archivo + ".tmp";
-    await fs.writeFile(tmp, JSON.stringify(this.datos));
-    await fs.rename(tmp, this.archivo);
+  /**
+   * Guarda en disco. Las escrituras no se pisan: si llegan varias a la vez (cientos de leads por minuto) se juntan en una
+   * sola vuelta. Antes todas escribían el mismo .tmp a la vez y podían dejar el archivo roto, con lo que un reinicio
+   * perdía la lista de pendientes Y la de enviados (y se podía repetir un correo).
+   */
+  guardar() {
+    this.sucio = true;
+    if (!this.guardando) {
+      this.guardando = (async () => {
+        try {
+          while (this.sucio) {
+            this.sucio = false;
+            const tmp = this.archivo + ".tmp";
+            await fs.writeFile(tmp, JSON.stringify(this.datos));
+            await fs.rename(tmp, this.archivo);
+          }
+        } finally { this.guardando = null; }
+      })();
+    }
+    return this.guardando;
   }
 
   /** Dejó sus datos sin terminar: se agenda (si ya estaba agendado, se respeta la primera hora). */
   async agendar(correo, nombre) {
-    if (!this.activo() || this.ahora() >= this.cierre) return;
+    if (!this.activo() || this.ahora() >= this.cierre) return false;
     const c = String(correo).toLowerCase();
-    if (this.datos.enviados.includes(hash(c)) || this.datos.pendientes[c]) return;
+    if (this.enviadosSet.has(hash(c)) || this.datos.pendientes[c]) return false;
+    if (Object.keys(this.datos.pendientes).length >= this.maxPendientes) return false; // tope: el archivo no crece sin límite
     this.datos.pendientes[c] = { nombre: String(nombre || "").slice(0, 60), desde: this.ahora() };
     await this.guardar();
+    return true;
   }
 
   /** Terminó el registro: ya no se le escribe. */
@@ -111,56 +137,78 @@ export class Recordatorios {
       method: metodo,
       headers: { "api-key": this.brevo.apiKey, accept: "application/json", ...(cuerpo ? { "content-type": "application/json" } : {}) },
       body: cuerpo ? JSON.stringify(cuerpo) : undefined,
+      signal: AbortSignal.timeout(this.brevo.timeoutMs || 10000), // sin esto, un Brevo colgado dejaba la vuelta trabada para siempre
     });
     let j = null;
     try { j = await r.json(); } catch {}
     return { status: r.status, j };
   }
 
-  /** ¿Ya terminó? Se le pregunta a Brevo (por si terminó desde otro celular o después de reiniciar la web). */
-  async yaTermino(correo) {
+  /** ¿No hay que escribirle? Ya terminó (por la web o desde otro lado), o se dio de baja en Brevo. Si Brevo falla, lanza. */
+  async noEscribir(correo) {
     const r = await this.pedir("GET", "/contacts/" + encodeURIComponent(correo));
     if (r.status === 404) return false;
     if (r.status >= 300) throw new Error("brevo " + r.status);
-    return (r.j?.listIds || []).includes(this.brevo.listId) || r.j?.attributes?.REGISTRO_COMPLETO === true;
+    return (r.j?.listIds || []).includes(this.brevo.listId) || r.j?.attributes?.REGISTRO_COMPLETO === true || r.j?.emailBlacklisted === true;
   }
 
-  async vuelta() {
-    if (this.corriendo || !this.activo()) return;
-    const ahora = this.ahora();
-    if (ahora >= this.cierre) {
-      if (Object.keys(this.datos.pendientes).length) { this.datos.pendientes = {}; await this.guardar(); }
+  /** Se mantiene por compatibilidad: ¿ya terminó? */
+  async yaTermino(correo) {
+    return this.noEscribir(correo);
+  }
+
+  vuelta() {
+    if (this.corriendo || !this.activo()) return Promise.resolve();
+    this.corriendo = true;
+    return this._vuelta().finally(() => { this.corriendo = false; });
+  }
+
+  async _vuelta() {
+    if (this.ahora() >= this.cierre) {
+      // cerrado el registro ya no se escribe a nadie: se vacía todo y el archivo deja de crecer
+      if (Object.keys(this.datos.pendientes).length || this.datos.enviados.length) { this.datos.pendientes = {}; this.datos.enviados = []; this.enviadosSet.clear(); await this.guardar(); }
       return;
     }
-    const h = horaLima(ahora);
-    if (h < 8 || h >= 21) return; // de noche no se escribe: sale a la mañana siguiente
-    this.corriendo = true;
     let cambio = false;
     try {
-      const listos = Object.entries(this.datos.pendientes).filter(([, p]) => ahora - p.desde >= this.esperaMs).slice(0, 20);
+      const listos = Object.entries(this.datos.pendientes).filter(([, p]) => this.ahora() - p.desde >= this.esperaMs).slice(0, this.lote);
       for (const [correo, p] of listos) {
+        const ahora = this.ahora(), h = horaLima(ahora);
+        if (ahora >= this.cierre || h < 8 || h >= 21) break; // de noche no se escribe: sale a la mañana siguiente
+        if (!this.datos.pendientes[correo]) continue; // terminó mientras tanto
         try {
-          if (await this.yaTermino(correo)) { delete this.datos.pendientes[correo]; cambio = true; continue; }
+          if (await this.noEscribir(correo)) { delete this.datos.pendientes[correo]; cambio = true; continue; }
           const m = correoRecordatorio({ nombre: p.nombre, link: this.link, cfg: this.cfg });
-          const r = await this.pedir("POST", "/smtp/email", {
-            sender: this.brevo.remitente,
-            replyTo: this.cfg.legal?.contacto ? { email: this.cfg.legal.contacto } : undefined,
-            to: [{ email: correo, ...(p.nombre ? { name: p.nombre } : {}) }],
-            subject: m.asunto, htmlContent: m.html, textContent: m.texto,
-            tags: ["bootcamp-dic-2026", "recordatorio-incompleto"],
-          });
+          // Primero se anota como enviado (en disco) y recién después se manda: si el servidor se cae o se reinicia
+          // en medio, no se repite (mejor que no llegue uno que llegue dos).
+          const hc = hash(correo);
+          delete this.datos.pendientes[correo];
+          this.datos.enviados.push(hc); this.enviadosSet.add(hc);
+          await this.guardar();
+          const deshacer = async () => { this.datos.pendientes[correo] = p; this.datos.enviados = this.datos.enviados.filter((x) => x !== hc); this.enviadosSet.delete(hc); await this.guardar(); };
+          let r;
+          try {
+            r = await this.pedir("POST", "/smtp/email", {
+              sender: this.brevo.remitente,
+              replyTo: this.cfg.legal?.contacto ? { email: this.cfg.legal.contacto } : undefined,
+              to: [{ email: correo, ...(p.nombre ? { name: p.nombre } : {}) }],
+              subject: m.asunto, htmlContent: m.html, textContent: m.texto,
+              tags: ["bootcamp-dic-2026", "recordatorio-incompleto"],
+            });
+          } catch (e) {
+            if (e?.name === "TimeoutError" || e?.name === "AbortError") { this.log.warn("recordatorio: Brevo no respondió al mandar; se deja como enviado para no repetirlo"); break; }
+            await deshacer(); // ni salió: se reintenta
+            this.log.warn("recordatorio:", e.message);
+            break;
+          }
           if (r.status < 300) {
-            delete this.datos.pendientes[correo];
-            this.datos.enviados.push(hash(correo));
             this.mandados++;
-            cambio = true;
           } else if (r.status === 429 || r.status >= 500) {
+            await deshacer();
             this.log.warn("recordatorio: brevo " + r.status + ", se reintenta en la próxima vuelta");
             break;
           } else {
-            this.log.error("recordatorio: brevo " + r.status + " " + JSON.stringify(r.j).slice(0, 200));
-            delete this.datos.pendientes[correo];
-            cambio = true;
+            this.log.error("recordatorio: brevo " + r.status + " " + JSON.stringify(r.j).slice(0, 200)); // rechazado por el dato: no se reintenta
           }
         } catch (e) {
           this.log.warn("recordatorio:", e.message);
@@ -168,12 +216,11 @@ export class Recordatorios {
         }
       }
     } finally {
-      this.corriendo = false;
       if (cambio) await this.guardar();
     }
   }
 
-  arrancar(cadaMs = 5 * 60000) {
+  arrancar(cadaMs = 60000) {
     this.timer = setInterval(() => this.vuelta().catch((e) => this.log.error("recordatorio:", e)), cadaMs);
     this.timer.unref?.();
   }
