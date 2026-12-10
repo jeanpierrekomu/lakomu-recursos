@@ -6,11 +6,13 @@ import fsp from "node:fs/promises";
 import path from "node:path";
 import zlib from "node:zlib";
 import crypto from "node:crypto";
+import net from "node:net";
 import { fileURLToPath } from "node:url";
 import { render, minCss, contexto, ics, fotosVisibles, OCUPACION_TEXTOS } from "./render.mjs";
 import { casaDe, gruposWhatsapp, gruposPorCasa, todosLosGrupos, pixelMeta } from "./casas.mjs";
 import { validarRegistro, OCUPACIONES } from "./validar.mjs";
 import { Cola } from "./cola.mjs";
+import { Reparto } from "./grupos.mjs";
 import { Recordatorios } from "./recordatorio.mjs";
 import { Visitas, contactosDeLista, resumen, diaLima, PERIODOS } from "./metricas.mjs";
 
@@ -111,6 +113,7 @@ export async function crearApp(env = process.env, opciones = {}) {
   const cola = new Cola({
     dir: env.DATA_DIR || path.join(RAIZ, "data"),
     log,
+    concurrencia: Math.min(16, Math.max(1, Number(env.COLA_CONCURRENCIA) || 4)), // envíos a Brevo en paralelo (~12 registros/s con 4 y 300 ms de latencia)
     fetchImpl: opciones.fetchImpl,
     brevo: {
       apiKey: env.BREVO_API_KEY || "",
@@ -120,9 +123,13 @@ export async function crearApp(env = process.env, opciones = {}) {
       attrNombre: env.BREVO_ATTR_NOMBRE || "NOMBRE",
       attrWhatsapp: env.BREVO_ATTR_WHATSAPP || "WHATSAPP",
       attrFechaRegistro: env.BREVO_ATTR_FECHA || "WEBINAR_DIC_FECHA_REGISTRO",
+      // BREVO_DESVINCULAR_INCOMPLETOS=1: al terminar el registro, sacar a la persona de la lista de incompletos (apagado por defecto)
+      desvincularIncompletos: env.BREVO_DESVINCULAR_INCOMPLETOS === "1",
     },
   });
   await cola.iniciar();
+  const reparto = new Reparto({ dir: env.DATA_DIR || path.join(RAIZ, "data"), log });
+  await reparto.iniciar();
   const visitas = new Visitas({ dir: env.DATA_DIR || path.join(RAIZ, "data"), log });
   await visitas.iniciar();
   if (!opciones.sinWorker) cola.arrancar();
@@ -135,21 +142,37 @@ export async function crearApp(env = process.env, opciones = {}) {
   });
   await recordatorios.iniciar();
   if (!opciones.sinWorker) recordatorios.arrancar();
-  await cola.purgar(cfg.borradoDatos);
-  const purga = setInterval(() => { cola.purgar(cfg.borradoDatos).catch(() => {}); recordatorios.purgar(cfg.borradoDatos).catch(() => {}); }, 6 * 3600 * 1000);
+  const purgarTodo = async () => { if (await cola.purgar(cfg.borradoDatos)) await reparto.purgar(); await recordatorios.purgar(cfg.borradoDatos); };
+  await purgarTodo();
+  const purga = setInterval(() => { purgarTodo().catch(() => {}); }, 6 * 3600 * 1000);
   purga.unref?.();
 
   // ---- límite por IP (generoso: en Perú muchas personas salen por la misma IP del operador) ----
+  // /api/registro y /api/lead llevan cada uno su cuenta: el lead (que sale solo, a medio formulario) no puede dejar sin registrarse a quien comparte IP.
+  const reloj = () => (opciones.ahora ? opciones.ahora() : Date.now());
   const limite = new Map();
-  const MAX = Number(env.LIMITE_POR_MINUTO) || 30;
-  function pasaLimite(ip) {
-    const ahora = Date.now();
-    const v = limite.get(ip);
-    if (!v || v.reset < ahora) { limite.set(ip, { n: 1, reset: ahora + 60000 }); return true; }
+  const MAX = Number(env.LIMITE_POR_MINUTO) || 60;
+  function pasaLimite(ip, tipo = "registro") {
+    const ahora = Date.now(), k = tipo + "|" + ip;
+    const v = limite.get(k);
+    if (!v || v.reset < ahora) { limite.set(k, { n: 1, reset: ahora + 60000 }); return true; }
     v.n++;
     return v.n <= MAX;
   }
-  const limpieza = setInterval(() => { const a = Date.now(); for (const [k, v] of limite) if (v.reset < a) limite.delete(k); }, 60000);
+  // Abuso de /api/lead: alguien podría escribir correos de terceros para que la web les mande el «te falta un paso».
+  // Por IP y por hora se agendan como mucho LEADS_POR_IP_HORA correos distintos; el resto recibe ok (no se le avisa) y no se guarda.
+  const LEADS_POR_IP_HORA = Number(env.LEADS_POR_IP_HORA) || 30;
+  const leadsIp = new Map();
+  function cupoLead(ip, correo) {
+    const ahora = reloj();
+    let e = leadsIp.get(ip);
+    if (!e || e.reset < ahora) { e = { reset: ahora + 3600000, correos: new Set() }; leadsIp.set(ip, e); if (leadsIp.size > 100000) leadsIp.clear(); }
+    if (e.correos.has(correo)) return true;
+    if (e.correos.size >= LEADS_POR_IP_HORA) return false;
+    e.correos.add(correo);
+    return true;
+  }
+  const limpieza = setInterval(() => { const a = Date.now(), r = reloj(); for (const [k, v] of limite) if (v.reset < a) limite.delete(k); for (const [k, v] of leadsIp) if (v.reset < r) leadsIp.delete(k); }, 60000);
   limpieza.unref?.();
 
   const origenPermitido = env.SITE_URL ? new URL(env.SITE_URL).origin : null;
@@ -183,18 +206,40 @@ export async function crearApp(env = process.env, opciones = {}) {
     res.end(b);
   }
 
+  /** Cuerpo demasiado grande: se contesta 413 y se cierra la conexión sin leer el resto (así el cliente recibe el aviso en vez de un corte). */
+  function cortar(req, res) {
+    res.setHeader("connection", "close");
+    res.once("finish", () => req.destroy());
+  }
+
   function leerCuerpo(req, max = 8192) {
     return new Promise((ok, mal) => {
       let n = 0; const partes = [];
-      req.on("data", (c) => { n += c.length; if (n > max) { mal(Object.assign(new Error("muy grande"), { status: 413 })); req.destroy(); } else partes.push(c); });
+      req.on("data", (c) => { n += c.length; if (n > max) { mal(Object.assign(new Error("muy grande"), { status: 413 })); partes.length = 0; req.removeAllListeners("data"); req.resume(); } else if (n <= max) partes.push(c); });
       req.on("end", () => ok(Buffer.concat(partes).toString("utf8")));
       req.on("error", mal);
     });
   }
 
+  // Dirección con la que se lleva la cuenta: solo IPs válidas; las IPv6 se agrupan por su red /64 (una persona tiene miles de direcciones ahí).
+  function normalizarIp(x) {
+    x = String(x || "").trim();
+    if (!net.isIP(x)) return "";
+    if (net.isIPv4(x)) return x;
+    const bajo = x.toLowerCase();
+    if (bajo.startsWith("::ffff:") && net.isIPv4(bajo.slice(7))) return bajo.slice(7);
+    const [izq, der] = bajo.split("::");
+    const g = [...(izq ? izq.split(":") : []), ...Array(der === undefined ? 0 : 8 - (izq ? izq.split(":").length : 0) - (der ? der.split(":").length : 0)).fill("0"), ...(der ? der.split(":") : [])];
+    return g.slice(0, 4).map((h) => h.padStart(4, "0")).join(":") + "::/64";
+  }
+  // Detrás de Traefik (Dokploy) la IP real es la ÚLTIMA de x-forwarded-for: es la que agrega el proxy. Lo de la izquierda lo escribe quien hace
+  // la petición y se puede falsificar. Si hubiera otro proxy delante (por ejemplo Cloudflare), PROXY_SALTOS=2 (cuántos proxies agregan su IP).
   function ipDe(req) {
-    const xf = env.CONFIAR_PROXY !== "0" ? String(req.headers["x-forwarded-for"] || "").split(",")[0].trim() : "";
-    return xf || req.socket.remoteAddress || "?";
+    const remoto = normalizarIp(req.socket.remoteAddress) || "?";
+    if (env.CONFIAR_PROXY === "0") return remoto;
+    const partes = String(req.headers["x-forwarded-for"] || "").split(",").map((x) => x.trim()).filter(Boolean);
+    const saltos = Math.max(1, Number(env.PROXY_SALTOS) || 1);
+    return normalizarIp(partes[Math.max(0, partes.length - saltos)]) || remoto;
   }
 
   const gruposWhatsappGenerales = gruposWhatsapp(env).length;
@@ -204,15 +249,17 @@ export async function crearApp(env = process.env, opciones = {}) {
   async function registro(req, res) {
     const origen = req.headers.origin;
     if (origen && origenPermitido && produccion && origen !== origenPermitido) return json(res, 403, { ok: false, error: "origen no permitido" });
-    if (!pasaLimite(ipDe(req))) return json(res, 429, { ok: false, error: "muchos intentos seguidos. espera un minuto e intenta de nuevo" });
+    if (!pasaLimite(ipDe(req), "registro")) return json(res, 429, { ok: false, error: "muchos intentos seguidos. espera un minuto e intenta de nuevo" });
     const esForm = String(req.headers["content-type"] || "").includes("application/x-www-form-urlencoded");
     let body;
     try {
       const raw = await leerCuerpo(req);
       body = esForm ? Object.fromEntries(new URLSearchParams(raw)) : JSON.parse(raw || "{}");
     } catch (e) {
+      if (e.status === 413) cortar(req, res);
       return json(res, e.status || 400, { ok: false, error: "no pudimos leer tus datos. intenta de nuevo" });
     }
+    if (!body || typeof body !== "object" || Array.isArray(body)) body = {};
     const v = validarRegistro(body, { waObligatorio: cfg.formulario.whatsappObligatorio, preguntas: preguntasPerfil });
     if (v.bot) { // al bot se le dice que sí, pero no se guarda nada
       if (esForm) { res.writeHead(303, { location: "/gracias/" }); return res.end(); }
@@ -247,13 +294,18 @@ export async function crearApp(env = process.env, opciones = {}) {
   async function lead(req, res) {
     const origen = req.headers.origin;
     if (origen && origenPermitido && produccion && origen !== origenPermitido) return json(res, 403, { ok: false });
-    if (!pasaLimite(ipDe(req))) return json(res, 429, { ok: false });
+    const ip = ipDe(req);
+    if (!pasaLimite(ip, "lead")) return json(res, 429, { ok: false });
     let body;
-    try { body = JSON.parse((await leerCuerpo(req)) || "{}"); } catch { return json(res, 400, { ok: false }); }
+    try { body = JSON.parse((await leerCuerpo(req)) || "{}"); } catch (e) { if (e.status === 413) cortar(req, res); return json(res, e.status || 400, { ok: false }); }
     if (!leadsActivos) return json(res, 200, { ok: true });
+    if (!body || typeof body !== "object" || Array.isArray(body)) body = {};
     const v = validarRegistro({ ...body, ocupacion: OCUPACIONES[0] }, { waObligatorio: cfg.formulario.whatsappObligatorio });
     if (v.bot || !v.ok) return json(res, v.bot ? 200 : 422, { ok: v.bot });
     const d = v.datos;
+    // Ya terminó el registro (otro celular, volvió a empezar, lead tardío): no se guarda nada ni se le escribe.
+    if (cola.esCompleto(d.correo)) return json(res, 200, { ok: true });
+    if (!cupoLead(ip, d.correo)) return json(res, 200, { ok: true });
     try {
       await cola.encolar({ incompleto: true, nombre: d.nombre, correo: d.correo, whatsapp: d.whatsapp, utm: d.utm, fuente: d.fuente, fecha: new Date().toISOString(), avisoVersion: cfg.formulario.avisoVersion });
       await recordatorios.agendar(d.correo, d.nombre);
@@ -263,21 +315,11 @@ export async function crearApp(env = process.env, opciones = {}) {
     return json(res, 200, { ok: true });
   }
 
-  // Un contador por bolsa de links: la de cada casa, o la general si la casa no tiene links propios.
-  const asignados = new Map();
-  const siguiente = new Map();
+  // Cada casa reparte por turno entre sus grupos y el mismo correo siempre cae en el mismo (también después de un reinicio: ver grupos.mjs).
   function grupoDe(correo, casa) {
     const bolsa = casa && porCasa[casa]?.propios ? casa : "_general";
     const n = bolsa === "_general" ? gruposWhatsappGenerales : porCasa[casa].grupos.length;
-    if (n < 2) return 0;
-    const clave = bolsa + "|" + correo;
-    if (!asignados.has(clave)) {
-      const i = siguiente.get(bolsa) || 0;
-      siguiente.set(bolsa, i + 1);
-      asignados.set(clave, i % n);
-      if (asignados.size > 50000) asignados.clear();
-    }
-    return asignados.get(clave);
+    return reparto.asignar(bolsa, correo, n);
   }
 
   /** Nombre del grupo para Brevo y el panel: «ahorrador 1», o «general 1» si la casa usa los links generales. */
@@ -331,7 +373,8 @@ export async function crearApp(env = process.env, opciones = {}) {
   }
 
   async function manejar(req, res) {
-    const url = new URL(req.url, "http://x");
+    let url;
+    try { url = new URL(req.url, "http://x"); } catch { return json(res, 400, { ok: false }); } // dirección imposible de leer: 400, no 500
     const p = url.pathname;
     if (p === "/api/lead" && req.method === "POST") return lead(req, res);
     if (p === "/api/registro") {
@@ -356,7 +399,10 @@ export async function crearApp(env = process.env, opciones = {}) {
     if (p === "/api/admin/respuestas.csv") {
       { const a = autorizado(req); if (a !== true) return rechazoAdmin(res, a); }
       const txt = await fsp.readFile(cola.respuestas, "utf8").catch(() => "");
-      const csv = "fecha,ocupacion,fuente,respuesta\n" + txt.trim().split("\n").filter(Boolean).map((l) => { const o = JSON.parse(l); return [o.fecha, o.ocupacion, o.fuente, o.respuesta].map((x) => '"' + String(x).replace(/"/g, '""') + '"').join(","); }).join("\n");
+      // Una celda que empieza con = + - @ se abre como fórmula en Excel: se le antepone ' (la respuesta la escribe cualquiera desde el formulario).
+      const celda = (x) => '"' + String(x ?? "").replace(/^([=+\-@\t\r])/, "'$1").replace(/"/g, '""') + '"';
+      const filas = txt.trim().split("\n").filter(Boolean).map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean);
+      const csv = "fecha,ocupacion,fuente,respuesta\n" + filas.map((o) => [o.fecha, o.ocupacion, o.fuente, o.respuesta].map(celda).join(",")).join("\n");
       res.writeHead(200, { ...cabeceras, "content-type": "text/csv; charset=utf-8", "cache-control": "no-store", "content-disposition": "attachment; filename=respuestas.csv" });
       return res.end(csv);
     }
@@ -374,14 +420,30 @@ export async function crearApp(env = process.env, opciones = {}) {
   });
   server.keepAliveTimeout = 65000;
   server.headersTimeout = 66000;
-  return { server, cola, ctx, visitas, recordatorios, cerrar: () => { cola.parar(); visitas.parar(); recordatorios.parar(); clearInterval(purga); clearInterval(limpieza); server.close(); } };
+  return { server, cola, ctx, visitas, recordatorios, reparto, cerrar: () => { cola.parar(); visitas.parar(); recordatorios.parar(); clearInterval(purga); clearInterval(limpieza); server.close(); } };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const { server, cola, visitas } = await crearApp();
+  const { server, cola, visitas, recordatorios } = await crearApp();
   const puerto = Number(process.env.PORT) || 3000;
   server.listen(puerto, () => console.log(`landing en http://localhost:${puerto} · modo ${process.env.MODO || "prueba"}`));
-  const salir = async () => { cola.parar(); await visitas.parar(); server.close(() => process.exit(0)); setTimeout(() => process.exit(0), 5000).unref(); };
+  // Un error suelto no tumba la web: queda en el log. Los registros ya están en disco (cola/) y los datos no dependen de la memoria.
+  process.on("unhandledRejection", (e) => console.error("promesa sin atender:", e));
+  process.on("uncaughtException", (e) => console.error("error no capturado:", e));
+  // Despliegue (SIGTERM de Docker, que espera 10 s): se dejan de aceptar conexiones, se termina lo que está en vuelo y lo que
+  // no alcanzó a salir a Brevo se queda en cola/ y sale al volver a arrancar (el envío es idempotente: el contacto se actualiza).
+  let saliendo = false;
+  const salir = async () => {
+    if (saliendo) return; saliendo = true;
+    setTimeout(() => process.exit(0), 8000).unref();
+    server.close();
+    server.closeIdleConnections?.();
+    setTimeout(() => server.closeAllConnections?.(), 2500).unref();
+    recordatorios.parar();
+    await cola.cerrar(4000);
+    await visitas.parar();
+    process.exit(0);
+  };
   process.on("SIGTERM", salir);
   process.on("SIGINT", salir);
 }

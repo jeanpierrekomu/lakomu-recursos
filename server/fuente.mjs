@@ -5,12 +5,12 @@
 const POR_SOURCE = { manychat: "manychat", email: "correo", meta: "anuncio", dario: "dario" };
 
 export function calcularFuente({ utm_source = "", utm_content = "" } = {}) {
-  const c = String(utm_content).toLowerCase().trim();
-  const s = String(utm_source).toLowerCase().trim();
+  const c = String(utm_content ?? "").toLowerCase().trim();
+  const s = String(utm_source ?? "").toLowerCase().trim();
   if (c.startsWith("kw-webinar")) return "manychat";
   return POR_SOURCE[s] || "organico";
 }
 
 export function limpiarUtm(v) {
-  return String(v ?? "").replace(/[^\w.\-~+%@ ]/g, "").trim().slice(0, 100);
+  return (typeof v === "string" || typeof v === "number" ? String(v) : "").replace(/[^\w.\-~+%@ ]/g, "").trim().slice(0, 100);
 }
