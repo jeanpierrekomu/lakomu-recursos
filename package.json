@@ -1,0 +1,15 @@
+{
+  "name": "lakomu-recursos",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Landing de registro al webinar Camino al Millón (La Komu) · 15-17 dic 2026",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node server/server.mjs",
+    "dev": "node --watch-path=server --watch-path=src --watch-path=config server/server.mjs",
+    "test": "node --test test/*.test.mjs",
+    "check": "node scripts/check.mjs",
+    "brevo:setup": "node scripts/brevo-setup.mjs"
+  }
+}

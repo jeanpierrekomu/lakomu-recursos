@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>¡felicitaciones! · {{nombre}} · La Komu</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#101130">
+<link rel="icon" href="{{@/assets/img/favicon.svg}}" type="image/svg+xml">
+<link rel="preload" href="/assets/fonts/special-elite.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/outfit-var.woff2" as="font" type="font/woff2" crossorigin>
+<style>{{{css}}}</style>
+</head>
+<body>
+<header class="barra solida"><div class="in"><span></span><a class="marca" href="/">LA KOMU</a><span></span></div></header>
+<main class="gracias-pag osc">
+  <div class="caja">
+    <div class="g-festejo">{{{festejoGraciasHtml}}}</div>
+    <p class="g-ceja">bootcamp {{nombre}}</p>
+    <h1 id="g-titulo" tabindex="-1">¡felicitaciones<span id="g-nombre"></span>!</h1>
+    <p class="sub">ya tienes tu lugar. nos vemos el {{primeraNoche}} a las {{horaTexto}} (hora Lima), y las 3 noches: {{fechasCorto}}. trae papel y lápiz</p>
+
+    <section class="g-kasa" id="g-kasa" hidden aria-live="polite">
+      <div class="gk-sobre" id="gk-sobre"><span class="gk-sello" aria-hidden="true">?</span><p>Pablo está abriendo tu kasa…</p></div>
+      <div class="gk-revela" id="gk-revela" hidden>
+        <span class="gk-rayos" aria-hidden="true"></span>
+        <span class="g-k-ceja">eres de la</span>
+        <span class="gk-icono" id="gk-icono"></span>
+        <b id="g-k-nombre"></b>
+        <p id="g-k-noche"></p>
+        <p class="gk-grupo" id="g-k-grupo"></p>
+      </div>
+    </section>
+
+    <section class="g-grupo" aria-labelledby="g-grupo-t">
+      <h2 id="g-grupo-t">lo más importante: entra al grupo privado de <span id="g-grupo-de">WhatsApp</span></h2>
+      <p>por ahí salen los avisos y el link de {{plataforma}} de cada noche. sin el grupo te puedes perder el link</p>
+      {{#if grupoUrl}}
+      <div class="g-timer" id="g-timer" hidden>
+        <svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19" class="g-t-fondo"/><circle cx="22" cy="22" r="19" class="g-t-arco" id="g-arco"/></svg>
+        <svg class="g-check" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20" fill="#FBA920"/><path d="M13 22.5l6 6 12-13" stroke="#101130" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <p aria-live="polite"><span id="g-seg">10</span><small>te llevamos al grupo en <span id="g-seg-t">10</span> segundos</small></p>
+      </div>
+      <a class="btn grande g-wa" id="g-grupo" href="{{grupoUrl}}" target="_blank" rel="noopener">entrar al grupo de WhatsApp</a>
+      <button class="g-parar" type="button" id="g-parar" hidden>espera, primero quiero ver lo demás</button>
+      {{/if}}
+      {{#unless grupoUrl}}
+      <p class="btn grande" aria-disabled="true">el grupo de WhatsApp se abre pronto</p>
+      <p class="g-nota">falta configurar WHATSAPP_GRUPOS. esta caja solo aparece en modo prueba</p>
+      {{/unless}}
+    </section>
+
+    <ol class="g-noches" aria-label="las 3 noches">{{{nochesGraciasHtml}}}</ol>
+
+    <div class="paso">
+      <h2>agrégalo a tu calendario</h2>
+      <p>son 3 noches seguidas, mejor déjalas anotadas de una vez (te avisa 30 minutos antes)</p>
+      <div class="botones">
+        <a class="btn chico" id="g-google" href="{{googleCalUrl}}" target="_blank" rel="noopener">Google Calendar</a>
+        <a class="btn chico linea" id="g-ics" href="/calendario.ics" download="camino-al-millon.ics">Apple / Outlook (.ics)</a>
+      </div>
+    </div>
+
+    <div class="paso">
+      <h2>compártelo</h2>
+      <p>¿conoces a alguien que siempre dice «en enero empiezo»? pásale el link, es gratis</p>
+      <div class="botones"><a class="btn chico linea" id="g-wa" href="{{compartirUrl}}" target="_blank" rel="noopener">mandárselo por WhatsApp</a></div>
+    </div>
+
+    <p class="paso g-correo">te acabo de mandar un correo con todo. si no lo ves en un par de minutos, revisa promociones o spam y arrástralo a principal para que te lleguen los recordatorios</p>
+    <p class="legal g-correo">organiza {{organiza}} · RUC {{ruc}} · dudas a <a href="mailto:{{contacto}}">{{contacto}}</a> · <a href="{{avisoUrl}}">aviso de privacidad</a></p>
+  </div>
+</main>
+<script id="g-grupos" type="application/json">{{{gruposJson}}}</script>
+<script id="g-kasas" type="application/json">{{{kasasJson}}}</script>
+<script src="{{@/assets/js/gracias.js}}" defer></script>
+</body>
+</html>

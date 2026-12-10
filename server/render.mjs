@@ -1,0 +1,416 @@
+import { existsSync } from "node:fs";
+// Arma las páginas a partir de config/evento.json + variables de entorno. Se hace una vez al arrancar.
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+/** Plantilla mínima: {{x}} escapado, {{{x}}} crudo, {{#if x}}…{{/if}}, {{#unless x}}…{{/unless}}, {{@/ruta}} asset con versión. */
+export function render(tpl, ctx, asset = (p) => p) {
+  let out = tpl.replace(/\{\{#(if|unless) (\w+)\}\}([\s\S]*?)\{\{\/\1\}\}/g, (_, tipo, k, cuerpo) => ((tipo === "if") === Boolean(ctx[k]) ? cuerpo : ""));
+  out = out.replace(/\{\{\{(\w+)\}\}\}/g, (_, k) => (ctx[k] ?? ""));
+  out = out.replace(/\{\{@([^}]+)\}\}/g, (_, p) => asset(p.trim()));
+  out = out.replace(/\{\{(\w+)\}\}/g, (_, k) => {
+    if (!(k in ctx)) throw new Error(`plantilla: falta la variable «${k}»`);
+    return esc(ctx[k]);
+  });
+  return out;
+}
+
+export function minCss(css) {
+  return css.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\s+/g, " ").replace(/\s*([{}:;,>])\s*/g, "$1").replace(/;}/g, "}").trim();
+}
+
+/** Inicio de cada noche en UTC (Lima no tiene horario de verano). */
+export function inicioNoche(fecha, hora, desfaseUTC) {
+  const sign = desfaseUTC <= 0 ? "-" : "+";
+  const hh = String(Math.abs(desfaseUTC)).padStart(2, "0");
+  return new Date(`${fecha}T${hora}:00${sign}${hh}:00`).toISOString();
+}
+
+const compacto = (iso) => iso.replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+
+export function calendario(cfg) {
+  const n0 = inicioNoche(cfg.noches[0].fecha, cfg.hora, cfg.desfaseUTC);
+  const fin0 = new Date(Date.parse(n0) + cfg.duracionMin * 60000).toISOString();
+  return {
+    titulo: `${cfg.nombre} · bootcamp en vivo con ${cfg.anfitrion}`,
+    desc: `3 noches en vivo (${cfg.fechasCorto}). el link de cada noche llega al grupo de WhatsApp del bootcamp y a tu correo · trae papel y lápiz · dudas a ${cfg.legal.contacto}`,
+    ini: compacto(n0),
+    fin: compacto(fin0),
+    rrule: `RRULE:FREQ=DAILY;COUNT=${cfg.noches.length}`,
+  };
+}
+
+export function googleCalUrl(cfg) {
+  const c = calendario(cfg);
+  const q = new URLSearchParams({ action: "TEMPLATE", text: c.titulo, dates: `${c.ini}/${c.fin}`, details: c.desc, recur: c.rrule, ctz: cfg.zonaHoraria });
+  return "https://calendar.google.com/calendar/render?" + q.toString();
+}
+
+export function ics(cfg, ahora = new Date()) {
+  const c = calendario(cfg);
+  const e = (s) => s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\n/g, "\\n");
+  const plegar = (l) => { const o = []; let b = 0; while (l.length - b > 73) { o.push((b ? " " : "") + l.slice(b, b + 73)); b += 73; } o.push((b ? " " : "") + l.slice(b)); return o.join("\r\n"); };
+  return [
+    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//La Komu//Webinar Camino al Millon//ES", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
+    "BEGIN:VEVENT", `UID:webinar-camino-al-millon-dic-2026@lakomu`, `DTSTAMP:${compacto(ahora.toISOString())}`,
+    `DTSTART:${c.ini}`, `DTEND:${c.fin}`, c.rrule,
+    `SUMMARY:${e(c.titulo)}`, `DESCRIPTION:${e(c.desc)}`,
+    "BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${e("en 30 minutos empieza el bootcamp")}`, "TRIGGER:-PT30M", "END:VALARM",
+    "END:VEVENT", "END:VCALENDAR",
+  ].map(plegar).join("\r\n") + "\r\n";
+}
+
+export function contexto(cfg, env, css) {
+  const siteUrl = (env.SITE_URL || "http://localhost:3000").replace(/\/$/, "");
+  const produccion = env.MODO === "produccion";
+  const noches = cfg.noches.map((n) => ({ ...n, inicio: inicioNoche(n.fecha, cfg.hora, cfg.desfaseUTC) }));
+  const s = cfg.sala;
+  const cupo = s.mostrarCupo ? ` con ${s.cupo} lugares` : "";
+  const compartirTxt = `del ${cfg.noches[0].dia} al ${cfg.noches.at(-1).dia} de diciembre a las ${cfg.horaTexto} (hora Lima) hay 3 clases gratis y en vivo de ${cfg.anfitrion} para empezar a ordenar la plata e invertir desde cero, yo ya me registré: ${siteUrl}/?utm_source=referido&utm_medium=whatsapp&utm_campaign=${cfg.utm.campaign}&utm_content=gracias-compartir`;
+  const borrado = new Date(cfg.borradoDatos + "T12:00:00-05:00");
+
+  return {
+    nombre: cfg.nombre,
+    anfitrion: cfg.anfitrion,
+    titular: cfg.titular,
+    titularHtml: esc(cfg.titular).replace("camino al millón", '<span class="oro">camino al millón</span>'),
+    logoQueEsHtml: logoHtml(cfg.komu.logoQueEs, "La Komu", produccion, "logo-qe"),
+    komuWeb: cfg.komu.web || "https://lakomu.org",
+    komuWebTexto: (cfg.komu.web || "https://lakomu.org").replace(/^https?:\/\//, ""),
+    bajada: cfg.bajada,
+    fechasTexto: cfg.fechasTexto,
+    fechasCorto: cfg.fechasCorto,
+    horaTexto: cfg.horaTexto,
+    primeraNoche: cfg.noches[0].dia,
+    plataforma: s.plataforma,
+    siteUrl,
+    noindex: !produccion,
+    css,
+    nochesHtml: cfg.noches.map((n, i) => `<li><span class="n"><small>noche ${i + 1}</small>${esc(n.dia)}</span><span>${esc(n.tema)}</span></li>`).join(""),
+    calendarioHtml: calendarioHtml(cfg),
+    opcionesOcupacion: opciones("ocupacion", "f-ocup", OCUPACION_TEXTOS, true),
+    pasosPerfilHtml: pasosPerfilHtml(cfg),
+    rodrigoHtml: rodrigoHtml(cfg, produccion),
+    salaTexto: `el link de cada noche te llega al grupo de WhatsApp y a tu correo<br>la sala es ${esc(s.plataforma)}${esc(cupo)}; si se llena, lo ves en vivo por ${esc(s.respaldo)}`,
+    faqComoEntro: `te registras acá y entras al grupo de WhatsApp del bootcamp. por ahí, y por correo, te llega el link de ${esc(s.plataforma)} de cada noche. si la sala se llena${s.mostrarCupo ? ` (son ${esc(s.cupo)} lugares)` : ""}, lo ves en vivo por ${esc(s.respaldo)}`,
+    komuRodrigo: cfg.komu.rodrigo,
+    komuQueEs: cfg.komu.queEs,
+    galeriaHtml: galeriaHtml(cfg, produccion),
+    membresiaHtml: membresiaHtml(cfg),
+    semanaHtml: semanaHtml(cfg),
+    navTercero: cfg.membresia?.mostrar ? "adentro" : "preguntas",
+    navTerceroTexto: cfg.membresia?.mostrar ? "la membresía" : "preguntas",
+    fechaPromesaHtml: cfg.textosFigma?.fechaPromesa ? `<p class="fecha-promesa">${esc(cfg.textosFigma.fechaPromesa)}</p>` : "",
+    registroMiniHtml: esc(cfg.textosFigma?.registroMini || "trae papel y lápiz"),
+    testimoniosHtml: "", // oculto hasta que haya permisos escritos (brief §3.5)
+    waObligatorio: cfg.formulario.whatsappObligatorio,
+    pregunta: cfg.formulario.preguntaAbierta,
+    preguntaAyuda: cfg.formulario.preguntaAyuda,
+    casillaMarketing: cfg.formulario.casillaMarketing,
+    avisoCorto: cfg.formulario.avisoCorto,
+    avisoVersion: cfg.formulario.avisoVersion,
+    privacidadBorrador: env.PRIVACIDAD_APROBADA !== "1",
+    organiza: cfg.legal.organiza,
+    ruc: cfg.legal.ruc,
+    contacto: cfg.legal.contacto,
+    avisoUrl: cfg.legal.avisoUrl,
+    grupoUrl: gruposWhatsapp(env)[0] || "",
+    cuposTexto: s.cuposTexto || "",
+    dolorHtml: dolorHtml(cfg),
+    mostrarQueEs: cfg.komu.mostrarQueEs !== false,
+    instagramHtml: instagramHtml(cfg, produccion),
+    registroTitularHtml: cfg.registroFinal?.titular ? esc(cfg.registroFinal.titular).replace("camino al millón", '<span class="oro">camino al millón</span>') : esc(cfg.titular).replace("camino al millón", '<span class="oro">camino al millón</span>'),
+    pasoKasaHtml: pasoKasaHtml(cfg, produccion),
+    gruposJson: JSON.stringify(gruposWhatsapp(env)).replace(/</g, "\\u003c"),
+    kasaElegidaHtml: kasaElegidaHtml(cfg, produccion),
+    kasasJson: JSON.stringify((cfg.formulario.kasa?.mostrar ? cfg.formulario.kasa.opciones : []).map(([id, nombre, noche]) => ({ id, nombre, svg: icono(cfg.formulario.kasa.detalle?.[id]?.icono), grupo: cfg.formulario.kasa.detalle?.[id]?.grupo || "", noche: cfg.noches[noche] ? { dia: cfg.noches[noche].dia, titulo: cfg.noches[noche].titulo, n: noche + 1 } : null }))).replace(/</g, "\\u003c"),
+    felicitaciones: cfg.formulario.felicitaciones || "¡felicitaciones, ya estás registrado! un paso más",
+    botonFinal: cfg.formulario.botonFinal || "empieza mi camino",
+    festejoHtml: festejoSvg("f"),
+    festejoGraciasHtml: festejoSvg("g"),
+    nochesGraciasHtml: cfg.noches.map((n, i) => `<li><span class="gn-n">noche ${i + 1} · ${esc(n.dia)}</span><b>${esc(n.titulo || n.tema)}</b></li>`).join(""),
+    googleCalUrl: googleCalUrl(cfg),
+    compartirUrl: "https://wa.me/?text=" + encodeURIComponent(compartirTxt),
+    borradoTexto: new Intl.DateTimeFormat("es-PE", { day: "numeric", month: "long", year: "numeric", timeZone: "America/Lima" }).format(borrado),
+    datosJson: JSON.stringify({ noches: noches.map((n) => ({ inicio: n.inicio, dia: n.dia, fecha: n.fecha })), duracionMin: cfg.duracionMin, desfaseMs: cfg.desfaseUTC * 3600000, horaTexto: cfg.horaTexto, waObligatorio: cfg.formulario.whatsappObligatorio }).replace(/</g, "\\u003c"),
+    jsonld: JSON.stringify({
+      "@context": "https://schema.org",
+      "@type": "EventSeries",
+      name: `${cfg.nombre} · bootcamp gratis con ${cfg.anfitrion}`,
+      description: cfg.bajada,
+      eventAttendanceMode: "https://schema.org/OnlineEventAttendanceMode",
+      isAccessibleForFree: true,
+      location: { "@type": "VirtualLocation", url: siteUrl + "/" },
+      organizer: { "@type": "Organization", name: "La Komu", url: siteUrl + "/" },
+      subEvent: noches.map((n, i) => ({ "@type": "Event", name: `${cfg.nombre} · noche ${i + 1}`, startDate: n.inicio, endDate: new Date(Date.parse(n.inicio) + cfg.duracionMin * 60000).toISOString(), eventAttendanceMode: "https://schema.org/OnlineEventAttendanceMode", location: { "@type": "VirtualLocation", url: siteUrl + "/" } })),
+    }).replace(/</g, "\\u003c"),
+  };
+}
+
+/** Fotos reales: en producción solo las que tienen permiso escrito; en la vista de revisión, todas con su aviso. */
+export function fotosVisibles(cfg, produccion) {
+  const g = cfg.komu.galeria;
+  if (!g?.mostrar) return [];
+  return g.fotos.filter((f) => f.permiso || !produccion);
+}
+
+function galeriaHtml(cfg, produccion) {
+  const g = cfg.komu.galeria;
+  const fotos = fotosVisibles(cfg, produccion);
+  if (!fotos.length) return "";
+  const total = String(fotos.length).padStart(2, "0");
+  const fig = (f, i) => {
+    const h = f.historia || {};
+    const n = 1 + (h.mas?.length || 0);
+    return `<figure class="foto"><button class="foto-abrir" type="button" data-h="${i}" aria-haspopup="dialog" aria-label="ver qué pasó: ${esc(h.titulo || f.pie)}"><img src="/assets/fotos/${esc(f.archivo)}" alt="${esc(f.alt)}" width="${f.ancho}" height="${f.alto}" loading="lazy" decoding="async"><span class="ver-mas" aria-hidden="true">ver qué pasó${n > 1 ? ` · ${n} fotos` : ""}</span></button><figcaption><span>${esc(f.pie)}</span><span>${String(i + 1).padStart(2, "0")} / ${total}</span></figcaption></figure>`;
+  };
+  const [grande, ...resto] = fotos;
+  const sinPermiso = fotos.some((f) => !f.permiso);
+  const faltan = !produccion && fotos.some((f) => f.historia?.falta);
+  const datos = fotos.map((f) => ({
+    titulo: f.historia?.titulo || f.pie,
+    texto: f.historia?.texto || "",
+    falta: produccion ? "" : f.historia?.falta || "",
+    fotos: [{ src: "/assets/fotos/" + f.archivo, alt: f.alt, w: f.ancho, h: f.alto }, ...(f.historia?.mas || []).map((m) => ({ src: "/assets/fotos/" + m.archivo, alt: m.alt, w: m.ancho, h: m.alto }))],
+  }));
+  return `<div class="centro revela"><span class="ceja">la komu</span><h2>${esc(g.titulo)}</h2><p class="apoyo">${esc(g.apoyo)}</p></div>
+    <div class="galeria revela"><div class="g-ancha">${fig(grande, 0)}</div>${resto.length ? `<div class="g-par">${resto.map((f, i) => fig(f, i + 1)).join("")}</div>` : ""}</div>
+    ${sinPermiso ? `<p class="nota-revision">vista de revisión: estas fotos no salen en la web pública hasta tener el permiso escrito de las personas${faltan ? ". falta contar qué pasó en cada una (se ve al abrirlas)" : ""}</p>` : ""}
+    <dialog class="historia" id="historia" aria-labelledby="hi-titulo">
+      <button class="cerrar" type="button" data-cerrar aria-label="cerrar">×</button>
+      <div class="hi-visor"><img id="hi-img" alt="" width="1200" height="800"><button class="hi-flecha ant" type="button" data-paso="-1" aria-label="foto anterior">‹</button><button class="hi-flecha sig" type="button" data-paso="1" aria-label="foto siguiente">›</button><span class="hi-cuenta" id="hi-cuenta" aria-live="polite"></span></div>
+      <div class="cuerpo"><span class="ceja">esto ya pasó</span><h3 id="hi-titulo"></h3><p id="hi-texto"></p><p class="nota-revision" id="hi-falta" hidden></p></div>
+    </dialog>
+    <script type="application/json" id="historias-datos">${JSON.stringify(datos).replace(/</g, "\\u003c")}</script>`;
+}
+
+/** Quién te lo cuenta: foto de Rodrigo (si hay) y su trayectoria como línea de tiempo. */
+/** Logo de /assets/img/<nombre>.svg|png|webp si existe; en revisión, un recuadro que dice qué falta. */
+const IMG_DIR = new URL("../public/assets/img/", import.meta.url);
+function logoHtml(nombre, alt, produccion, clase = "logo") {
+  if (!nombre) return "";
+  const ext = ["svg", "png", "webp"].find((e) => existsSync(new URL(`${nombre}.${e}`, IMG_DIR)));
+  if (ext) return `<img class="${clase}" src="/assets/img/${nombre}.${ext}" alt="${esc(alt)}" height="44" loading="lazy" decoding="async">`;
+  return produccion ? "" : `<span class="${clase} logo-falta" role="img" aria-label="falta el logo de ${esc(alt)}">logo ${esc(alt)}</span>`;
+}
+
+function rodrigoHtml(cfg, produccion) {
+  const p = cfg.komu.perfil || {};
+  const foto = p.foto
+    ? `<picture>${p.fotoWeb ? `<source media="(min-width: 900px)" srcset="/assets/img/${esc(p.fotoWeb)}" width="640" height="800">` : ""}<img src="/assets/img/${esc(p.foto)}" alt="${esc(p.fotoAlt)}" width="${p.fotoAncho || 640}" height="${p.fotoAlto || 800}" loading="lazy" decoding="async"></picture>`
+    : produccion ? "" : `<div class="r-vacia" role="img" aria-label="acá va la foto de ${esc(cfg.anfitrion)}"><span>R</span><small>acá va la foto de ${esc(cfg.anfitrion)} en el escenario del retiro</small></div>`;
+  const hitos = (p.hitos || []).map(([t, d, logo], i) => `<li><span class="h-n">${String(i + 1).padStart(2, "0")}</span><div>${logoHtml(logo, t, produccion, "logo-h")}<b>${esc(t)}</b><span>${esc(d)}</span></div></li>`).join("");
+  return `<div class="rodrigo${foto ? "" : " sin-foto"}">
+      ${foto ? `<figure class="r-foto revela">${foto}</figure>` : ""}
+      <div class="r-txt revela">
+        <span class="ceja">quién te lo cuenta</span>
+        <h2 id="h-kom">${esc(cfg.anfitrion)}</h2>
+        <p class="r-intro">${esc(cfg.komu.rodrigo)}</p>
+        ${hitos ? `<ol class="hitos">${hitos}</ol>` : ""}
+        ${!produccion && p.falta ? `<p class="nota-revision izq">vista de revisión · falta: ${esc(p.falta)}</p>` : ""}
+      </div>
+    </div>`;
+}
+
+const OCUPACION_TEXTOS = [["dependiente", "trabajo en una empresa"], ["independiente", "trabajo por mi cuenta"], ["negocio", "tengo mi negocio"], ["estudiante", "estudio"], ["estudia_trabaja", "estudio y trabajo"], ["sin_trabajo", "ahora mismo no estoy trabajando"]];
+
+/** Opciones grandes para tocar (radios). La primera lleva el id que usa la validación. */
+function opciones(nombre, id, lista, requerido) {
+  return lista.map(([v, t], i) => `<label class="opcion"><input type="radio" name="${nombre}" value="${esc(v)}"${i === 0 && id ? ` id="${id}"` : ""}${requerido ? " required" : ""}><span>${esc(t)}</span></label>`).join("");
+}
+
+/** Preguntas del onboarding con ramas: cada una dice en «si» cuándo aparece. Todas obligatorias (ronda 3). */
+function pasosPerfilHtml(cfg) {
+  const o = cfg.formulario.onboarding;
+  if (!o?.mostrarPerfil) return "";
+  return (o.preguntas || []).map((q) => `<fieldset class="paso-f" data-paso="${esc(q.id)}" data-perfil${q.si ? ` data-si='${esc(JSON.stringify(q.si))}'` : ""} aria-describedby="e-p-${esc(q.id)}">
+          <legend class="p-preg">${esc(q.pregunta)}</legend>
+          ${q.ayuda ? `<p class="p-ayuda">${esc(q.ayuda)}</p>` : ""}
+          <div class="opciones">${opciones("p_" + q.id, "", q.opciones, false)}</div>
+          <span class="err" id="e-p-${esc(q.id)}"></span>
+        </fieldset>`).join("\n        ");
+}
+
+/** Reunión 9-dic: abrir el dolor antes de las 3 noches (dolor → lo que ya intentó → si sigues igual → las 3 noches). */
+
+/** 9-dic: dibujitos propios (sin librerías) para el dolor, las noches y las kasas. */
+const ICONOS = {
+  billetera: `<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="18" width="46" height="34" rx="6" fill="#FBA920"/><path d="M14 18l26-8 4 8" fill="none" stroke="#F5E6C8" stroke-width="3" stroke-linejoin="round"/><rect x="38" y="29" width="18" height="12" rx="4" fill="#101130"/><circle cx="45" cy="35" r="2.6" fill="#FBA920"/><path d="M20 58c2-3 5-3 7 0M30 58c2-3 5-3 7 0" stroke="#F5E6C8" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>`,
+  tienda: `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M10 24l5-12h34l5 12z" fill="#FBA920"/><path d="M10 24c0 4 3 6 6.5 6S23 28 23 24c0 4 3 6 6.5 6S36 28 36 24c0 4 3 6 6.5 6S49 28 49 24c0 4 2 6 5 6" fill="none" stroke="#F5E6C8" stroke-width="3"/><rect x="14" y="30" width="36" height="22" rx="2" fill="#F5E6C8" opacity=".18"/><rect x="26" y="36" width="12" height="16" rx="2" fill="#FBA920"/><path d="M48 8l4 4m0-4l-4 4" stroke="#FBA920" stroke-width="2.5" stroke-linecap="round"/></svg>`,
+  grafico: `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M10 54h46" stroke="#F5E6C8" stroke-width="3" stroke-linecap="round"/><rect x="14" y="38" width="8" height="14" rx="2" fill="#F5E6C8" opacity=".35"/><rect x="28" y="30" width="8" height="22" rx="2" fill="#F5E6C8" opacity=".55"/><rect x="42" y="20" width="8" height="32" rx="2" fill="#FBA920"/><path d="M12 32l14-10 10 6 16-16" fill="none" stroke="#FBA920" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M44 12h8v8" fill="none" stroke="#FBA920" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  chancho: `<svg viewBox="0 0 64 64" aria-hidden="true"><ellipse cx="32" cy="36" rx="20" ry="15" fill="#FBA920"/><circle cx="17" cy="26" r="5" fill="#FBA920"/><rect x="20" y="47" width="6" height="8" rx="2" fill="#FBA920"/><rect x="38" y="47" width="6" height="8" rx="2" fill="#FBA920"/><ellipse cx="52" cy="37" rx="5" ry="4" fill="#F5E6C8"/><circle cx="51" cy="37" r="1" fill="#101130"/><circle cx="54" cy="37" r="1" fill="#101130"/><circle cx="42" cy="31" r="2" fill="#101130"/><rect x="27" y="20" width="12" height="3" rx="1.5" fill="#101130"/><circle cx="33" cy="10" r="6" fill="#F5E6C8"/><path d="M33 7v6" stroke="#FBA920" stroke-width="2" stroke-linecap="round"/></svg>`
+};
+const icono = (id) => ICONOS[id] || "";
+
+function dolorHtml(cfg) {
+  const d = cfg.dolor;
+  if (!d?.mostrar) return "";
+  const lista = (xs, cls) => `<ul class="${cls}">${xs.map((x) => typeof x === "string" ? `<li>${esc(x)}</li>` : `<li>${x.icono ? `<span class="d-ico">${icono(x.icono)}</span>` : ""}<span>${esc(x.texto)}</span></li>`).join("")}</ul>`;
+  return `<!-- 1b · el dolor -->
+<section class="dolor osc" id="dolor" aria-labelledby="h-dolor">
+  <div class="wrap">
+    <span class="ceja revela">${esc(d.ceja)}</span>
+    <h2 class="revela" id="h-dolor">${esc(d.titulo)}</h2>
+    ${lista(d.puntos || [], "d-puntos revela")}
+    <div class="d-intentos revela"><h3>${esc(d.intentosTitulo)}</h3>${lista(d.intentos || [], "d-tachado")}</div>
+    <p class="d-sigues revela">${esc(d.siSigues)}</p>
+    <p class="d-puente revela">${esc(d.puente)} <span aria-hidden="true">↓</span></p>
+  </div>
+</section>`;
+}
+
+/** 9-dic: último paso. La kasa no se dice: «ya fue elegida» + video horizontal de Rodrigo. */
+function kasaElegidaHtml(cfg, produccion) {
+  const k = cfg.formulario.kasa;
+  if (!k?.mostrar || k.modo !== "asignada" || !k.elegida) return "";
+  const e = k.elegida;
+  const video = e.video
+    ? `<div class="kv"><video src="${esc(e.video)}"${e.poster ? ` poster="${esc(e.poster)}"` : ""} controls playsinline preload="metadata" width="640" height="360"></video></div>`
+    : !produccion ? `<div class="kv kv-vacio"><span>aquí va el video horizontal de Rodrigo (~1 min)</span></div><p class="nota-revision izq">vista de revisión · falta: ${esc(e.falta || "el video")}</p>` : "";
+  return `<div class="kasa-elegida solo-pasos"><p class="ke-texto"><span class="ke-candado" aria-hidden="true">${icono("chancho")}</span>${esc(e.texto)}</p>${video}</div>`;
+}
+
+/** Ronda 2: elegir kasa. Es obligatoria y decide a cuál de sus 2 grupos de WhatsApp entra la persona. */
+function pasoKasaHtml(cfg, produccion) {
+  const k = cfg.formulario.kasa;
+  if (!k?.mostrar) return "";
+  if (k.modo === "asignada") {
+    const a = k.analisis || {};
+    return `<div class="analiza" id="analiza" role="status" aria-live="polite" hidden data-ms="${Number(a.ms) || 3600}">
+          <div class="a-pablo"><img src="/assets/img/logo-pablo.webp" alt="" width="96" height="96"><span class="a-lupa" aria-hidden="true"></span></div>
+          <p class="a-titulo">${esc(a.titulo || "Pablo está analizando tus respuestas")}</p>
+          <ol class="a-pasos">${(a.pasos || []).map((t) => `<li><span class="a-check" aria-hidden="true"></span>${esc(t)}</li>`).join("")}</ol>
+          ${!produccion && k.falta ? `<p class="nota-revision izq">vista de revisión · falta: ${esc(k.falta)}</p>` : ""}
+        </div>`;
+  }
+  return `<fieldset class="paso-f" data-paso="kasa" data-perfil aria-describedby="e-p-kasa">
+          <legend class="p-preg">${esc(k.pregunta)}</legend>
+          ${k.ayuda ? `<p class="p-ayuda">${esc(k.ayuda)}</p>` : ""}
+          <div class="opciones">${opciones("kasa", "", k.opciones, true)}</div>
+          ${!produccion && k.falta ? `<p class="nota-revision izq">vista de revisión · falta: ${esc(k.falta)}</p>` : ""}
+          <span class="err" id="e-p-kasa"></span>
+        </fieldset>`;
+}
+
+/** Ronda 2: links a las cuentas de Instagram, debajo de Rodrigo. Sin cuentas no sale (en revisión, un aviso). */
+function instagramHtml(cfg, produccion) {
+  const ig = cfg.komu.instagram;
+  if (!ig || ig.mostrar === false) return "";
+  const cuentas = (ig.cuentas || []).filter(([u]) => u);
+  if (!cuentas.length) return produccion ? "" : `<div class="ig revela"><h3>${esc(ig.titulo)}</h3><p class="nota-revision izq">vista de revisión · faltan las cuentas de Instagram (komu.instagram.cuentas)</p></div>`;
+  const icono = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.4" cy="6.6" r="1.3" fill="currentColor"/></svg>`;
+  return `<div class="ig revela"><h3>${esc(ig.titulo)}</h3><ul>${cuentas.map(([u, d]) => `<li><a href="https://www.instagram.com/${encodeURIComponent(u.replace(/^@/, ""))}/" target="_blank" rel="noopener">${icono}<span><b>@${esc(u.replace(/^@/, ""))}</b>${d ? `<small>${esc(d)}</small>` : ""}</span></a></li>`).join("")}</ul></div>`;
+}
+
+/** Links de los grupos de WhatsApp (6 grupos, 2 por kasa). WHATSAPP_GRUPOS separados por coma o salto de línea; WHATSAPP_GRUPO_URL sigue sirviendo para uno solo. */
+export function gruposWhatsapp(env) {
+  return String(env.WHATSAPP_GRUPOS || env.WHATSAPP_GRUPO_URL || "").split(/[\s,]+/).map((x) => x.trim()).filter(Boolean);
+}
+
+/** Imagen del último paso y de la página de gracias: el mismo cielo de la portada, con monedas que caen como confeti. */
+function festejoSvg(id) {
+  const conf = [[60, 40, 0], [120, 92, 1], [180, 30, 2], [250, 70, 0], [318, 28, 1], [380, 86, 2], [440, 44, 0], [96, 150, 2], [410, 150, 1], [30, 110, 1], [470, 112, 2]]
+    .map(([x, y, k]) => k === 0 ? `<ellipse cx="${x}" cy="${y}" rx="9" ry="9" fill="#FBA920" stroke="#101130" stroke-width="1.6"/>` : k === 1 ? `<rect x="${x - 4}" y="${y - 9}" width="8" height="18" rx="2" fill="#FFF7E6" opacity=".8" transform="rotate(${(x * 7) % 60 - 30} ${x} ${y})"/>` : `<path d="M${x} ${y - 8}l2.4 5.6 5.6 2.4-5.6 2.4-2.4 5.6-2.4-5.6-5.6-2.4 5.6-2.4z" fill="#FBA920"/>`).join("");
+  return `<svg viewBox="0 0 500 200" preserveAspectRatio="xMidYMid slice" role="img" aria-label="festejo: monedas y estrellas sobre el cielo de noche" xmlns="http://www.w3.org/2000/svg">
+    <defs><linearGradient id="fc${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#101130"/><stop offset="1" stop-color="#262A6B"/></linearGradient></defs>
+    <rect width="500" height="200" fill="url(#fc${id})"/>${conf}
+    <path d="M0 176 Q90 150 180 166 T340 160 T500 156 V200 H0z" fill="#0B0C24"/>
+    <g transform="translate(250 104)"><circle r="44" fill="#FBA920"/><circle r="44" fill="none" stroke="#FFF7E6" stroke-opacity=".35" stroke-width="10"/><path d="M-19 1l13 13 26-28" stroke="#101130" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+  </svg>`;
+}
+
+/** Calendario de diciembre con las 3 noches: se toca un día y se ve qué pasa esa noche. */
+/** Portada de cada noche, hecha en SVG con el mismo cielo, luna y colores de la portada de la página. */
+function portadaNoche(i) {
+  const estrellas = [[40, 34], [96, 70], [150, 26], [232, 52], [300, 22], [372, 64], [430, 30], [470, 88], [60, 120], [404, 116]]
+    .map(([x, y], k) => `<circle cx="${x}" cy="${y}" r="${k % 3 ? 1.2 : 1.9}" fill="#FFF7E6" opacity="${k % 2 ? .55 : .9}"/>`).join("");
+  const motivo = [
+    // 1 · controla tus gastos: un frasco que guarda monedas
+    `<g transform="translate(250 92)"><rect x="-58" y="-10" width="116" height="20" rx="4" fill="#FBA920"/><path d="M-50 10h100v94a16 16 0 0 1-16 16h-68a16 16 0 0 1-16-16z" fill="#FFF7E6" fill-opacity=".1" stroke="#FFF7E6" stroke-width="3"/>${[[-22, 98], [6, 98], [32, 98], [-8, 84], [20, 84], [6, 70]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="15" ry="6" fill="#FBA920" stroke="#101130" stroke-width="2"/>`).join("")}<circle cx="58" cy="-34" r="12" fill="#FBA920"/><path d="M58 -40v12M54 -36h8" stroke="#101130" stroke-width="2.4" stroke-linecap="round"/><path d="M44 -24q-14 8-24 14" stroke="#FBA920" stroke-width="2.4" stroke-dasharray="4 5" fill="none"/></g>`,
+    // 2 · aumenta tus ingresos: tres torres que suben
+    `<g transform="translate(250 196)">${[[-78, 44], [-18, 80], [42, 124]].map(([x, h], k) => `<rect x="${x}" y="${-h}" width="40" height="${h}" fill="${k === 2 ? "#FBA920" : "#FFF7E6"}" fill-opacity="${k === 2 ? 1 : .16 + k * .14}"/>`).join("")}<path d="M-96 -58 L-30 -92 L22 -112 L84 -150" stroke="#FBA920" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M70 -152 L86 -151 L82 -136" stroke="#FBA920" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>`,
+    // 3 · multiplica tu capital: un árbol que da monedas
+    `<g transform="translate(250 196)"><path d="M0 0v-62M0 -40l-26 -22M0 -50l22 -20" stroke="#FFF7E6" stroke-width="6" stroke-linecap="round" fill="none"/>${[[0, -104, 20], [-40, -82, 16], [40, -86, 17], [-24, -128, 14], [26, -130, 15], [-62, -112, 12], [62, -118, 12], [0, -150, 12]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#FBA920" stroke="#101130" stroke-width="2"/><circle cx="${x}" cy="${y}" r="${r * .55}" fill="none" stroke="#101130" stroke-opacity=".35" stroke-width="1.5"/>`).join("")}</g>`,
+  ][i] || "";
+  return `<svg viewBox="0 0 500 230" role="img" aria-label="portada de la noche ${i + 1}" xmlns="http://www.w3.org/2000/svg">
+    <defs><linearGradient id="cielo${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#101130"/><stop offset="1" stop-color="#262A6B"/></linearGradient></defs>
+    <rect width="500" height="230" fill="url(#cielo${i})"/>${estrellas}
+    <circle cx="440" cy="54" r="22" fill="#F5E6C8"/><circle cx="450" cy="48" r="20" fill="url(#cielo${i})"/>
+    <path d="M0 200 Q80 176 160 192 T330 188 T500 182 V230 H0z" fill="#0B0C24"/>
+    ${motivo}
+    <text x="26" y="206" font-family="Outfit, system-ui, sans-serif" font-weight="700" font-size="44" fill="#FBA920" opacity=".95">0${i + 1}</text>
+  </svg>`;
+}
+
+function calendarioHtml(cfg) {
+  const [anio, mes] = cfg.noches[0].fecha.split("-").map(Number);
+  const dias = new Date(Date.UTC(anio, mes, 0)).getUTCDate();
+  const offset = (new Date(Date.UTC(anio, mes - 1, 1)).getUTCDay() + 6) % 7; // lunes primero
+  const noche = new Map(cfg.noches.map((n, i) => [Number(n.fecha.slice(8)), i]));
+  const celdas = [...Array(offset)].map(() => `<span class="c-v" aria-hidden="true"></span>`);
+  for (let d = 1; d <= dias; d++) {
+    const i = noche.get(d);
+    const f = `${anio}-${String(mes).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+    celdas.push(i === undefined
+      ? `<span class="c-d" data-f="${f}">${d}</span>`
+      : `<button class="c-d c-n" type="button" data-f="${f}" data-noche="${i}" aria-pressed="${i === 0}" aria-controls="cal-panel" aria-label="noche ${i + 1}, ${esc(cfg.noches[i].dia)}">${d}<small>noche ${i + 1}</small></button>`);
+  }
+  const mesNombre = new Intl.DateTimeFormat("es", { month: "long", timeZone: "UTC" }).format(new Date(Date.UTC(anio, mes - 1, 1)));
+  const paneles = cfg.noches.map((n, i) => `<div class="cal-noche" data-panel="${i}"${i ? " hidden" : ""}>
+        <div class="c-portada">${portadaNoche(i)}</div>
+        <span class="ceja">noche ${i + 1} · ${esc(n.dia)} · ${esc(cfg.horaTexto)}</span>
+        ${n.dolor ? `<p class="c-dolor">${n.icono ? `<i class="c-ico">${icono(n.icono)}</i>` : ""}<span>el problema</span>${esc(n.dolor)}</p>` : ""}
+        <h3>${esc(n.titulo || "noche " + (i + 1))}</h3>
+        <p class="c-tema">${esc(n.tema)}</p>
+        <p class="c-falta" data-falta="${i}"></p>
+      </div>`).join("");
+  return `<div class="cal revela">
+    <div class="cal-mes">
+      <div class="cal-cab"><b>${esc(mesNombre)}</b> ${anio}</div>
+      <div class="cal-sem" aria-hidden="true"><span>lu</span><span>ma</span><span>mi</span><span>ju</span><span>vi</span><span>sá</span><span>do</span></div>
+      <div class="cal-dias">${celdas.join("")}</div>
+      <p class="cal-ley"><span class="l-n"></span>noche del bootcamp <span class="l-h"></span>hoy</p>
+    </div>
+    <div class="cal-det" id="cal-panel" aria-live="polite">
+      ${paneles}
+      <p class="c-trae">las 3 noches · ${esc(cfg.horaTexto)} hora Lima · trae papel y lápiz</p>
+    </div>
+  </div>`;
+}
+
+function membresiaHtml(cfg) {
+  const m = cfg.membresia;
+  if (!m?.mostrar) return "";
+  const destacadas = (m.destacadas || []).map((d, i) => `<li class="revela"><button class="dest" type="button" data-img="/assets/membresia/${d.img}-1460.webp" data-titulo="${esc(d.titulo)}" data-linea="${esc(d.linea)}" data-grupo="${esc(d.nombre + " · " + d.cuando)}" aria-haspopup="dialog"><span class="img"><img src="/assets/membresia/${d.img}-600.webp" alt="" width="600" height="296" loading="lazy" decoding="async"><span class="cuando">${esc(d.cuando)}</span></span><span class="d-cuerpo"><span class="n">${String(i + 1).padStart(2, "0")} · ${esc(d.nombre)}</span><span class="t">${esc(d.titulo)}</span><span class="v">${esc(d.linea)}</span></span></button></li>`).join("");
+  const base = (m.destacadas || []).length;
+  const tarjetas = m.portadas.map(([img, g, titulo, linea], i) => `<li><button class="tarjeta" type="button" data-img="/assets/membresia/${img}-1460.webp" data-titulo="${esc(titulo)}" data-linea="${esc(linea)}" data-grupo="${esc(m.grupos[g])}" aria-haspopup="dialog"><span class="img"><img src="/assets/membresia/${img}-600.webp" alt="" width="600" height="296" loading="lazy" decoding="async"></span><span class="n">${String(base + i + 1).padStart(2, "0")}</span><span class="t"><span>${esc(titulo)}</span></span><span class="v">${esc(m.grupos[g])}</span></button></li>`).join("");
+  return `<!-- 4 · la membresía -->
+<section class="ben osc" id="adentro" aria-labelledby="h-ben">
+  <div class="wrap">
+    <div class="cab ben-cab revela"><div><span class="ceja">la membresía</span><h2 id="h-ben">${esc(m.titulo)}</h2></div><p>${esc(m.apoyo)}</p></div>
+    <ul class="destacadas">${destacadas}</ul>
+    <div class="resto">
+      <button class="btn linea ver-todo" type="button" aria-expanded="false" aria-controls="resto-lista"><span class="cerrado">ver todo lo demás (${m.portadas.length})</span><span class="abierto">ocultar</span></button>
+      <ul class="rejilla" id="resto-lista" hidden>${tarjetas}</ul>
+    </div>
+    <p class="ben-acc"><a class="btn" href="#registro" data-cta="membresia">regístrame gratis al bootcamp</a></p>
+  </div>
+  <dialog class="detalle" id="detalle" aria-labelledby="d-titulo">
+    <button class="cerrar" type="button" data-cerrar aria-label="cerrar">×</button>
+    <img id="d-img" alt="" width="1460" height="720">
+    <div class="cuerpo"><span class="ceja" id="d-grupo"></span><h3 id="d-titulo"></h3><p id="d-linea"></p><a class="btn chico" href="#registro" data-cerrar>regístrame gratis al bootcamp</a></div>
+  </dialog>
+</section>`;
+}
+
+function semanaHtml(cfg) {
+  const w = cfg.semana;
+  if (!w?.mostrar) return "";
+  return `<!-- 5 · así se ve una semana -->
+<section class="semana cla" id="semana" aria-labelledby="h-sem">
+  <div class="wrap cab">
+    <div><span class="ceja">la komu por dentro</span><h2 id="h-sem">así se ve una semana</h2></div>
+    <div><div class="filas">${w.filas.map(([dia, t, d]) => `<div class="fila"><span class="dia">${esc(dia)}</span><p><b>${esc(t)}</b>${esc(d)}</p></div>`).join("")}</div>
+    <p class="semana-nota">${esc(w.nota)}</p></div>
+  </div>
+</section>`;
+}

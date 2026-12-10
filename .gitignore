@@ -1,0 +1,9 @@
+node_modules/
+data/
+.env
+.env.*
+!.env.example
+.DS_Store
+
+# fotos de personas sin permiso escrito: no van al repo
+pendientes/
