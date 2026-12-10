@@ -22,6 +22,7 @@ const ATRIBUTOS = [
   ["WEBINAR_DIC_FECHA_REGISTRO", "date"],
   ["CASA", "text"], // valores: ahorrador · emprendedor · inversionista (formulario.casas)
   ["GRUPO", "text"], // grupo de WhatsApp que le tocó: «ahorrador 1», «emprendedor 2»… (para el panel /admin)
+  ["REGISTRO_COMPLETO", "boolean"], // registro a medias (9-dic): no = dejó nombre, correo y WhatsApp pero no terminó
 ];
 // Las preguntas del onboarding salen de config/evento.json: cada una es un atributo de texto.
 {
