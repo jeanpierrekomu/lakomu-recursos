@@ -7,7 +7,7 @@ var $$ = function(s){ return Array.prototype.slice.call(document.querySelectorAl
 var esc = function(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]; }); };
 /* miles con punto y decimales con coma, como se escribe en La Komu (10.000; 23,4 %) */
 var nf = new Intl.NumberFormat("es-AR");
-var pct = function(x, dec){ return x == null ? "—" : (x * 100).toLocaleString("es-AR", {maximumFractionDigits: dec == null ? 1 : dec}) + " %"; };
+var pct = function(x, dec){ return x == null || !isFinite(x) ? "—" : (x * 100).toLocaleString("es-AR", {maximumFractionDigits: dec == null ? 1 : dec}) + " %"; };
 var dCorto = function(d){ return new Date(d + "T12:00:00Z").toLocaleDateString("es-PE", {weekday: "short", day: "numeric", timeZone: "UTC"}); };
 var dLargo = function(d){ return new Date(d + "T12:00:00Z").toLocaleDateString("es-PE", {weekday: "short", day: "numeric", month: "short", timeZone: "UTC"}); };
 var dNum = function(d){ var p = d.split("-"); return Number(p[2]) + "/" + Number(p[1]); };
@@ -36,7 +36,7 @@ function cargar(forzar){
   return pedir("/api/admin/metricas?periodo=" + encodeURIComponent(periodo) + (forzar ? "&refrescar=1" : "")).then(function(r){
     if (r.status === 401) { cerrar("Esa clave no es. Es lo que va después de ADMIN_TOKEN= en Dokploy › Environment."); return; }
     if (r.status === 429) { cerrar("Demasiados intentos con la clave equivocada. Espera 15 minutos y vuelve a intentar."); return; }
-    return r.json().then(function(j){
+    return r.json().catch(function(){ throw new Error("El servidor respondió algo inesperado (código " + r.status + "). Intenta de nuevo en un momento."); }).then(function(j){
       if (!j.ok) throw new Error(j.error || "No se pudo cargar.");
       try { sessionStorage.setItem(CLAVE, token); } catch(e){}
       D = j; abrir();
@@ -169,6 +169,14 @@ function dibujar(){
   ({res: pResumen, cas: pCasas, qui: pQuienes, fue: pFuentes, vis: pVisitas, esp: pEsperan})[vista]();
 }
 
+/* registro a medias: dejaron sus datos y no terminaron (no cuentan como registrados) */
+function incompletosHtml(i){
+  if (!i || !i.activo) return "";
+  return "<div><p>Dejaron sus datos en el primer paso (hayan terminado o no)</p><b>" + (i.dejaronDatos == null ? "—" : nf.format(i.dejaronDatos)) + "</b></div>" +
+    "<div><p>Esperando el correo «te falta un paso»</p><b>" + nf.format(i.pendientes || 0) + "</b></div>" +
+    "<div><p>Correos «te falta un paso» enviados" + (i.correoActivo ? "" : " (apagado)") + "</p><b>" + nf.format(i.correosEnviados || 0) + "</b></div>";
+}
+
 function pResumen(){
   var P = D.periodo, A = D.anterior, av = D.avance;
   $("#kpis").innerHTML = [
@@ -188,7 +196,8 @@ function pResumen(){
     "<div><p>Mejor día" + (mejor && mejor.registros ? " · " + esc(dCorto(mejor.dia)) : "") + "</p><b>" + (mejor && mejor.registros ? nf.format(mejor.registros) : "—") + "</b></div>" +
     (av.proyeccion != null
       ? "<div><p>Al ritmo de los últimos 7 días, el " + esc(dLargo(av.metaFecha)) + " serían</p><b>≈ " + nf.format(av.proyeccion) + "</b></div>"
-      : "<div><p>Faltan para la meta</p><b>" + nf.format(Math.max(0, av.meta - av.total)) + "</b></div>");
+      : "<div><p>Faltan para la meta</p><b>" + nf.format(Math.max(0, av.meta - av.total)) + "</b></div>") +
+    incompletosHtml(D.incompletos);
   barras($("#r-gru"), D.grupos.filter(function(g){ return g.casa; }).map(filaGrupo), {escala: (D.grupos[0] || {}).max || 1024, tope: 12, vacio: "Todavía no hay grupos configurados."});
   barras($("#r-fue"), D.porFuente.filter(function(f){ return f.n; }), {tope: 6});
   barras($("#r-cas"), D.porCasa, {});

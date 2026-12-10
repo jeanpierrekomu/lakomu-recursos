@@ -4,6 +4,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import crypto from "node:crypto";
 import { contactoBrevo, enviarContacto, variantesContacto, desvincularLista } from "./brevo.mjs";
+import { diaLima } from "./metricas.mjs";
 
 const hashCorreo = (c) => crypto.createHash("sha256").update(String(c).toLowerCase()).digest("hex").slice(0, 20);
 const INTENTOS_RAROS = 5; // respuestas inesperadas de Brevo (404, 3xx…): después de tantos intentos se aparta
@@ -61,7 +62,7 @@ export class Cola {
 
   /** Respuesta abierta: aparte del contacto, sin nombre ni correo (Legal, punto 5). */
   async guardarRespuesta({ respuesta, ocupacion, fuente }) {
-    const linea = JSON.stringify({ fecha: new Date().toISOString().slice(0, 10), ocupacion, fuente, respuesta }) + "\n";
+    const linea = JSON.stringify({ fecha: diaLima(), ocupacion, fuente, respuesta }) + "\n";
     await fs.appendFile(this.respuestas, linea);
   }
 

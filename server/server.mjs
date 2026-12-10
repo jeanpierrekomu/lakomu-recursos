@@ -14,7 +14,7 @@ import { validarRegistro, OCUPACIONES } from "./validar.mjs";
 import { Cola } from "./cola.mjs";
 import { Reparto } from "./grupos.mjs";
 import { Recordatorios } from "./recordatorio.mjs";
-import { Visitas, contactosDeLista, resumen, diaLima, PERIODOS } from "./metricas.mjs";
+import { Visitas, contactosDeLista, totalDeLista, resumen, diaLima, PERIODOS } from "./metricas.mjs";
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const TIPOS = { ".jpeg": "image/jpeg", ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".json": "application/json", ".svg": "image/svg+xml", ".webp": "image/webp", ".jpg": "image/jpeg", ".png": "image/png", ".woff2": "font/woff2", ".ics": "text/calendar; charset=utf-8", ".txt": "text/plain; charset=utf-8", ".ico": "image/x-icon",
@@ -377,6 +377,20 @@ export async function crearApp(env = process.env, opciones = {}) {
     return c.promesa;
   }
 
+  // Registro a medias: cuántos dejaron sus datos (lista de incompletos de Brevo, con la misma caché) y cuántos correos «te falta un paso» van.
+  // Esa lista no entra en ningún número de «registrados»: el panel solo cuenta la lista principal.
+  let cacheIncompletos = { t: 0, total: null };
+  async function incompletosPanel() {
+    const id = cola.brevo.listIdIncompletos;
+    if (!id) return { activo: false };
+    if (Date.now() - cacheIncompletos.t >= CACHE_MS) {
+      const total = await totalDeLista({ apiUrl: cola.brevo.apiUrl, apiKey: cola.brevo.apiKey, listId: id }, opciones.fetchImpl);
+      cacheIncompletos = { t: Date.now(), total: total ?? cacheIncompletos.total };
+    }
+    const e = recordatorios.estado();
+    return { activo: true, dejaronDatos: cacheIncompletos.total, correoActivo: recordatorios.activo(), pendientes: e.pendientes, correosEnviados: e.enviados };
+  }
+
   // Clave del panel: puede ser corta y fácil de recordar (pedido de Hugo, 2026-12-09), así que cada IP
   // tiene 10 intentos fallidos cada 15 minutos; después responde 429 aunque la clave sea la buena.
   const fallosAdmin = new Map();
@@ -386,7 +400,9 @@ export async function crearApp(env = process.env, opciones = {}) {
     const f = fallosAdmin.get(ip);
     if (f && ahora - f.desde > 15 * 60000) fallosAdmin.delete(ip);
     if ((fallosAdmin.get(ip)?.n || 0) >= 10) return "bloqueado";
-    const ok = Boolean(env.ADMIN_TOKEN) && t.length === env.ADMIN_TOKEN.length && crypto.timingSafeEqual(Buffer.from(t), Buffer.from(env.ADMIN_TOKEN));
+    // Se comparan los hash (mismo largo siempre): con tildes o emojis en la clave, Buffer.from(t) tiene otro largo y timingSafeEqual lanzaba un 500 sin contar el fallo.
+    const sha = (x) => crypto.createHash("sha256").update(String(x)).digest();
+    const ok = Boolean(env.ADMIN_TOKEN) && crypto.timingSafeEqual(sha(t), sha(env.ADMIN_TOKEN));
     if (ok) fallosAdmin.delete(ip);
     else {
       const g = fallosAdmin.get(ip) || { n: 0, desde: ahora };
@@ -397,6 +413,17 @@ export async function crearApp(env = process.env, opciones = {}) {
   }
   function rechazoAdmin(res, a) {
     return a === "bloqueado" ? json(res, 429, { ok: false, error: "Demasiados intentos con la clave equivocada. Espera 15 minutos." }) : json(res, 401, { ok: false });
+  }
+
+  /** Respuestas abiertas (respuestas.jsonl) para el panel y el CSV. Una línea dañada (corte a media escritura) se salta. */
+  async function leerRespuestas() {
+    const txt = await fsp.readFile(cola.respuestas, "utf8").catch(() => "");
+    const filas = [];
+    for (const l of txt.split("\n")) {
+      if (!l.trim()) continue;
+      try { const o = JSON.parse(l); if (o && typeof o === "object" && !Array.isArray(o)) filas.push(o); } catch {}
+    }
+    return filas;
   }
 
   const SIN_BARRA = ["/gracias", "/privacidad", "/admin", "/bootcamp"];
@@ -422,21 +449,20 @@ export async function crearApp(env = process.env, opciones = {}) {
       const c = await contactos(url.searchParams.has("refrescar"));
       if (!c.contactos) return json(res, 502, { ok: false, error: c.error || "no se pudo leer Brevo" });
       const periodo = PERIODOS.includes(url.searchParams.get("periodo")) ? url.searchParams.get("periodo") : "todo";
-      return json(res, 200, { ok: true, actualizado: new Date(c.t).toISOString(), aviso: c.error ? "No se pudo actualizar desde Brevo: son los números de la última lectura." : null, ...resumen(c.contactos, visitas.dias, { ...metricasCfg, hoy: diaLima(), periodo }) });
+      const incompletos = await incompletosPanel();
+      return json(res, 200, { ok: true, actualizado: new Date(c.t).toISOString(), incompletos, aviso: c.error ? "No se pudo actualizar desde Brevo: son los números de la última lectura." : null, ...resumen(c.contactos, visitas.dias, { ...metricasCfg, hoy: diaLima(), periodo }) });
     }
     if (p === "/api/admin/respuestas") {
       { const a = autorizado(req); if (a !== true) return rechazoAdmin(res, a); }
-      const txt = await fsp.readFile(cola.respuestas, "utf8").catch(() => "");
-      const respuestas = txt.trim().split("\n").filter(Boolean).map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean).reverse();
+      const respuestas = (await leerRespuestas()).reverse();
       return json(res, 200, { ok: true, total: respuestas.length, respuestas: respuestas.slice(0, 2000) });
     }
     if (p === "/api/admin/respuestas.csv") {
       { const a = autorizado(req); if (a !== true) return rechazoAdmin(res, a); }
-      const txt = await fsp.readFile(cola.respuestas, "utf8").catch(() => "");
-      // Una celda que empieza con = + - @ se abre como fórmula en Excel: se le antepone ' (la respuesta la escribe cualquiera desde el formulario).
-      const celda = (x) => '"' + String(x ?? "").replace(/^([=+\-@\t\r])/, "'$1").replace(/"/g, '""') + '"';
-      const filas = txt.trim().split("\n").filter(Boolean).map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean);
-      const csv = "fecha,ocupacion,fuente,respuesta\n" + filas.map((o) => [o.fecha, o.ocupacion, o.fuente, o.respuesta].map(celda).join(",")).join("\n");
+      // Una respuesta que empieza con = + - @ (o tabulador / retorno) se abriría como fórmula en Excel o Sheets: se le antepone una comilla simple.
+      // El BOM hace que Excel lea bien las tildes; una línea dañada del archivo se salta.
+      const celda = (x) => { let v = String(x ?? ""); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
+      const csv = "\ufefffecha,ocupacion,fuente,respuesta\n" + (await leerRespuestas()).map((o) => [o.fecha, o.ocupacion, o.fuente, o.respuesta].map(celda).join(",")).join("\n");
       res.writeHead(200, { ...cabeceras, "content-type": "text/csv; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex", "content-disposition": "attachment; filename=respuestas.csv" });
       return res.end(csv);
     }
