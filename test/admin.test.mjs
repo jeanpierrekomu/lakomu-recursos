@@ -5,7 +5,8 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { crearApp } from "../server/server.mjs";
-import { resumen, diaLima, Visitas, contactosDeLista, rangoPeriodo } from "../server/metricas.mjs";
+import { resumen, diaLima, Visitas, contactosDeLista, rangoPeriodo, fichas } from "../server/metricas.mjs";
+import zlib from "node:zlib";
 import { calcularFuente, limpiarUtm } from "../server/fuente.mjs";
 
 const silencio = { log() {}, warn() {}, error() {} };
@@ -210,6 +211,74 @@ test("API del panel: nunca devuelve correos, teléfonos ni nombres, y todo va co
   } finally { app.cerrar(); }
 });
 
+// ---------- registrados (el CRM del panel) ----------
+
+test("fichas: nombre (con apellido), correo en minúsculas, WhatsApp, kasa y UTM; del más nuevo al más viejo; «aparte» se salta", () => {
+  const lista = fichas([
+    { id: 1, email: "Ana@Ejemplo.com", modifiedAt: "2026-12-09T20:00:00Z", attributes: { FIRSTNAME: "Ana", LASTNAME: "Quispe", WHATSAPP: "+51 987 654 321", CASA: "ahorrador", GRUPO: "ahorrador 2", FUENTE: "anuncio", UTM_SOURCE: "Meta", UTM_CAMPAIGN: "bootcamp", UTM_CONTENT: "reel-1", OCUPACION: "negocio", MARKETING_OK: true, FECHA: "2026-12-09" } },
+    { id: 2, email: "beto@ejemplo.com", modifiedAt: "2026-12-10T15:00:00Z", attributes: { FIRSTNAME: "Beto", FECHA: "2026-12-10" } },
+    { id: 3, email: "cata@ejemplo.com", modifiedAt: "2026-12-09T23:00:00Z", attributes: { FIRSTNAME: "Cata", FECHA: "2026-12-09" } },
+    { id: 4, email: "fuera@ejemplo.com" },
+  ], { attrNombre: "FIRSTNAME", attrWhatsapp: "WHATSAPP", attrFecha: "FECHA", aparte: new Set(["fuera@ejemplo.com"]) });
+  assert.deepEqual(lista.map((x) => x.n), ["Beto", "Cata", "Ana Quispe"]);
+  const ana = lista[2];
+  assert.deepEqual(ana, { d: "2026-12-09", t: "2026-12-09T20:00:00Z", n: "Ana Quispe", e: "ana@ejemplo.com", w: "+51 987 654 321", k: "ahorrador", g: "ahorrador 2", f: "anuncio", o: "negocio", us: "meta", uca: "bootcamp", uc: "reel-1", m: true });
+  // sin fecha de registro (los a medias): el día sale de modifiedAt en Lima
+  assert.equal(fichas([{ email: "x@y.co", modifiedAt: "2026-12-10T03:00:00Z", attributes: {} }], {})[0].d, "2026-12-09");
+  assert.deepEqual(fichas(null), []);
+});
+
+test("API registrados: pide la clave, trae nombre y WhatsApp, «a medias» sin los que ya terminaron, comprimido y no-store", async () => {
+  const pedidas = [];
+  const impl = async (u) => {
+    pedidas.push(String(u));
+    if (/lists\/45\/contacts/.test(u)) return Response.json({ contacts: [{ id: 1, email: "ana@ejemplo.com", createdAt: "2026-12-09T15:00:00Z", attributes: { FIRSTNAME: "Ana", WHATSAPP: "+51987654321", CASA: "ahorrador", GRUPO: "ahorrador 1", WEBINAR_DIC_FECHA_REGISTRO: "2026-12-09" } }], count: 1 });
+    if (/lists\/46\/contacts/.test(u)) return Response.json({ contacts: [
+      { id: 1, email: "ana@ejemplo.com", modifiedAt: "2026-12-09T15:00:00Z", attributes: { FIRSTNAME: "Ana" } },
+      { id: 2, email: "luis@ejemplo.com", modifiedAt: "2026-12-09T16:00:00Z", attributes: { FIRSTNAME: "Luis", WHATSAPP: "+51911222333", REGISTRO_COMPLETO: false } },
+    ], count: 2 });
+    if (/lists\/46$/.test(u)) return Response.json({ totalSubscribers: 2 });
+    return new Response("{}", { status: 404 });
+  };
+  const app = await levantar({ BREVO_LIST_ID_INCOMPLETOS: "46", BREVO_ATTR_NOMBRE: "FIRSTNAME" }, { fetchImpl: impl });
+  try {
+    const sin = await fetch(app.url + "/api/admin/registrados");
+    assert.equal(sin.status, 401);
+    assert.equal(sin.headers.get("cache-control"), "no-store");
+    assert.equal((await fetch(app.url + "/api/admin/registrados", conClave("otra-clave-123"))).status, 401);
+
+    const r = await fetch(app.url + "/api/admin/registrados", conClave());
+    assert.equal(r.status, 200);
+    assert.equal(r.headers.get("cache-control"), "no-store");
+    const j = await r.json();
+    assert.equal(j.registrados.length, 1);
+    assert.equal(j.registrados[0].n, "Ana");
+    assert.equal(j.registrados[0].w, "+51987654321");
+    assert.equal(j.registrados[0].g, "ahorrador 1");
+    assert.deepEqual(j.aMedias.map((x) => x.n), ["Luis"], "Ana ya terminó: no sale en a medias");
+
+    // con gzip (lo que pide el navegador) llega comprimido y se lee igual
+    const crudo = await new Promise((ok, mal) => {
+      import("node:http").then(({ default: http }) => http.get(app.url + "/api/admin/registrados", { headers: { authorization: "Bearer " + TOKEN, "accept-encoding": "gzip" } }, (res) => {
+        const partes = []; res.on("data", (d) => partes.push(d)); res.on("end", () => ok({ h: res.headers, b: Buffer.concat(partes) }));
+      }).on("error", mal));
+    });
+    assert.equal(crudo.h["content-encoding"], "gzip");
+    assert.equal(JSON.parse(zlib.gunzipSync(crudo.b)).registrados[0].e, "ana@ejemplo.com");
+
+    // las métricas siguen sin datos personales y sin leer los contactos de la lista 46
+    const antes = pedidas.length;
+    const m = await (await fetch(app.url + "/api/admin/metricas", conClave())).text();
+    assert.doesNotMatch(m, /ana@ejemplo|987654321|Luis/);
+    assert.ok(!pedidas.slice(antes).some((u) => /lists\/46\/contacts/.test(u)));
+  } finally { app.cerrar(); }
+
+  const solo45 = await levantar({}, { fetchImpl: impl });
+  try {
+    assert.equal((await (await fetch(solo45.url + "/api/admin/registrados", conClave())).json()).aMedias, null, "sin lista de incompletos no hay pestaña «a medias»");
+  } finally { solo45.cerrar(); }
+});
+
 // ---------- visitas ----------
 
 test("visitas: bots nuevos (Meta, Google, librerías) no cuentan; personas con navegador de Instagram sí", () => {
@@ -339,5 +408,5 @@ test("admin.js: escapa el texto que viene de UTM y respuestas, y tiene sintaxis 
   assert.equal(esc('<img src=x onerror="a()">&\''), "&lt;img src=x onerror=&quot;a()&quot;&gt;&amp;&#39;");
   assert.equal(esc(null), "");
   // ningún valor del servidor entra a innerHTML sin pasar por esc(): se revisa que las plantillas de las tablas lo usen
-  for (const campo of ["f.texto", "r.respuesta", "s.dia", "q.pregunta", "o.l"]) assert.ok(new RegExp("esc\\(" + campo.replace(".", "\\.")).test(src) || campo === "s.dia", campo);
+  for (const campo of ["f.texto", "r.respuesta", "s.dia", "q.pregunta", "o.l", "r.n", "r.e", "r.w", "utm"]) assert.ok(new RegExp("esc\\(" + campo.replace(".", "\\.")).test(src) || campo === "s.dia", campo);
 });
