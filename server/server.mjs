@@ -392,6 +392,20 @@ export async function crearApp(env = process.env, opciones = {}) {
     return reparto.asignar(bolsa, correo, n);
   }
 
+  /** A qué grupo de WhatsApp manda /grupo/<kasa>[ <n>] (el valor de GRUPO o de CASA en Brevo). */
+  function destinoGrupo(ruta) {
+    let t = "";
+    try { t = decodeURIComponent(ruta.replace(/^\/grupo\/?/i, "")); } catch { t = ""; }
+    const m = t.toLowerCase().trim().match(/^([a-z_]+)?(?:[\s+_-]*(\d+))?\/?$/);
+    let casa = m?.[1] || "";
+    if (!porCasa[casa]) casa = cfgCasas?.porDefecto && porCasa[cfgCasas.porDefecto] ? cfgCasas.porDefecto : Object.keys(porCasa)[0];
+    const lista = (casa && porCasa[casa]?.grupos?.length ? porCasa[casa].grupos : gruposWhatsapp(env));
+    if (!lista.length) return "/gracias/";
+    const n = Number(m?.[2]);
+    const i = Number.isInteger(n) && n >= 1 && n <= lista.length ? n - 1 : Math.floor(Math.random() * lista.length);
+    return lista[i];
+  }
+
   /** Nombre del grupo para Brevo y el panel: «ahorrador 1», o «general 1» si la casa usa los links generales. */
   function nombreGrupo(casa, i) {
     return (casa && porCasa[casa]?.propios ? casa : "general") + " " + (i + 1);
@@ -543,6 +557,14 @@ export async function crearApp(env = process.env, opciones = {}) {
       return res.end(csv);
     }
     if (req.method !== "GET" && req.method !== "HEAD") return json(res, 405, { ok: false });
+    // Grupo de WhatsApp de cada persona, para el correo de bienvenida (pedido de Rodrigo, 2026-12-10). En Brevo el botón va a
+    // https://lakomu.org/grupo/{{ contact.GRUPO }} («ahorrador 1» → el grupo 1 de su kasa). También sirve /grupo/{{ contact.CASA }}:
+    // sin número toca un grupo de esa kasa al azar. Kasa desconocida o vacía → la kasa por defecto. Los links reales nunca salen del servidor salvo en el salto.
+    if (/^\/grupo(\/|$)/i.test(p)) {
+      const dest = destinoGrupo(p);
+      res.writeHead(302, { location: dest, "cache-control": "no-store", "x-robots-tag": "noindex" });
+      return res.end();
+    }
     // Links cortos: lakomu.org/rodrigo → la landing con las UTM de la bio de Rodrigo (302: si cambia el destino, no queda guardado en el celular).
     { const d = destinoCorto(p, url.search); if (d) { res.writeHead(302, { location: d, "cache-control": "no-store" }); return res.end(); } }
     // /Bootcamp, /GRACIAS, /bootcamp… llegan a su página con las UTM intactas, en un solo salto.
