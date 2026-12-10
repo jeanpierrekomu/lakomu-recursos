@@ -339,7 +339,7 @@ dialog.historia::backdrop,dialog.onb::backdrop{background:rgba(6,6,22,.88)}
 .rodrigo{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:72px;align-items:center;margin-top:110px;padding-top:72px;border-top:1px solid var(--linea-c)}
 .rodrigo.sin-foto{grid-template-columns:1fr}
 .r-foto{margin:0;position:relative}
-.r-foto img,.r-vacia{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:var(--radio);box-shadow:14px 14px 0 -1px var(--beige),14px 14px 0 0 var(--noche)}
+.r-foto img,.r-vacia{width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;border-radius:var(--radio);box-shadow:14px 14px 0 -1px var(--beige),14px 14px 0 0 var(--noche)}
 .r-vacia{display:grid;place-content:center;justify-items:center;gap:14px;background:var(--noche);color:var(--crema);border:1px dashed var(--lav)}
 .r-vacia span{font:600 120px/1 var(--H);color:var(--oro)}
 .r-vacia small{font-size:13px;letter-spacing:.08em;color:var(--lav)}
