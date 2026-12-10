@@ -208,6 +208,10 @@ test("gracias: el botón «espera» detiene el envío automático", async () => 
   e.reloj.avanzar(60000);
   assert.equal(e.loc.href, "");
   assert.match(e.small.textContent, /entra cuando quieras/);
+  // si recarga después de pararlo, tampoco se le manda solo (visto en el navegador: volvía a contar y lo sacaba a WhatsApp)
+  const otra = await correrGracias({ sesion: { lk_kasa: "emprendedor", lk_grupo: "0" }, estado: e.hist.state });
+  otra.reloj.avanzar(60000);
+  assert.equal(otra.loc.href, "");
 });
 
 test("gracias: con sessionStorage bloqueado usa la kasa del # de la dirección y la borra de la barra", async () => {

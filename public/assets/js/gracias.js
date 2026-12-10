@@ -68,7 +68,8 @@ if (yaIdo){
   timer.hidden = false; timer.classList.add("parado", "ok"); parar.hidden = true;
   timer.querySelector("small").textContent = "listo, entra cuando quieras con el botón";
 } else if (!sinKasa) setTimeout(arranca, espera);
-parar.addEventListener("click", function(){ detener("listo, entra cuando quieras con el botón"); timer.classList.add("ok"); a.focus(); });
+/* «espera» también queda anotado: si recarga después de pararlo, no lo mandamos solo */
+parar.addEventListener("click", function(){ marcaIdo(); detener("listo, entra cuando quieras con el botón"); timer.classList.add("ok"); a.focus(); });
 a.addEventListener("click", function(){ marcaIdo(); if (id) detener("abriendo WhatsApp…"); });
 if (reducido) arco.style.transition = "none";
 /* de vuelta desde WhatsApp con «atrás»: el texto ya no dice «abriendo…» */
