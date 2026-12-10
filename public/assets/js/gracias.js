@@ -4,15 +4,22 @@ var $ = function(s){ return document.getElementById(s); };
 var n = "", g = -1, kid = "";
 try { n = sessionStorage.getItem("lk_nombre") || ""; g = Number(sessionStorage.getItem("lk_grupo") || -1); kid = sessionStorage.getItem("lk_kasa") || ""; } catch(e){}
 if (n) $("g-nombre").textContent = ", " + n;
-/* la kasa que le asignó Pablo y su noche */
+/* la kasa que le asignó Pablo: se revela con una animación y recién ahí corre el contador */
 var kasas = [];
 try { kasas = JSON.parse($("g-kasas").textContent) || []; } catch(e){}
 var k = kasas.filter(function(x){ return x.id === kid; })[0];
+var reducido = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+var espera = 0;
 if (k){
   $("g-kasa").hidden = false;
+  var fe = document.querySelector(".g-festejo"); if (fe) fe.hidden = true; /* la revelación ocupa su lugar */
+  $("gk-icono").innerHTML = k.svg || "";
   $("g-k-nombre").textContent = k.nombre;
   if (k.noche) $("g-k-noche").textContent = "tu noche es la " + k.noche.n + ": " + k.noche.dia + ", «" + k.noche.titulo + "». entra a las 3, pero esa es para ti";
+  $("g-k-grupo").textContent = k.grupo || "";
   $("g-grupo-de").textContent = "WhatsApp de tu kasa";
+  espera = reducido ? 0 : 1700;
+  setTimeout(function(){ $("gk-sobre").hidden = true; $("gk-revela").hidden = false; $("g-kasa").classList.add("abierta"); }, reducido ? 0 : 1300);
 }
 $("g-titulo").focus({preventScroll:true});
 
@@ -23,8 +30,8 @@ try { grupos = JSON.parse($("g-grupos").textContent) || []; } catch(e){}
 if (grupos.length > 1){ if (!(g >= 0 && g < grupos.length)) g = Math.floor(Math.random() * grupos.length); a.href = grupos[g]; }
 
 /* temporizador: a los 10 segundos lo lleva al grupo, salvo que toque «espera» */
-var reducido = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-var T = 10, quedan = T, arco = $("g-arco"), L = 2 * Math.PI * 19, timer = $("g-timer"), parar = $("g-parar"), id = null;
+var T = 5, quedan = T, arco = $("g-arco"), L = 2 * Math.PI * 19, timer = $("g-timer"), parar = $("g-parar"), id = null;
+function arranca(){
 timer.hidden = false; parar.hidden = false;
 arco.style.strokeDasharray = L;
 function pinta(){
@@ -41,6 +48,8 @@ id = setInterval(function(){
   quedan--; pinta();
   if (quedan <= 0){ detener("abriendo WhatsApp…"); location.href = a.href; }
 }, 1000);
+}
+setTimeout(arranca, espera);
 parar.addEventListener("click", function(){ detener("listo, entra cuando quieras con el botón"); timer.classList.add("ok"); a.focus(); });
 a.addEventListener("click", function(){ if (id) detener("abriendo WhatsApp…"); });
 if (reducido) arco.style.transition = "none";

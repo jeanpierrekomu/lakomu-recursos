@@ -549,9 +549,45 @@ h1 .oro,h2 .oro{color:var(--oro)}
 .g-k-ceja{display:block;font:600 12px/1.4 var(--X);letter-spacing:.2em;text-transform:uppercase}
 .g-kasa b{display:block;margin-top:6px;font:700 clamp(28px,4vw,38px)/1.1 var(--H)}
 .g-kasa p{margin-top:10px;font-size:16px;line-height:1.45}
+/* ---- 9-dic (2ª parte): dibujitos, kasa elegida con video, revelación de la kasa ---- */
+.d-puntos li{display:flex;flex-direction:column;gap:14px}
+.d-puntos li:has(.d-ico)::before{display:none}
+.d-ico{display:grid;place-items:center;width:76px;height:76px;border-radius:20px;background:rgba(251,169,32,.1);border:1px solid rgba(251,169,32,.35)}
+.d-ico svg{width:52px;height:52px}
+.d-puntos li:nth-child(2) .d-ico{transform:rotate(-4deg)}.d-puntos li:nth-child(3) .d-ico{transform:rotate(3deg)}
+.c-ico{float:right;width:46px;height:46px;margin:-6px 0 6px 10px}.c-ico svg{width:100%;height:100%}
+.kasa-elegida{margin-top:14px}
+.ke-texto{display:flex;align-items:center;gap:12px;font-size:17px;line-height:1.45;color:var(--crema)}
+.ke-candado{flex:none;width:44px;height:44px;border-radius:12px;background:rgba(251,169,32,.12);display:grid;place-items:center;filter:grayscale(1) brightness(.8)}
+.ke-candado svg{width:30px;height:30px}
+.kv{margin:16px auto 4px;width:min(260px,70vw);aspect-ratio:9/16;border-radius:16px;overflow:hidden;background:#000}
+.kv video{width:100%;height:100%;object-fit:cover;display:block}
+.kv-vacio{display:grid;place-items:center;padding:20px;text-align:center;border:2px dashed var(--linea-o);background:rgba(255,255,255,.03);color:var(--lav);font-size:14px}
+.g-kasa{position:relative;overflow:hidden;text-align:center;padding:34px 24px 30px}
+.gk-sobre p{margin-top:14px;font-size:16px}
+.gk-sello{display:inline-grid;place-items:center;width:84px;height:84px;border-radius:50%;background:var(--noche);color:var(--oro);font:700 44px/1 var(--H);animation:sacude .45s ease-in-out infinite}
+.gk-revela{position:relative}
+.gk-revela[hidden],.gk-sobre[hidden]{display:none}
+.gk-rayos{position:absolute;left:50%;top:70px;width:420px;height:420px;margin:-210px 0 0 -210px;background:repeating-conic-gradient(rgba(255,255,255,.28) 0 10deg,transparent 10deg 24deg);border-radius:50%;animation:gira 14s linear infinite;pointer-events:none;-webkit-mask:radial-gradient(circle,#000 30%,transparent 68%);mask:radial-gradient(circle,#000 30%,transparent 68%)}
+.gk-icono{position:relative;display:grid;place-items:center;width:112px;height:112px;margin:12px auto 0;border-radius:28px;background:var(--noche);box-shadow:0 10px 30px rgba(16,17,48,.35)}
+.gk-icono svg{width:76px;height:76px}
+.g-kasa.abierta .gk-icono{animation:aparece .7s cubic-bezier(.2,1.6,.4,1) both}
+.g-kasa.abierta #g-k-nombre{animation:sube .5s .25s ease-out both}
+.g-kasa .g-k-ceja,.g-kasa b,.g-kasa p{position:relative}
+.gk-grupo{font-weight:600}
+@keyframes sacude{0%,100%{transform:rotate(0)}25%{transform:rotate(-9deg) scale(1.04)}75%{transform:rotate(9deg) scale(1.04)}}
+@keyframes gira{to{transform:rotate(360deg)}}
+@keyframes aparece{0%{transform:scale(.2) rotate(-25deg);opacity:0}100%{transform:none;opacity:1}}
+@keyframes sube{0%{transform:translateY(14px);opacity:0}100%{transform:none;opacity:1}}
+@media (max-width:719px){.d-puntos li{flex-direction:row;align-items:center}.d-ico{flex:none;width:60px;height:60px;border-radius:16px}.d-ico svg{width:40px;height:40px}}
+@media (prefers-reduced-motion:reduce){.gk-sello,.gk-rayos,.g-kasa.abierta .gk-icono,.g-kasa.abierta #g-k-nombre{animation:none}}
+
 @media (prefers-reduced-motion:reduce){.a-pablo img,.a-lupa{animation:none}}
 
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
   *,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important}
 }
+.paso-f:has(.kasa-elegida) .festejo{display:none}
+.g-festejo[hidden]{display:none}
+.g-kasa{margin-top:26px}

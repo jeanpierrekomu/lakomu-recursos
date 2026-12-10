@@ -15,7 +15,8 @@
       "diaCorto": "mar 15",
       "tema": "a dónde se va tu plata cada mes y cómo hacer que te sobre, sin dejar de vivir",
       "titulo": "controla tus gastos",
-      "dolor": "llega fin de mes y no sabes en qué se fue tu sueldo"
+      "dolor": "llega fin de mes y no sabes en qué se fue tu sueldo",
+      "icono": "billetera"
     },
     {
       "fecha": "2026-12-16",
@@ -23,7 +24,8 @@
       "diaCorto": "mié 16",
       "tema": "cómo ganar más con lo que ya sabes hacer: un aumento, un cachuelo o algo tuyo",
       "titulo": "aumenta tus ingresos",
-      "dolor": "trabajas más horas, pero lo que ganas no se mueve"
+      "dolor": "trabajas más horas, pero lo que ganas no se mueve",
+      "icono": "tienda"
     },
     {
       "fecha": "2026-12-17",
@@ -31,7 +33,8 @@
       "diaCorto": "jue 17",
       "tema": "qué hacer con lo que ahorras para que crezca, y por dónde empezar a invertir",
       "titulo": "multiplica tu capital",
-      "dolor": "lo que ahorras se queda quieto en el banco mientras todo sube"
+      "dolor": "lo que ahorras se queda quieto en el banco mientras todo sube",
+      "icono": "grafico"
     }
   ],
   "fechasTexto": "martes 15, miércoles 16 y jueves 17 de diciembre",
@@ -345,7 +348,7 @@
         }
       ]
     },
-    "felicitaciones": "¡felicitaciones, ya estás registrado! un paso más",
+    "felicitaciones": "¡felicitaciones, ya estás registrado!",
     "botonFinal": "descubre tu kasa",
     "_ronda3": "8-dic: sin «saltar»: todas las preguntas del onboarding son obligatorias menos la abierta del final. El registro se manda al pasar al último paso (por eso ahí ya dice «ya estás registrado»); el último paso manda de nuevo la respuesta abierta y la casilla, que actualizan el mismo contacto en Brevo.",
     "kasa": {
@@ -493,7 +496,28 @@
           "eligiendo tu kasa"
         ],
         "ms": 3600
-      }
+      },
+      "detalle": {
+        "ahorrador": {
+          "icono": "chancho",
+          "grupo": "en tu grupo te vamos a mandar todo para que controles tus gastos y empieces a ahorrar"
+        },
+        "emprendedor": {
+          "icono": "tienda",
+          "grupo": "en tu grupo te vamos a mandar todo para que tus ingresos o tu negocio crezcan"
+        },
+        "inversionista": {
+          "icono": "grafico",
+          "grupo": "en tu grupo te vamos a mandar todo para que tu plata empiece a trabajar por ti"
+        }
+      },
+      "elegida": {
+        "texto": "Pablo ya eligió tu kasa. mira el video de Rodrigo y toca el botón para descubrirla",
+        "video": "",
+        "poster": "",
+        "falta": "el video vertical de Rodrigo (~1 min): qué va a pasar en el bootcamp y que descubran su kasa abajo. Va en public/assets/video/ y su ruta en formulario.kasa.elegida.video"
+      },
+      "_nota2": "reunión 9-dic (2ª parte): después de Pablo NO se dice la kasa. Sale «ya fue elegida» + video de Rodrigo + «descubre tu kasa». Al tocarlo, animación «eres de la Kasa…», y recién ahí el contador de 5 s al grupo de esa kasa"
     },
     "incompletos": {
       "_nota": "reunión 9-dic: quien deja nombre, correo y WhatsApp y abandona en las preguntas queda guardado en Brevo con REGISTRO_COMPLETO=no (lista BREVO_LIST_ID_INCOMPLETOS), para escribirle como un «carrito abandonado». Al terminar pasa a REGISTRO_COMPLETO=sí y entra a la lista del bootcamp"
@@ -847,13 +871,22 @@
   "dolor": {
     "mostrar": true,
     "aprobado": false,
-    "_nota": "reunión 9-dic: abrir el dolor antes de mostrar las 3 noches, como un pitch (dolor → lo que ya intentó → la oportunidad). Textos escritos por Claude: Rodrigo los aprueba o los cambia",
+    "_nota": "reunión 9-dic: abrir el dolor antes de mostrar las 3 noches, como un pitch (dolor → lo que ya intentó → la oportunidad). Textos escritos por Claude: Rodrigo los aprueba o los cambia. 9-dic (2ª parte): más gráfico, con dibujitos; dos ángulos (al que no le alcanza y al que sí tiene pero no sabe dónde ponerla)",
     "ceja": "antes de las 3 noches",
-    "titulo": "¿llegas a fin de mes sin saber a dónde se fue tu plata?",
+    "titulo": "¿llegas a fin de mes sin saber a dónde se fue tu plata… o sin saber dónde invertirla?",
     "puntos": [
-      "cobras, pagas lo de siempre y a la semana ya estás contando monedas",
-      "sabes que deberías ahorrar e invertir, pero nunca te sobra para empezar",
-      "ves a gente de tu edad avanzando y sientes que tú sigues en el mismo lugar"
+      {
+        "icono": "billetera",
+        "texto": "cobras, pagas lo de siempre y a la semana ya estás contando monedas"
+      },
+      {
+        "icono": "tienda",
+        "texto": "trabajas más horas o tienes tu negocio, pero lo que ganas no crece"
+      },
+      {
+        "icono": "grafico",
+        "texto": "tienes algo ahorrado, pero no sabes dónde ponerlo y se queda quieto mientras todo sube"
+      }
     ],
     "intentosTitulo": "y no es que no lo hayas intentado",
     "intentos": [

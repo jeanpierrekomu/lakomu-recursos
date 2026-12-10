@@ -98,3 +98,19 @@ La landing no se frenó por ninguna: cada una tiene un valor por defecto que se 
   - **Barra de progreso:** avanza rápido al principio (las 3 primeras preguntas llenan casi la mitad) y más lento después. Al final tiene una moneda que se prende en el último paso.
   - Se mantienen las preguntas, porque se decidió filtrar.
   - La foto del jardín (evento de noche) quedó solo en la compu (`pendientes/fotos/`), fuera de GitHub, hasta tener el permiso del otro expositor que sale en el escenario.
+- **Reunión 9-dic, 2ª parte (después de ver la landing):**
+  - **Después de Pablo no se dice la kasa.**
+    1. Sale «¡felicitaciones, ya estás registrado! Pablo ya eligió tu kasa», con el video vertical de Rodrigo y el botón «descubre tu kasa».
+    2. En la página de gracias hay una animación («Pablo está abriendo tu kasa…» y luego «eres de la Kasa del …»), con su dibujo, su noche y el mensaje de su grupo.
+    3. Recién ahí corre el contador, ahora de **5 s**, al grupo de esa kasa.
+    
+    **Falta el video de Rodrigo** (~1 min, vertical). Va en `public/assets/video/` y su ruta en `formulario.kasa.elegida.video`. Mientras no esté, en producción no sale nada en su lugar.
+  - **El dolor más gráfico:**
+    - Tiene dibujitos propios: billetera, tienda y gráfico, también en el problema de cada noche.
+    - Tiene dos ángulos, el de «no sé a dónde se fue mi plata» y el de «no sé dónde invertirla», porque Rodrigo dijo que al que sí le sobra no le habla.
+    - El título nuevo es «¿llegas a fin de mes sin saber a dónde se fue tu plata… o sin saber dónde invertirla?». **Rodrigo lo aprueba.**
+  - **«que todo sea verde en vez de azul»:** no queda claro a qué parte se refería. No lo cambié hasta saberlo.
+  - **Lo que no es de la landing** (para Hugo o Darío):
+    - El WhatsApp automático de confirmación al registrarse necesita un proveedor de WhatsApp, así que **antes hay que avisarle a Legal**.
+    - Los mensajes por kasa antes, durante y después del bootcamp.
+    - Ver en el admin en qué pregunta se cae la gente.

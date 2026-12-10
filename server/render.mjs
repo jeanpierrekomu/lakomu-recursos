@@ -121,7 +121,8 @@ export function contexto(cfg, env, css) {
     registroTitularHtml: cfg.registroFinal?.titular ? esc(cfg.registroFinal.titular).replace("camino al millón", '<span class="oro">camino al millón</span>') : esc(cfg.titular).replace("camino al millón", '<span class="oro">camino al millón</span>'),
     pasoKasaHtml: pasoKasaHtml(cfg, produccion),
     gruposJson: JSON.stringify(gruposWhatsapp(env)).replace(/</g, "\\u003c"),
-    kasasJson: JSON.stringify((cfg.formulario.kasa?.mostrar ? cfg.formulario.kasa.opciones : []).map(([id, nombre, noche]) => ({ id, nombre, noche: cfg.noches[noche] ? { dia: cfg.noches[noche].dia, titulo: cfg.noches[noche].titulo, n: noche + 1 } : null }))).replace(/</g, "\\u003c"),
+    kasaElegidaHtml: kasaElegidaHtml(cfg, produccion),
+    kasasJson: JSON.stringify((cfg.formulario.kasa?.mostrar ? cfg.formulario.kasa.opciones : []).map(([id, nombre, noche]) => ({ id, nombre, svg: icono(cfg.formulario.kasa.detalle?.[id]?.icono), grupo: cfg.formulario.kasa.detalle?.[id]?.grupo || "", noche: cfg.noches[noche] ? { dia: cfg.noches[noche].dia, titulo: cfg.noches[noche].titulo, n: noche + 1 } : null }))).replace(/</g, "\\u003c"),
     felicitaciones: cfg.formulario.felicitaciones || "¡felicitaciones, ya estás registrado! un paso más",
     botonFinal: cfg.formulario.botonFinal || "empieza mi camino",
     festejoHtml: festejoSvg("f"),
@@ -230,10 +231,20 @@ function pasosPerfilHtml(cfg) {
 }
 
 /** Reunión 9-dic: abrir el dolor antes de las 3 noches (dolor → lo que ya intentó → si sigues igual → las 3 noches). */
+
+/** 9-dic: dibujitos propios (sin librerías) para el dolor, las noches y las kasas. */
+const ICONOS = {
+  billetera: `<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="18" width="46" height="34" rx="6" fill="#FBA920"/><path d="M14 18l26-8 4 8" fill="none" stroke="#F5E6C8" stroke-width="3" stroke-linejoin="round"/><rect x="38" y="29" width="18" height="12" rx="4" fill="#101130"/><circle cx="45" cy="35" r="2.6" fill="#FBA920"/><path d="M20 58c2-3 5-3 7 0M30 58c2-3 5-3 7 0" stroke="#F5E6C8" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>`,
+  tienda: `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M10 24l5-12h34l5 12z" fill="#FBA920"/><path d="M10 24c0 4 3 6 6.5 6S23 28 23 24c0 4 3 6 6.5 6S36 28 36 24c0 4 3 6 6.5 6S49 28 49 24c0 4 2 6 5 6" fill="none" stroke="#F5E6C8" stroke-width="3"/><rect x="14" y="30" width="36" height="22" rx="2" fill="#F5E6C8" opacity=".18"/><rect x="26" y="36" width="12" height="16" rx="2" fill="#FBA920"/><path d="M48 8l4 4m0-4l-4 4" stroke="#FBA920" stroke-width="2.5" stroke-linecap="round"/></svg>`,
+  grafico: `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M10 54h46" stroke="#F5E6C8" stroke-width="3" stroke-linecap="round"/><rect x="14" y="38" width="8" height="14" rx="2" fill="#F5E6C8" opacity=".35"/><rect x="28" y="30" width="8" height="22" rx="2" fill="#F5E6C8" opacity=".55"/><rect x="42" y="20" width="8" height="32" rx="2" fill="#FBA920"/><path d="M12 32l14-10 10 6 16-16" fill="none" stroke="#FBA920" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M44 12h8v8" fill="none" stroke="#FBA920" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  chancho: `<svg viewBox="0 0 64 64" aria-hidden="true"><ellipse cx="32" cy="36" rx="20" ry="15" fill="#FBA920"/><circle cx="17" cy="26" r="5" fill="#FBA920"/><rect x="20" y="47" width="6" height="8" rx="2" fill="#FBA920"/><rect x="38" y="47" width="6" height="8" rx="2" fill="#FBA920"/><ellipse cx="52" cy="37" rx="5" ry="4" fill="#F5E6C8"/><circle cx="51" cy="37" r="1" fill="#101130"/><circle cx="54" cy="37" r="1" fill="#101130"/><circle cx="42" cy="31" r="2" fill="#101130"/><rect x="27" y="20" width="12" height="3" rx="1.5" fill="#101130"/><circle cx="33" cy="10" r="6" fill="#F5E6C8"/><path d="M33 7v6" stroke="#FBA920" stroke-width="2" stroke-linecap="round"/></svg>`
+};
+const icono = (id) => ICONOS[id] || "";
+
 function dolorHtml(cfg) {
   const d = cfg.dolor;
   if (!d?.mostrar) return "";
-  const lista = (xs, cls) => `<ul class="${cls}">${xs.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`;
+  const lista = (xs, cls) => `<ul class="${cls}">${xs.map((x) => typeof x === "string" ? `<li>${esc(x)}</li>` : `<li>${x.icono ? `<span class="d-ico">${icono(x.icono)}</span>` : ""}<span>${esc(x.texto)}</span></li>`).join("")}</ul>`;
   return `<!-- 1b · el dolor -->
 <section class="dolor osc" id="dolor" aria-labelledby="h-dolor">
   <div class="wrap">
@@ -245,6 +256,17 @@ function dolorHtml(cfg) {
     <p class="d-puente revela">${esc(d.puente)} <span aria-hidden="true">↓</span></p>
   </div>
 </section>`;
+}
+
+/** 9-dic: último paso. La kasa no se dice: «ya fue elegida» + video vertical de Rodrigo. */
+function kasaElegidaHtml(cfg, produccion) {
+  const k = cfg.formulario.kasa;
+  if (!k?.mostrar || k.modo !== "asignada" || !k.elegida) return "";
+  const e = k.elegida;
+  const video = e.video
+    ? `<div class="kv"><video src="${esc(e.video)}"${e.poster ? ` poster="${esc(e.poster)}"` : ""} controls playsinline preload="metadata" width="360" height="640"></video></div>`
+    : !produccion ? `<div class="kv kv-vacio"><span>aquí va el video vertical de Rodrigo (~1 min)</span></div><p class="nota-revision izq">vista de revisión · falta: ${esc(e.falta || "el video")}</p>` : "";
+  return `<div class="kasa-elegida solo-pasos"><p class="ke-texto"><span class="ke-candado" aria-hidden="true">${icono("chancho")}</span>${esc(e.texto)}</p>${video}</div>`;
 }
 
 /** Ronda 2: elegir kasa. Es obligatoria y decide a cuál de sus 2 grupos de WhatsApp entra la persona. */
@@ -336,7 +358,7 @@ function calendarioHtml(cfg) {
   const paneles = cfg.noches.map((n, i) => `<div class="cal-noche" data-panel="${i}"${i ? " hidden" : ""}>
         <div class="c-portada">${portadaNoche(i)}</div>
         <span class="ceja">noche ${i + 1} · ${esc(n.dia)} · ${esc(cfg.horaTexto)}</span>
-        ${n.dolor ? `<p class="c-dolor"><span>el problema</span>${esc(n.dolor)}</p>` : ""}
+        ${n.dolor ? `<p class="c-dolor">${n.icono ? `<i class="c-ico">${icono(n.icono)}</i>` : ""}<span>el problema</span>${esc(n.dolor)}</p>` : ""}
         <h3>${esc(n.titulo || "noche " + (i + 1))}</h3>
         <p class="c-tema">${esc(n.tema)}</p>
         <p class="c-falta" data-falta="${i}"></p>
