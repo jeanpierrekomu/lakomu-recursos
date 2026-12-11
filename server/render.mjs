@@ -289,7 +289,7 @@ function vslHtml(cfg) {
       <div class="vsl-marco" data-vsl>
         <div class="vsl-luz" aria-hidden="true"></div>
         <div class="vsl-pantalla">
-          <video src="${esc(v.video)}"${v.poster ? ` poster="${esc(v.poster)}"` : ""} playsinline muted preload="none" width="1280" height="720" aria-label="video de Rodrigo, con subtítulos"></video>
+          <video src="${esc(v.video)}"${v.poster ? ` poster="${esc(v.poster)}"` : ""} ${v.videoMovil ? ` data-movil="${esc(v.videoMovil)}"` : ""} playsinline muted preload="none" width="1280" height="720" aria-label="video de Rodrigo, con subtítulos"></video>
           <button class="vsl-play" type="button" data-vsl-play><span class="vsl-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></span><span><span class="vsl-largo">escúchalo </span>${esc(v.escuchar || "con sonido")}</span></button>
         </div>
         <div class="vsl-luz abajo" aria-hidden="true"></div>

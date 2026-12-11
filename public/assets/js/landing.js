@@ -268,6 +268,7 @@ function mostrar(i){
   i = actual;
   TODOS.forEach(function(p){ p.hidden = p !== PASOS[i]; });
   var ultimo = i === PASOS.length - 1;
+  if (!ultimo) $$(".kv video", form).forEach(function(vd){ try { vd.pause(); } catch(e){} });
   sig.hidden = ultimo; btn.hidden = !ultimo;
   $("#onb-atras").disabled = i === 0;
   /* reunión 9-dic: las primeras preguntas avanzan rápido y luego más despacio */
@@ -503,6 +504,8 @@ window.addEventListener("pageshow", function(e){
   var v = m.querySelector("video"), b = m.querySelector("[data-vsl-play]");
   var barra = document.querySelector("[data-vsl-barra]"), tiempo = document.querySelector("[data-vsl-tiempo]");
   var quieto = false, sonando = false;
+  /* en celular, la versión liviana (540p, ~11 MB en vez de 22): la mayoría llega de los anuncios con datos móviles */
+  try { var mv = v.getAttribute("data-movil"); if (mv && matchMedia("(max-width: 760px)").matches) v.src = mv; } catch(e){}
   try { quieto = (navigator.connection && navigator.connection.saveData) || matchMedia("(prefers-reduced-motion: reduce)").matches; } catch(e){}
   function mmss(t){ t = Math.max(0, Math.floor(t || 0)); return Math.floor(t / 60) + ":" + ("0" + (t % 60)).slice(-2); }
   v.addEventListener("timeupdate", function(){
@@ -518,11 +521,13 @@ window.addEventListener("pageshow", function(e){
     var p = v.play(); if (p && p.catch) p.catch(function(){});
     try { if (window.fbq) fbq("trackCustom", "VideoRodrigo"); } catch(e){}
   });
-  if (quieto || !("IntersectionObserver" in window)) return;
+  if (!("IntersectionObserver" in window)) return;
   new IntersectionObserver(function(es){
     es.forEach(function(e){
       if (sonando) { if (!e.isIntersecting && !v.paused) v.pause(); return; }
-      if (e.isIntersecting) { v.preload = "auto"; var p = v.play(); if (p && p.catch) p.catch(function(){}); }
+      if (quieto) return; /* con ahorro de datos o menos movimiento no arranca solo, pero sí se pausa al salir si lo puso con sonido */
+      /* «metadata» y no «auto»: si la persona sigue de largo, el navegador deja de bajar el video en vez de traérselo entero */
+      if (e.isIntersecting) { v.preload = "metadata"; var p = v.play(); if (p && p.catch) p.catch(function(){}); }
       else if (!v.paused) v.pause();
     });
   }, { threshold: .5 }).observe(m);
