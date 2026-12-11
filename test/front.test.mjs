@@ -220,6 +220,35 @@ test("gracias: con su kasa en sessionStorage lo lleva a SU grupo a los 10 s, y s
   assert.match(otra.small.textContent, /entra cuando quieras/);
 });
 
+test("gracias (11-dic): a los 10 s abre WhatsApp en OTRA pestaña si el navegador deja, y lakomu.org no se mueve", async () => {
+  const js = await leer("public/assets/js/gracias.js");
+  const e = entorno({ kasas: kasasDemo, sesion: { lk_kasa: "ahorrador", lk_grupo: "0" } });
+  const abiertas = []; e.win.open = (u, t) => { abiertas.push([u, t]); return {}; };
+  vm.runInNewContext(js, e.ctx);
+  e.reloj.avanzar(1700 + 10500);
+  assert.deepEqual(abiertas, [["https://chat.whatsapp.com/A1", "_blank"]]);
+  assert.equal(e.loc.href, "", "la página no se reemplaza");
+  assert.match(e.small.textContent, /otra pestaña/);
+});
+
+test("gracias (11-dic): si el navegador bloquea la pestaña nueva y la persona estaba leyendo (bajó), no le cambia la página", async () => {
+  const js = await leer("public/assets/js/gracias.js");
+  const e = entorno({ kasas: kasasDemo, sesion: { lk_kasa: "ahorrador", lk_grupo: "0" } });
+  e.win.open = () => null;
+  vm.runInNewContext(js, e.ctx);
+  e.reloj.avanzar(1700 + 4000);
+  e.win.escucha.scroll[0]();
+  e.reloj.avanzar(8000);
+  assert.equal(e.loc.href, "");
+  assert.match(e.small.textContent, /sigas leyendo/);
+  // bloqueada y sin hacer nada: lo lleva como antes
+  const q = entorno({ kasas: kasasDemo, sesion: { lk_kasa: "ahorrador", lk_grupo: "0" } });
+  q.win.open = () => null;
+  vm.runInNewContext(js, q.ctx);
+  q.reloj.avanzar(13000);
+  assert.equal(q.loc.href, "https://chat.whatsapp.com/A1");
+});
+
 test("gracias: el botón «espera» detiene el envío automático", async () => {
   const e = await correrGracias({ sesion: { lk_kasa: "emprendedor", lk_grupo: "0" } });
   e.reloj.avanzar(3000);

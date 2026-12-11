@@ -62,8 +62,22 @@ function arranca(){
   pinta();
   id = setInterval(function(){
     quedan--; pinta();
-    if (quedan <= 0){ detener("abriendo WhatsApp…"); marcaIdo(); location.href = a.href; }
+    if (quedan <= 0) abreGrupo();
   }, 1000);
+}
+/* 11-dic (Hugo): WhatsApp se abre en OTRA pestaña, para que lakomu.org siga abierta si la persona estaba leyendo (el pase VIP).
+   Los navegadores suelen bloquear una pestaña nueva que no sale de un toque: si la bloquean y la persona estaba leyendo
+   (bajó, tocó o escribió), no le cambiamos la página: queda el botón. Si no hizo nada, la llevamos como antes. */
+var leyendo = false;
+function lee(){ if (id) leyendo = true; }
+["scroll", "wheel", "touchstart", "keydown"].forEach(function(t){ try { window.addEventListener(t, lee, { passive: true }); } catch(e){} });
+function abreGrupo(){
+  marcaIdo();
+  var w = null;
+  try { w = window.open(a.href, "_blank"); } catch(e){}
+  if (w){ try { w.opener = null; } catch(e){} detener("listo, se abrió en otra pestaña"); timer.classList.add("ok"); return; }
+  if (leyendo){ detener("lo dejamos aquí para que sigas leyendo: entra con el botón cuando quieras"); timer.classList.add("ok"); return; }
+  detener("abriendo WhatsApp…"); location.href = a.href;
 }
 if (yaIdo){
   timer.hidden = false; timer.classList.add("parado", "ok"); parar.hidden = true;
