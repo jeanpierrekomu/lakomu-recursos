@@ -117,7 +117,7 @@ var inc = $("g-vip-incluye");
 var ul = $("g-vip-notas");
 (v.notas || []).forEach(function(t){ var li = document.createElement("li"); li.textContent = t; ul.appendChild(li); });
 var b = $("g-vip-btn");
-b.textContent = v.boton || "quiero mi pase VIP";
+b.textContent = v.boton || "Quiero mi pase VIP";
 b.href = k.link;
 $("g-vip-pago").textContent = v.pago || "";
 $("g-vip").hidden = false;
@@ -129,7 +129,7 @@ b.addEventListener("click", function(e){
   var parar = $("g-parar"); if (parar && parar.lkPara) parar.lkPara(); else if (parar && !parar.hidden) parar.click();
   try { if (window.fbq) window.fbq("track", "InitiateCheckout", { value: v.valor, currency: v.moneda, content_name: "pase-vip-" + kid }); } catch(x){}
   /* ya cerró (dejó la página abierta y pasó la hora, o el servidor dice 410): no se le manda a pagar */
-  var cerrado = function(){ listo = true; yendo = true; b.removeAttribute("aria-busy"); b.removeAttribute("href"); b.setAttribute("aria-disabled", "true"); b.textContent = "el pase VIP ya cerró"; };
+  var cerrado = function(){ listo = true; yendo = true; b.removeAttribute("aria-busy"); b.removeAttribute("href"); b.setAttribute("aria-disabled", "true"); b.textContent = "El pase VIP ya cerró"; };
   var listo = false, ir = function(u){ if (listo) return; listo = true; location.assign(u || k.link); };
   if (cerro) { e.preventDefault(); return; }
   if (v.hasta && Date.now() >= v.hasta) { e.preventDefault(); cerro = true; return cerrado(); }
@@ -144,5 +144,5 @@ b.addEventListener("click", function(e){
     .catch(function(){ ir(); });
 });
 /* vuelve con «atrás» desde Whop: el botón no se queda en «un momento…» */
-window.addEventListener("pageshow", function(ev){ if (ev.persisted && yendo && !cerro){ yendo = false; b.textContent = v.boton || "quiero mi pase VIP"; b.removeAttribute("aria-busy"); } });
+window.addEventListener("pageshow", function(ev){ if (ev.persisted && yendo && !cerro){ yendo = false; b.textContent = v.boton || "Quiero mi pase VIP"; b.removeAttribute("aria-busy"); } });
 })();
