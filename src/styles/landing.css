@@ -795,3 +795,9 @@ h1 .oro,h2 .oro{color:var(--oro)}
 .gv-pablo{align-self:flex-end}
 .g-vip h2{margin-top:0;font-size:clamp(38px,5.6vw,52px);line-height:1}
 @media (max-width:899px){.g-vip h2{margin-top:0;font-size:33px}}
+/* 11-dic: la etiqueta «pase VIP · solo hasta el martes 15» más grande y al centro del recuadro */
+.g-vip .g-vip-ceja{flex:0 1 auto;margin:0 auto 18px;align-self:center;padding:9px 20px;font-size:14px;letter-spacing:.16em;box-shadow:0 0 18px rgba(251,169,32,.45)}
+.gv-cab{justify-content:center}
+.gv-cab::after{content:"";flex-basis:100%;order:0;height:0}
+.g-vip .g-vip-ceja{order:-1}
+@media (max-width:899px){.g-vip .g-vip-ceja{margin:0 auto 14px;padding:7px 14px;font-size:11.5px;letter-spacing:.1em}}
