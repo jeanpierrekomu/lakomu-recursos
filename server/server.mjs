@@ -16,6 +16,7 @@ import { Cola } from "./cola.mjs";
 import { Reparto } from "./grupos.mjs";
 import { Recordatorios } from "./recordatorio.mjs";
 import { Visitas, contactosDeLista, totalDeLista, resumen, diaLima, PERIODOS, fichas } from "./metricas.mjs";
+import { Vip, cobrosVip, verificarWhop, leerPago, marcarBrevo, crearCheckout } from "./vip.mjs";
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const TIPOS = { ".jpeg": "image/jpeg", ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".json": "application/json", ".svg": "image/svg+xml", ".webp": "image/webp", ".jpg": "image/jpeg", ".png": "image/png", ".woff2": "font/woff2", ".ics": "text/calendar; charset=utf-8", ".txt": "text/plain; charset=utf-8", ".ico": "image/x-icon",
@@ -116,7 +117,7 @@ export async function crearApp(env = process.env, opciones = {}) {
   const css = minCss((await fsp.readFile(path.join(RAIZ, "src/styles/tokens.css"), "utf8")) + (await fsp.readFile(path.join(RAIZ, "src/styles/landing.css"), "utf8")));
   const ctx = contexto(cfg, env, css);
   // /bootcamp/ es la misma landing: ahí apuntan los ads y las UTM desde el 2026-12-09, porque la raíz va a ser el inicio de La Komu.
-  const paginas = { "/": "index.html", "/bootcamp/": "index.html", "/gracias/": "gracias.html", "/privacidad/": "privacidad.html" };
+  const paginas = { "/": "index.html", "/bootcamp/": "index.html", "/gracias/": "gracias.html", "/privacidad/": "privacidad.html", "/vip/listo/": "vip.html" };
   for (const [ruta, archivo] of Object.entries(paginas)) {
     const html = render(await fsp.readFile(path.join(RAIZ, "src/pages", archivo), "utf8"), ctx, asset);
     const sinCodigo = html.replace(/<(script|style)[\s\S]*?<\/\1>/g, "");
@@ -157,6 +158,9 @@ export async function crearApp(env = process.env, opciones = {}) {
   await reparto.iniciar();
   const visitas = new Visitas({ dir: env.DATA_DIR || path.join(RAIZ, "data"), log });
   await visitas.iniciar();
+  // Pase VIP: pagos que avisa Whop (webhook) y el cobro de cada kasa (VIP_WHOP_<KASA>).
+  const vip = new Vip({ dir: env.DATA_DIR || path.join(RAIZ, "data"), log });
+  await vip.iniciar();
   if (!opciones.sinWorker) cola.arrancar();
   // Correo «te falta un paso» para el registro a medias. Se apaga sin RECORDATORIO_REMITENTE.
   const remitente = String(env.RECORDATORIO_REMITENTE || "").trim();
@@ -385,6 +389,66 @@ export async function crearApp(env = process.env, opciones = {}) {
     return json(res, 200, { ok: true });
   }
 
+  // ---- Pase VIP (llamada con Rodrigo, 2026-12-10) ----
+  const vipCfg = cfg.vip || {};
+  const cobros = cobrosVip(Object.keys(porCasa), env);
+  const vipActivo = Boolean(vipCfg.mostrar) && Object.keys(cobros).length > 0;
+  const vipHastaMs = Date.parse(vipCfg.hasta || cfg.sala?.cierreRegistro || "");
+  const vipAbierto = () => vipActivo && !(Number.isFinite(vipHastaMs) && reloj() >= vipHastaMs);
+  const whop = { apiKey: String(env.WHOP_API_KEY || "").trim(), cuenta: String(env.WHOP_ACCOUNT_ID || "").trim(), apiUrl: env.WHOP_API_URL };
+  const secretoWhop = String(env.WHOP_WEBHOOK_SECRET || "").trim();
+
+  /** El botón del Pase VIP: devuelve a dónde ir a pagar. Con WHOP_API_KEY el pago lleva el correo y la kasa; sin ella, el link fijo de la kasa. */
+  async function pagoVip(req, res) {
+    const origen = req.headers.origin;
+    if (origen && origenPermitido && produccion && origen !== origenPermitido) return json(res, 403, { ok: false });
+    if (!vipAbierto()) { req.resume(); return json(res, 410, { ok: false, error: "el Pase VIP ya no está a la venta" }); }
+    if (!pasaLimite(ipDe(req), "vip")) return json(res, 429, { ok: false });
+    let body;
+    try { body = JSON.parse((await leerCuerpo(req, 2048)) || "{}"); } catch (e) { if (e.status === 413) cortar(req, res); return json(res, e.status || 400, { ok: false }); }
+    const kasa = String(body?.kasa || "").toLowerCase();
+    const cobro = cobros[kasa];
+    if (!cobro || ![].concat(vipCfg.kasas?.[kasa]?.incluye || []).filter(Boolean).length) return json(res, 404, { ok: false });
+    const correo = String(body?.correo || "").trim().toLowerCase().slice(0, 254);
+    const sitio = (env.SITE_URL || `http://${req.headers.host}`).replace(/\/+$/, "");
+    const url = await crearCheckout({ plan: cobro.plan, correo: /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(correo) ? correo : "", kasa, volver: `${sitio}/vip/listo/?k=${encodeURIComponent(kasa)}` }, whop, opciones.fetchImpl);
+    return json(res, 200, { ok: true, url: url || cobro.link });
+  }
+
+  /** Aviso de Whop. Si Brevo falla responde 500 para que Whop lo vuelva a mandar (el pago no se cuenta dos veces). */
+  async function avisoWhop(req, res) {
+    if (!secretoWhop) { req.resume(); return json(res, 404, { ok: false }); }
+    let raw;
+    try { raw = await leerCuerpo(req, 256 * 1024); } catch (e) { if (e.status === 413) cortar(req, res); return json(res, e.status || 400, { ok: false }); }
+    if (!verificarWhop(req.headers, raw, secretoWhop, reloj())) return json(res, 401, { ok: false });
+    let ev;
+    try { ev = JSON.parse(raw); } catch { return json(res, 400, { ok: false }); }
+    const aviso = String(req.headers["webhook-id"]);
+    if (vip.yaVisto(aviso)) return json(res, 200, { ok: true, repetido: true });
+    const tipo = String(ev?.type || "");
+    if (tipo === "payment.succeeded") {
+      const x = leerPago(ev.data, cobros);
+      // La cuenta de Whop de Komu AI también cobra Pablo y otras cosas: solo cuenta lo que es de un plan del Pase VIP (o trae su metadata).
+      if (!x.pago || !x.kasa) return json(res, 200, { ok: true, ignorado: true });
+      if (!vip.pagos.has(x.pago)) {
+        await vip.anotar({ tipo: "pago", pago: x.pago, correo: x.correo, ...(x.correoWhop && x.correoWhop !== x.correo ? { correoWhop: x.correoWhop } : {}), kasa: x.kasa, plan: x.plan, monto: x.monto, moneda: x.moneda, fecha: new Date(reloj()).toISOString() });
+        log.info?.(`pase VIP: ${x.kasa || "sin kasa"} ${x.monto ?? "?"} ${x.moneda}`);
+      }
+      const p = vip.pagos.get(x.pago);
+      if (!p.brevo && cola.listo()) {
+        if (!(await marcarBrevo(p, cola.brevo, opciones.fetchImpl))) return json(res, 500, { ok: false }); // Whop reintenta
+        await vip.anotar({ tipo: "brevo", pago: x.pago });
+      }
+      await vip.anotar({ tipo: "aviso", aviso });
+      return json(res, 200, { ok: true });
+    }
+    if (tipo === "refund.created" || tipo === "refund.updated" || tipo === "payment.refunded") {
+      const pago = String(ev.data?.payment_id || ev.data?.payment?.id || (tipo === "payment.refunded" ? ev.data?.id : "") || "");
+      await vip.anotar(pago && vip.pagos.has(pago) ? { tipo: "reembolso", pago, aviso } : { tipo: "aviso", aviso });
+    }
+    return json(res, 200, { ok: true });
+  }
+
   // Cada casa reparte por turno entre sus grupos y el mismo correo siempre cae en el mismo (también después de un reinicio: ver grupos.mjs).
   function grupoDe(correo, casa) {
     const bolsa = casa && porCasa[casa]?.propios ? casa : "_general";
@@ -498,8 +562,8 @@ export async function crearApp(env = process.env, opciones = {}) {
     return filas;
   }
 
-  const SIN_BARRA = ["/gracias", "/privacidad", "/admin", "/bootcamp"];
-  const NO_INDEXAR = ["/gracias/", "/admin/", "/privacidad/"];
+  const SIN_BARRA = ["/gracias", "/privacidad", "/admin", "/bootcamp", "/vip/listo"];
+  const NO_INDEXAR = ["/gracias/", "/admin/", "/privacidad/", "/vip/listo/"];
   let cerrando = false;
 
   async function manejar(req, res) {
@@ -514,6 +578,14 @@ export async function crearApp(env = process.env, opciones = {}) {
       if (req.method !== "POST") return json(res, 405, { ok: false });
       return registro(req, res);
     }
+    if (p === "/api/vip") {
+      if (req.method !== "POST") return json(res, 405, { ok: false });
+      return pagoVip(req, res);
+    }
+    if (p === "/api/whop") {
+      if (req.method !== "POST") return json(res, 405, { ok: false });
+      return avisoWhop(req, res);
+    }
     if (p === "/healthz") return json(res, cerrando ? 503 : 200, { ok: true, ...(await cola.estado()), recordatorios: recordatorios.activo() ? recordatorios.estado() : "apagado" });
     if (p === "/api/admin/metricas") {
       { const a = autorizado(req); if (a !== true) return rechazoAdmin(res, a); }
@@ -522,7 +594,7 @@ export async function crearApp(env = process.env, opciones = {}) {
       if (!c.contactos) return json(res, 502, { ok: false, error: c.error || "no se pudo leer Brevo" });
       const periodo = PERIODOS.includes(url.searchParams.get("periodo")) ? url.searchParams.get("periodo") : "todo";
       const incompletos = await incompletosPanel();
-      return json(res, 200, { ok: true, actualizado: new Date(c.t).toISOString(), incompletos, aviso: c.error ? "No se pudo actualizar desde Brevo: son los números de la última lectura." : null, ...resumen(c.contactos, visitas.dias, { ...metricasCfg, hoy: diaLima(), periodo }) });
+      return json(res, 200, { ok: true, actualizado: new Date(c.t).toISOString(), incompletos, aviso: c.error ? "No se pudo actualizar desde Brevo: son los números de la última lectura." : null, ...resumen(c.contactos, visitas.dias, { ...metricasCfg, hoy: diaLima(), periodo }), vip: vipActivo ? vip.resumen() : null });
     }
     // La lista de personas (nombre, correo, WhatsApp, kasa…): con la misma clave del panel, pedido de Hugo y Rodrigo (2026-12-09).
     if (p === "/api/admin/registrados") {
@@ -533,6 +605,8 @@ export async function crearApp(env = process.env, opciones = {}) {
       if (!c.contactos) return json(res, 502, { ok: false, error: c.error || "no se pudo leer Brevo" });
       const cfgF = { attrNombre: cola.brevo.attrNombre, attrWhatsapp: cola.brevo.attrWhatsapp, attrFecha: metricasCfg.attrFecha };
       const registrados = fichas(c.contactos, cfgF);
+      const conVip = vip.correos();
+      for (const r of registrados) if (r.v || conVip.has(r.e)) r.v = true;
       const ya = new Set(registrados.map((x) => x.e));
       return jsonGzip(req, res, 200, {
         ok: true,
