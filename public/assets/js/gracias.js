@@ -108,7 +108,9 @@ if (!v || !v.kasas || !kid || !v.kasas[kid]) return;
 if (v.hasta && Date.now() >= v.hasta) return;
 var k = v.kasas[kid];
 $("g-vip-ceja").textContent = v.ceja || "";
-$("g-vip-t").textContent = v.titulo || "";
+(function(t, h){ h.textContent = ""; var m = /(US\$\s?[\d.,]+)/.exec(t); if (!m) { h.textContent = t; return; }
+  var sp = document.createElement("span"); sp.className = "gv-precio"; sp.textContent = m[1];
+  h.appendChild(document.createTextNode(t.slice(0, m.index))); h.appendChild(sp); h.appendChild(document.createTextNode(t.slice(m.index + m[1].length))); })(v.titulo || "", $("g-vip-t"));
 $("g-vip-texto").textContent = k.bajada || v.texto || "";
 var inc = $("g-vip-incluye");
 [].concat(k.incluye || []).forEach(function(t){ var li = document.createElement("li"); li.textContent = t; inc.appendChild(li); });

@@ -55,11 +55,13 @@
     </section>
 
     <section class="g-vip" id="g-vip" hidden aria-labelledby="g-vip-t">
-      <div class="gv-oro">
+      <div class="gv-cab">
         <span class="g-vip-brillo" aria-hidden="true"></span>
-        <span class="g-vip-sello" aria-hidden="true"><b>VIP</b><small>admite 1</small></span>
         <p class="g-vip-ceja" id="g-vip-ceja"></p>
-        <h2 id="g-vip-t"></h2>
+        <div class="gv-cab-txt">
+          <h2 id="g-vip-t"></h2>
+        </div>
+        <img class="gv-pablo" src="{{@/assets/img/pablo-ticket-vip.webp}}" alt="" width="156" height="160" aria-hidden="true">
       </div>
       <div class="g-vip-corte" aria-hidden="true"></div>
       <div class="gv-cuerpo">
@@ -69,7 +71,6 @@
         <a class="btn grande g-vip-btn" id="g-vip-btn" href="#" rel="noopener"></a>
         <p class="g-vip-pago" id="g-vip-pago"></p>
       </div>
-      <p class="gv-talon" aria-hidden="true"><span>admite 1</span><span>camino al millón · {{fechasCorto}}</span></p>
     </section>
 
     <ol class="g-noches" aria-label="las 3 noches">{{{nochesGraciasHtml}}}</ol>
