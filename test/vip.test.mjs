@@ -38,9 +38,10 @@ test("leerPago: la metadata manda; sin ella, la kasa sale del plan y el correo d
 });
 
 test("gracias: el pase VIP solo sale en las kasas con cobro y con «incluye»", () => {
-  const cfg = { sala: { cierreRegistro: "2026-12-15T20:00:00-05:00" }, vip: { mostrar: true, titulo: "t", kasas: { ahorrador: { incluye: "presupuesto" }, emprendedor: { incluye: "" }, inversionista: { incluye: "x" } } } };
+  const cfg = { sala: { cierreRegistro: "2026-12-15T20:00:00-05:00" }, vip: { mostrar: true, titulo: "t", kasas: { ahorrador: { bajada: "b", incluye: ["presupuesto", "grabación"] }, emprendedor: { incluye: [] }, inversionista: { incluye: ["x"] } } } };
   const v = vipGracias(cfg, { VIP_WHOP_AHORRADOR: "plan_A", VIP_WHOP_EMPRENDEDOR: "plan_E" });
   assert.deepEqual(Object.keys(v.kasas), ["ahorrador"]);
+  assert.deepEqual(v.kasas.ahorrador.incluye, ["presupuesto", "grabación"]);
   assert.equal(v.hasta, Date.parse("2026-12-15T20:00:00-05:00"));
   assert.equal(vipGracias(cfg, {}), null, "sin ningún cobro no se muestra");
   assert.equal(vipGracias({ ...cfg, vip: { ...cfg.vip, mostrar: false } }, { VIP_WHOP_AHORRADOR: "plan_A" }), null);

@@ -432,7 +432,10 @@ export function vipGracias(cfg, env) {
   if (!v?.mostrar) return null;
   const cobros = cobrosVip(Object.keys(v.kasas || {}), env);
   const kasas = {};
-  for (const [id, k] of Object.entries(v.kasas || {})) if (k?.incluye && cobros[id]) kasas[id] = { incluye: k.incluye, link: cobros[id].link };
+  for (const [id, k] of Object.entries(v.kasas || {})) {
+    const incluye = [].concat(k?.incluye || []).filter(Boolean);
+    if (incluye.length && cobros[id]) kasas[id] = { bajada: k.bajada || "", incluye, link: cobros[id].link };
+  }
   if (!Object.keys(kasas).length) return null;
   const hasta = Date.parse(v.hasta || cfg.sala?.cierreRegistro || "");
   return { ceja: v.ceja, titulo: v.titulo, texto: v.texto, notas: v.notas || [], boton: v.boton, pago: v.pago, valor: v.valor, moneda: v.moneda, hasta: Number.isFinite(hasta) ? hasta : null, kasas };

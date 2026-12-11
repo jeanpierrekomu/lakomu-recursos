@@ -900,7 +900,7 @@
   },
   "vip": {
     "mostrar": true,
-    "_nota": "llamada Hugo–Rodrigo del 2026-12-10: Pase VIP de US$ 10, mismo precio en las 3 kasas, lo que incluye cambia por kasa. Se vende hasta que empieza la noche 1. No se agenda nada todavía: los datos para agendar se dan en el bootcamp. Los US$ 10 se descuentan de la membresía. El cobro de cada kasa va en Dokploy (VIP_WHOP_AHORRADOR, _EMPRENDEDOR, _INVERSIONISTA: plan_… o el link de Whop). Una kasa sin «incluye» o sin cobro no muestra el bloque. Textos: borrador de Hugo, Jean Pierre los puede pulir.",
+    "_nota": "llamada Hugo–Rodrigo del 2026-12-10: Pase VIP de US$ 10, mismo precio en las 3 kasas, lo que incluye cambia por kasa. Se vende hasta que empieza la noche 1. No se agenda nada todavía: los datos para agendar se dan en el bootcamp. Los US$ 10 se descuentan de la membresía. El cobro de cada kasa va en Dokploy (VIP_WHOP_AHORRADOR, _EMPRENDEDOR, _INVERSIONISTA: plan_… o el link de Whop). Una kasa sin «incluye» o sin cobro no muestra el bloque. Qué incluye cada kasa: lo pasó Darío el 2026-12-10.",
     "nombre": "Pase VIP",
     "precioTexto": "US$ 10",
     "valor": 10,
@@ -908,16 +908,31 @@
     "hasta": "2026-12-15T20:00:00-05:00",
     "ceja": "pase VIP · solo hasta el martes 15",
     "titulo": "pásate a VIP por US$ 10",
-    "texto": "las 3 noches son gratis para todos. con el pase VIP, además, Rodrigo y su equipo lo aterrizan contigo, uno a uno:",
+    "texto": "",
     "kasas": {
       "ahorrador": {
-        "incluye": "una sesión uno a uno para implementar tu presupuesto, con tus números reales"
+        "bajada": "una experiencia más personalizada para ordenar tus gastos y dejar de preguntarte en qué se fue tu plata.",
+        "incluye": [
+          "acceso prioritario y espacio reservado durante el bootcamp",
+          "grabación privada de las 3 noches",
+          "sesión 1 a 1 de 30 minutos para revisar tu situación y crear un plan simple para controlar tus gastos"
+        ]
       },
       "emprendedor": {
-        "incluye": ""
+        "bajada": "una experiencia más personalizada para convertir lo que sabes hacer en una oportunidad para aumentar tus ingresos.",
+        "incluye": [
+          "acceso prioritario y espacio reservado durante el bootcamp",
+          "grabación privada de las 3 noches",
+          "sesión 1 a 1 de 30 minutos para identificar una oferta y definir tu siguiente paso para construir más ingresos"
+        ]
       },
       "inversionista": {
-        "incluye": ""
+        "bajada": "una experiencia más personalizada para entender cómo empezar a tomar mejores decisiones con el capital que estás construyendo.",
+        "incluye": [
+          "acceso prioritario y espacio reservado durante el bootcamp",
+          "grabación privada de las 3 noches",
+          "sesión 1 a 1 de 30 minutos para ordenar tus objetivos, entender el riesgo y definir por dónde empezar"
+        ]
       }
     },
     "notas": [
@@ -930,7 +945,7 @@
       "titulo": "¡ya eres VIP!",
       "texto": "tu lugar en el bootcamp ahora es pase VIP. te va a llegar la confirmación del pago a tu correo.",
       "pasos": [
-        "no tienes que agendar nada todavía: en el bootcamp te damos los datos para agendar tu sesión uno a uno",
+        "no tienes que agendar nada todavía: en el bootcamp te damos los datos para agendar tu sesión 1 a 1",
         "cualquier pregunta, hazla ahí en vivo o en el grupo de tu kasa"
       ],
       "fallo": "el pago no se completó. no se te cobró nada: puedes intentarlo de nuevo desde tu página de registro"

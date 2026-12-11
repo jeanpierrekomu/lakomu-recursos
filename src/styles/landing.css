@@ -648,7 +648,10 @@ h1 .oro,h2 .oro{color:var(--oro)}
 .g-vip .g-vip-ceja{margin-top:0;display:inline-block;padding:5px 10px;border-radius:999px;background:var(--oro);color:var(--noche);font:600 11px/1.2 var(--X);letter-spacing:.16em;text-transform:uppercase}
 .g-vip h2{margin-top:14px;font-size:28px;line-height:1.15;color:var(--crema)}
 .g-vip > p{margin-top:10px;color:var(--lav);font-size:16px}
-.g-vip .g-vip-incluye{margin-top:12px;padding:14px 16px;border-left:3px solid var(--oro);background:rgba(16,17,48,.45);color:var(--crema);font:600 18px/1.35 var(--H)}
+.g-vip-incluye{margin:14px 0 0;padding:14px 16px 14px 18px;list-style:none;border-left:3px solid var(--oro);background:rgba(16,17,48,.45)}
+.g-vip-incluye li{position:relative;padding-left:26px;color:var(--crema);font:600 16.5px/1.35 var(--H)}
+.g-vip-incluye li + li{margin-top:10px}
+.g-vip-incluye li::before{content:"✓";position:absolute;left:0;top:0;color:var(--oro);font-weight:700}
 .g-vip-notas{margin:14px 0 0;padding:0;list-style:none}
 .g-vip-notas li{position:relative;margin-top:8px;padding-left:24px;color:var(--crema);font-size:15px}
 .g-vip-notas li::before{content:"";position:absolute;left:4px;top:.5em;width:9px;height:9px;border-radius:50%;background:var(--oro)}

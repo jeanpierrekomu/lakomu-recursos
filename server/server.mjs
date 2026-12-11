@@ -408,7 +408,7 @@ export async function crearApp(env = process.env, opciones = {}) {
     try { body = JSON.parse((await leerCuerpo(req, 2048)) || "{}"); } catch (e) { if (e.status === 413) cortar(req, res); return json(res, e.status || 400, { ok: false }); }
     const kasa = String(body?.kasa || "").toLowerCase();
     const cobro = cobros[kasa];
-    if (!cobro || !vipCfg.kasas?.[kasa]?.incluye) return json(res, 404, { ok: false });
+    if (!cobro || ![].concat(vipCfg.kasas?.[kasa]?.incluye || []).filter(Boolean).length) return json(res, 404, { ok: false });
     const correo = String(body?.correo || "").trim().toLowerCase().slice(0, 254);
     const sitio = (env.SITE_URL || `http://${req.headers.host}`).replace(/\/+$/, "");
     const url = await crearCheckout({ plan: cobro.plan, correo: /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(correo) ? correo : "", kasa, volver: `${sitio}/vip/listo/?k=${encodeURIComponent(kasa)}` }, whop, opciones.fetchImpl);
