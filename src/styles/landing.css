@@ -726,3 +726,38 @@ h1 .oro,h2 .oro{color:var(--oro)}
   .vsl-datos b{font-size:28px}.vsl-datos span{margin-top:8px;font-size:15px}
   .vsl-pie{margin-top:30px}
 }
+
+/* ---- 11-dic (Rodrigo): el Pase VIP como TICKET DORADO que brilla. Oro metálico, corte troquelado con muescas, sello «VIP · admite 1»,
+   un destello que lo cruza cada pocos segundos y un halo suave. El botón pasa a azul noche para que resalte sobre el oro ---- */
+.g-vip{--corte:118px;position:relative;overflow:hidden;isolation:isolate;margin-top:28px;padding:26px 28px 24px;border:0;border-radius:18px;color:var(--noche);
+  background:linear-gradient(118deg,#a8690c 0%,#f6c24e 14%,#fff0b8 27%,#f2b53a 40%,#c98511 55%,#ffd56a 72%,#fff2c4 82%,#d99a1e 100%);
+  box-shadow:0 0 0 1px rgba(255,240,190,.55) inset,0 0 0 4px rgba(120,70,0,.25) inset,0 0 34px rgba(251,169,32,.45),0 18px 40px rgba(0,0,0,.45);
+  animation:vip-entra .7s cubic-bezier(.2,1.3,.4,1) both,vip-halo 3.2s 1s ease-in-out infinite}
+.g-vip::before{content:"";position:absolute;inset:8px;border:1.5px dashed rgba(90,50,0,.35);border-radius:12px;pointer-events:none;z-index:-1}
+.g-vip-brillo{position:absolute;top:-30%;bottom:-30%;left:-60%;width:38%;z-index:2;pointer-events:none;transform:skewX(-20deg);
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.75) 50%,transparent);mix-blend-mode:soft-light;animation:vip-destello 3.6s 1.2s ease-in-out infinite}
+.g-vip-sello{position:absolute;right:18px;top:20px;display:grid;place-items:center;width:78px;height:78px;border-radius:50%;transform:rotate(12deg);
+  border:2px solid rgba(70,35,0,.55);box-shadow:0 0 0 4px rgba(255,240,190,.5),inset 0 0 0 3px rgba(70,35,0,.25);color:#4a2700;text-align:center}
+.g-vip-sello b{display:block;font:800 24px/1 var(--H);letter-spacing:.04em}
+.g-vip-sello small{display:block;margin-top:-14px;font:600 9px/1 var(--X);letter-spacing:.14em;text-transform:uppercase}
+.g-vip .g-vip-ceja{position:relative;background:var(--noche);color:#ffd56a;padding:6px 11px}
+.g-vip h2{position:relative;max-width:calc(100% - 92px);margin-top:12px;font-size:clamp(26px,4.4vw,34px);line-height:1.08;color:var(--noche);text-shadow:0 1px 0 rgba(255,245,210,.7)}
+.g-vip-corte{position:relative;height:0;margin:22px -28px 18px;border-top:2px dashed rgba(70,35,0,.45)}
+.g-vip-corte::before,.g-vip-corte::after{content:"";position:absolute;top:-15px;width:28px;height:28px;border-radius:50%;background:var(--noche);box-shadow:inset 0 0 0 1px rgba(255,240,190,.4)}
+.g-vip-corte::before{left:-14px}.g-vip-corte::after{right:-14px}
+.g-vip > p#g-vip-texto{position:relative;margin-top:0;color:#3d2400;font-size:16.5px;line-height:1.45}
+.g-vip-incluye{position:relative;border-left:0;border-radius:12px;background:rgba(255,248,225,.55);box-shadow:inset 0 0 0 1px rgba(120,70,0,.18)}
+.g-vip-incluye li{color:var(--noche)}
+.g-vip-incluye li::before{content:"";top:.18em;width:18px;height:18px;border-radius:50%;background:var(--noche) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.4l2.6 2.6L12 5.5' stroke='%23ffd56a' stroke-width='2.2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat}
+.g-vip-notas li{color:#3d2400}
+.g-vip-notas li::before{background:var(--noche)}
+.g-vip .g-vip-btn{position:relative;z-index:3;background:var(--noche);color:#ffd56a;border-color:var(--noche);box-shadow:0 6px 0 #05061a,0 10px 24px rgba(16,17,48,.4)}
+.g-vip .g-vip-btn:hover{transform:translateY(-2px);box-shadow:0 8px 0 #05061a,0 14px 28px rgba(16,17,48,.45)}
+.g-vip .g-vip-btn:active{transform:translateY(3px);box-shadow:0 3px 0 #05061a}
+.g-vip .g-vip-pago{position:relative;color:#4a2b00}
+@keyframes vip-entra{0%{opacity:0;transform:translateY(24px) rotate(-2.5deg) scale(.96)}100%{opacity:1;transform:none}}
+@keyframes vip-halo{0%,100%{box-shadow:0 0 0 1px rgba(255,240,190,.55) inset,0 0 0 4px rgba(120,70,0,.25) inset,0 0 26px rgba(251,169,32,.35),0 18px 40px rgba(0,0,0,.45)}
+  50%{box-shadow:0 0 0 1px rgba(255,240,190,.7) inset,0 0 0 4px rgba(120,70,0,.25) inset,0 0 52px rgba(251,169,32,.7),0 18px 40px rgba(0,0,0,.45)}}
+@keyframes vip-destello{0%{left:-60%}55%,100%{left:130%}}
+@media (max-width:899px){.g-vip{padding:22px 18px 20px}.g-vip-corte{margin-inline:-18px}.g-vip-sello{width:64px;height:64px;right:12px;top:62px}.g-vip-sello b{font-size:20px}.g-vip h2{max-width:calc(100% - 70px);font-size:25px}}
+@media (prefers-reduced-motion:reduce){.g-vip,.g-vip-brillo{animation:none}.g-vip-brillo{display:none}}
