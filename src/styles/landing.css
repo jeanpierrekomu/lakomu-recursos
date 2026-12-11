@@ -775,3 +775,8 @@ h1 .oro,h2 .oro{color:var(--oro)}
   .g-vip h2{font-size:29px}.g-vip .g-vip-ceja{font-size:10px;letter-spacing:.1em;padding:5px 10px}.g-vip-incluye li{font-size:15.5px}
   .g-vip .g-vip-btn{font-size:17px;padding-inline:12px;white-space:nowrap;gap:8px}}
 @media (prefers-reduced-motion:reduce){.g-vip,.g-vip-brillo,.gv-pablo,.g-vip .g-vip-btn::before{animation:none}.g-vip-brillo,.g-vip .g-vip-btn::before{display:none}}
+/* 11-dic: Pablo a la izquierda del título */
+.gv-pablo{order:1;margin-left:-6px}
+.gv-cab-txt{order:2}
+.gv-cab{padding-right:28px}
+@media (max-width:899px){.gv-cab{padding:20px 18px 0 12px}.gv-pablo{margin-left:-4px}.g-vip .g-vip-ceja{margin-left:6px}}
