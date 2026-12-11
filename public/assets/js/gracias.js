@@ -121,6 +121,8 @@ b.textContent = v.boton || "quiero mi pase VIP";
 b.href = k.link;
 $("g-vip-pago").textContent = v.pago || "";
 $("g-vip").hidden = false;
+/* Pablo animado: con «reducir movimiento» queda quieto en su imagen */
+(function(vd){ if (!vd) return; try { if (matchMedia("(prefers-reduced-motion: reduce)").matches){ vd.removeAttribute("autoplay"); vd.pause(); } else { var pr = vd.play(); if (pr && pr.catch) pr.catch(function(){}); } } catch(e){} })($("gv-pablo"));
 var yendo = false, cerro = false;
 b.addEventListener("click", function(e){
   /* el contador al grupo de WhatsApp no lo puede sacar de la página mientras va a pagar */
