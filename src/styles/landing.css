@@ -641,3 +641,22 @@ h1 .oro,h2 .oro{color:var(--oro)}
 .cerrado a.btn[href="#registro"]{opacity:.6}
 .cerrado .abrir-onb{opacity:.55;cursor:not-allowed}
 .cerrado-detalle{margin-top:18px;font-size:15px;opacity:.85}
+
+/* ---- 10-dic: Pase VIP en gracias y su página de vuelta ---- */
+.g-vip[hidden]{display:none}
+.g-vip{margin-top:22px;padding:28px 30px 24px;border-radius:var(--radio);background:linear-gradient(160deg,rgba(251,169,32,.22),rgba(251,169,32,.06) 60%);border:2px solid var(--oro);animation:entra-arriba .45s ease}
+.g-vip .g-vip-ceja{margin-top:0;display:inline-block;padding:5px 10px;border-radius:999px;background:var(--oro);color:var(--noche);font:600 11px/1.2 var(--X);letter-spacing:.16em;text-transform:uppercase}
+.g-vip h2{margin-top:14px;font-size:28px;line-height:1.15;color:var(--crema)}
+.g-vip > p{margin-top:10px;color:var(--lav);font-size:16px}
+.g-vip .g-vip-incluye{margin-top:12px;padding:14px 16px;border-left:3px solid var(--oro);background:rgba(16,17,48,.45);color:var(--crema);font:600 18px/1.35 var(--H)}
+.g-vip-notas{margin:14px 0 0;padding:0;list-style:none}
+.g-vip-notas li{position:relative;margin-top:8px;padding-left:24px;color:var(--crema);font-size:15px}
+.g-vip-notas li::before{content:"";position:absolute;left:4px;top:.5em;width:9px;height:9px;border-radius:50%;background:var(--oro)}
+.g-vip-btn{display:flex;justify-content:center;width:100%;margin-top:20px}
+.g-vip-btn[aria-busy="true"]{opacity:.7;pointer-events:none}
+.g-vip .g-vip-pago{margin-top:10px;text-align:center;font-size:13px}
+.vip-pasos{margin-top:22px}
+.vip-botones{margin-top:30px}
+.vip-pag [hidden]{display:none}
+@media (max-width:899px){.g-vip{padding:22px 18px 20px}.g-vip h2{font-size:23px}}
+@media (prefers-reduced-motion: reduce){.g-vip{animation:none}}

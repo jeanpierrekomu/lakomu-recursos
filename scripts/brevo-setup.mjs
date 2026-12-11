@@ -23,6 +23,7 @@ const ATRIBUTOS = [
   ["CASA", "text"], // valores: ahorrador · emprendedor · inversionista (formulario.casas)
   ["GRUPO", "text"], // grupo de WhatsApp que le tocó: «ahorrador 1», «emprendedor 2»… (para el panel /admin)
   ["REGISTRO_COMPLETO", "boolean"], // registro a medias (9-dic): no = dejó nombre, correo y WhatsApp pero no terminó
+  ["PASE_VIP", "boolean"], ["PASE_VIP_FECHA", "date"], ["PASE_VIP_KASA", "text"], // pase VIP pagado en Whop (10-dic)
 ];
 // Las preguntas del onboarding salen de config/evento.json: cada una es un atributo de texto.
 {
