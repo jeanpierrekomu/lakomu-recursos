@@ -214,12 +214,6 @@ function pResumen(){
       ? "<div><p>Al ritmo de los últimos 7 días, el " + esc(dLargo(av.metaFecha)) + " serían</p><b>≈ " + nf.format(av.proyeccion) + "</b></div>"
       : "<div><p>Faltan para la meta</p><b>" + nf.format(Math.max(0, av.meta - av.total)) + "</b></div>") +
     incompletosHtml(D.incompletos);
-  var V = D.vip;
-  $("#r-vip-card").hidden = !V;
-  if (V) {
-    $("#r-vip-s").textContent = nf.format(V.pases) + (V.pases === 1 ? " pase vendido" : " pases vendidos") + " · " + (V.moneda === "USD" ? "US$ " : V.moneda + " ") + nf.format(V.monto) + " · desde el inicio" + (V.reembolsados ? " · " + nf.format(V.reembolsados) + " reembolsado(s)" : "");
-    barras($("#r-vip"), (D.casas || []).map(function(c){ return {texto: c.nombre, n: V.porKasa[c.id] || 0}; }).concat(V.porKasa.sin_kasa ? [{texto: "Sin kasa", n: V.porKasa.sin_kasa}] : []), {vacio: "Todavía nadie compró el pase VIP."});
-  }
   barras($("#r-gru"), D.grupos.filter(function(g){ return g.casa; }).map(filaGrupo), {escala: (D.grupos[0] || {}).max || 1024, tope: 12, vacio: "Todavía no hay grupos configurados."});
   barras($("#r-fue"), D.porFuente.filter(function(f){ return f.n; }), {tope: 6});
   barras($("#r-cas"), D.porCasa, {});
@@ -323,7 +317,7 @@ function pRegistrados(){
     var grupo = r.g && /\d+$/.test(r.g) ? "grupo " + r.g.match(/\d+$/)[0] : "";
     var utm = [r.uca, r.uc].filter(Boolean).join(" · ");
     return "<tr><td class=\"dt\">" + (r.d ? esc(dLargo(r.d)) : "—") + "</td>" +
-      "<td class=\"c-main\"><b>" + esc(r.n || "(sin nombre)") + "</b>" + (r.v ? "<em class=\"vip\">VIP</em>" : "") + "<small>" + esc(r.e) + "</small></td>" +
+      "<td class=\"c-main\"><b>" + esc(r.n || "(sin nombre)") + "</b><small>" + esc(r.e) + "</small></td>" +
       "<td data-l=\"WhatsApp\">" + (wa.length >= 7 ? "<a class=\"wa\" href=\"https://wa.me/" + esc(wa) + "\" target=\"_blank\" rel=\"noopener\" title=\"Abrir el chat\">" + esc(r.w) + "</a>" : "—") + "</td>" +
       "<td data-l=\"Kasa\">" + (r.k ? esc(nombreKasa(r.k)) + (grupo ? "<span class=\"sub\">" + esc(grupo) + "</span>" : "") : "—") + "</td>" +
       "<td data-l=\"Fuente\">" + esc(FUENTE[r.f] || r.f || "—") + (utm ? "<span class=\"sub\">" + esc(utm) + "</span>" : "") + "</td>" +
@@ -337,8 +331,8 @@ function pRegistrados(){
 }
 function csvRegistrados(){
   var celda = function(x){ var v = String(x == null ? "" : x); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return "\"" + v.replace(/"/g, "\"\"") + "\""; };
-  var filas = filtrarRegistrados().map(function(r){ return [r.d, r.n, r.e, r.w, r.k ? nombreKasa(r.k) : "", r.g, FUENTE[r.f] || r.f, r.us, r.uca, r.uc, OCUP[r.o] || r.o, r.m ? "sí" : "no", r.v ? "sí" : "no"].map(celda).join(","); });
-  return "\ufeffdia,nombre,correo,whatsapp,kasa,grupo,fuente,utm_source,utm_campaign,utm_content,ocupacion,acepta_marketing,pase_vip\n" + filas.join("\n");
+  var filas = filtrarRegistrados().map(function(r){ return [r.d, r.n, r.e, r.w, r.k ? nombreKasa(r.k) : "", r.g, FUENTE[r.f] || r.f, r.us, r.uca, r.uc, OCUP[r.o] || r.o, r.m ? "sí" : "no"].map(celda).join(","); });
+  return "\ufeffdia,nombre,correo,whatsapp,kasa,grupo,fuente,utm_source,utm_campaign,utm_content,ocupacion,acepta_marketing\n" + filas.join("\n");
 }
 function bajar(blob, nombre){
   var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nombre;

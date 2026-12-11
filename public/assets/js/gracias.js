@@ -18,7 +18,6 @@ var k = kasas.filter(function(x){ return x.id === kid; })[0];
 var reducido = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 var espera = 0;
 if (k){
-  try { document.documentElement.setAttribute("data-kasa", k.id); } catch(e){}
   $("g-kasa").hidden = false;
   var fe = document.querySelector(".g-festejo"); if (fe) fe.hidden = true; /* la revelación ocupa su lugar */
   $("gk-icono").innerHTML = k.svg || "";
@@ -75,47 +74,4 @@ a.addEventListener("click", function(){ marcaIdo(); if (id) detener("abriendo Wh
 if (reducido) arco.style.transition = "none";
 /* de vuelta desde WhatsApp con «atrás»: el texto ya no dice «abriendo…» */
 window.addEventListener("pageshow", function(e){ var sm = timer.querySelector("small"); if (e.persisted && !id && /abriendo/.test(sm.textContent)) sm.textContent = "listo, entra cuando quieras con el botón"; });
-})();
-
-/* Pase VIP (2026-12-10): debajo del grupo, el pase de su kasa. El botón pide al servidor el pago (con su correo y kasa) y, si falla, usa el link fijo. */
-(function(){
-"use strict";
-var $ = function(s){ return document.getElementById(s); };
-var v = null, kid = "", correo = "";
-try { v = JSON.parse($("g-vip-datos").textContent); } catch(e){}
-try { kid = sessionStorage.getItem("lk_kasa") || ""; correo = sessionStorage.getItem("lk_correo") || ""; } catch(e){}
-if (!kid) { try { kid = (document.documentElement.getAttribute("data-kasa") || ""); } catch(e){} }
-if (!v || !v.kasas || !kid || !v.kasas[kid]) return;
-if (v.hasta && Date.now() >= v.hasta) return;
-var k = v.kasas[kid];
-$("g-vip-ceja").textContent = v.ceja || "";
-$("g-vip-t").textContent = v.titulo || "";
-$("g-vip-texto").textContent = k.bajada || v.texto || "";
-var inc = $("g-vip-incluye");
-[].concat(k.incluye || []).forEach(function(t){ var li = document.createElement("li"); li.textContent = t; inc.appendChild(li); });
-var ul = $("g-vip-notas");
-(v.notas || []).forEach(function(t){ var li = document.createElement("li"); li.textContent = t; ul.appendChild(li); });
-var b = $("g-vip-btn");
-b.textContent = v.boton || "quiero mi pase VIP";
-b.href = k.link;
-$("g-vip-pago").textContent = v.pago || "";
-$("g-vip").hidden = false;
-var yendo = false;
-b.addEventListener("click", function(e){
-  /* el contador al grupo de WhatsApp no lo puede sacar de la página mientras va a pagar */
-  var parar = $("g-parar"); if (parar && !parar.hidden) parar.click();
-  try { if (window.fbq) window.fbq("track", "InitiateCheckout", { value: v.valor, currency: v.moneda, content_name: "pase-vip-" + kid }); } catch(x){}
-  if (!window.fetch) return;
-  e.preventDefault();
-  if (yendo) return; yendo = true;
-  b.setAttribute("aria-busy", "true"); b.textContent = "un momento…";
-  var listo = false, ir = function(u){ if (listo) return; listo = true; location.assign(u || k.link); };
-  setTimeout(function(){ ir(); }, 6000);
-  fetch("/api/vip", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kasa: kid, correo: correo }) })
-    .then(function(r){ return r.json().catch(function(){ return {}; }); })
-    .then(function(j){ ir(j && j.ok && j.url); })
-    .catch(function(){ ir(); });
-});
-/* vuelve con «atrás» desde Whop: el botón no se queda en «un momento…» */
-window.addEventListener("pageshow", function(ev){ if (ev.persisted && yendo){ yendo = false; b.textContent = v.boton || "quiero mi pase VIP"; b.removeAttribute("aria-busy"); } });
 })();

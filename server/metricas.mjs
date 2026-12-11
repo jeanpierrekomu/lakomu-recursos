@@ -303,7 +303,6 @@ export function fichas(contactos, { attrNombre = "FIRSTNAME", attrWhatsapp = "WH
       uca: txt(a.UTM_CAMPAIGN),
       uc: txt(a.UTM_CONTENT),
       m: a.MARKETING_OK === true,
-      ...(a.PASE_VIP === true ? { v: true } : {}),
     });
   }
   return out.sort((x, y) => (x.d === y.d ? (x.t < y.t ? 1 : x.t > y.t ? -1 : 0) : x.d < y.d ? 1 : -1));

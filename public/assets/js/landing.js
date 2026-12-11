@@ -447,7 +447,6 @@ function enviar(conFinal, listo){
         if (typeof x.j.grupo === "number") ultimo.grupo = x.j.grupo;
         try {
           sessionStorage.setItem("lk_nombre", datos.nombre.split(/\s+/)[0]);
-          if (datos.correo) sessionStorage.setItem("lk_correo", String(datos.correo).trim().toLowerCase());
           if (typeof x.j.grupo === "number") sessionStorage.setItem("lk_grupo", String(x.j.grupo));
           if (kc) sessionStorage.setItem("lk_kasa", kc);
         } catch(e){}
