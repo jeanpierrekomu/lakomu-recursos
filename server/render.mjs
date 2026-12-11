@@ -289,7 +289,7 @@ function vslHtml(cfg) {
       <div class="vsl-marco" data-vsl>
         <div class="vsl-luz" aria-hidden="true"></div>
         <div class="vsl-pantalla">
-          <video src="${esc(v.video)}"${v.poster ? ` poster="${esc(v.poster)}"` : ""} playsinline muted preload="none" width="1280" height="720" aria-label="video de Rodrigo, con subtítulos"></video>
+          <video src="${esc(v.video)}"${v.poster ? ` poster="${esc(v.poster)}"` : ""} ${v.videoMovil ? ` data-movil="${esc(v.videoMovil)}"` : ""} playsinline muted preload="none" width="1280" height="720" aria-label="video de Rodrigo, con subtítulos"></video>
           <button class="vsl-play" type="button" data-vsl-play><span class="vsl-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></span><span><span class="vsl-largo">escúchalo </span>${esc(v.escuchar || "con sonido")}</span></button>
         </div>
         <div class="vsl-luz abajo" aria-hidden="true"></div>
@@ -308,7 +308,7 @@ function kasaElegidaHtml(cfg, produccion) {
   if (!k?.mostrar || k.modo !== "asignada" || !k.elegida) return "";
   const e = k.elegida;
   const video = e.video
-    ? `<div class="kv"><video src="${esc(e.video)}"${e.poster ? ` poster="${esc(e.poster)}"` : ""} controls playsinline preload="metadata" width="640" height="360"></video></div>`
+    ? `<div class="kv"><video src="${esc(e.video)}"${e.poster ? ` poster="${esc(e.poster)}"` : ""} controls playsinline preload="none" width="640" height="360"></video></div>`
     : !produccion ? `<div class="kv kv-vacio"><span>aquí va el video horizontal de Rodrigo (~1 min)</span></div><p class="nota-revision izq">vista de revisión · falta: ${esc(e.falta || "el video")}</p>` : "";
   return `<div class="kasa-elegida solo-pasos"><p class="ke-texto"><span class="ke-candado" aria-hidden="true">${icono("chancho")}</span>${esc(e.texto)}</p>${video}</div>`;
 }

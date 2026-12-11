@@ -209,7 +209,7 @@ export async function crearApp(env = process.env, opciones = {}) {
     "x-content-type-options": "nosniff",
     "referrer-policy": "strict-origin-when-cross-origin",
     "x-frame-options": "DENY",
-    "permissions-policy": "camera=(), microphone=(), geolocation=(), interest-cohort=()",
+    "permissions-policy": "camera=(), microphone=(), geolocation=()",
     // Con META_PIXEL_ID se abre lo justo para el píxel de Meta (su script y a dónde manda los eventos).
     "content-security-policy": pixelMeta(env)
       ? "default-src 'self'; img-src 'self' data: https://www.facebook.com; style-src 'self' 'unsafe-inline'; script-src 'self' https://connect.facebook.net; connect-src 'self' https://www.facebook.com https://connect.facebook.net; font-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
@@ -340,7 +340,7 @@ export async function crearApp(env = process.env, opciones = {}) {
     }
     if (!v.ok) {
       if (esForm) { res.writeHead(303, { location: "/#registro" }); return res.end(); }
-      return json(res, 422, { ok: false, error: "revisa " + Object.keys(v.errores).length + " dato(s) antes de seguir", errores: v.errores });
+      return json(res, 422, { ok: false, error: "hay un dato por corregir: " + Object.values(v.errores)[0], errores: v.errores });
     }
     const d = v.datos;
     const casa = casaDe(cfgCasas, d.ocupacion, d.perfil);
@@ -397,6 +397,13 @@ export async function crearApp(env = process.env, opciones = {}) {
   const vipAbierto = () => vipActivo && !(Number.isFinite(vipHastaMs) && reloj() >= vipHastaMs);
   const whop = { apiKey: String(env.WHOP_API_KEY || "").trim(), cuenta: String(env.WHOP_ACCOUNT_ID || "").trim(), apiUrl: env.WHOP_API_URL };
   const secretoWhop = String(env.WHOP_WEBHOOK_SECRET || "").trim();
+  // avisos al arrancar: nada de esto frena la web, pero sin esto se cobraría sin que el panel se entere
+  if (vipActivo && !secretoWhop) log.warn?.("Pase VIP: se está vendiendo pero falta WHOP_WEBHOOK_SECRET: los pagos NO se van a contar en el panel ni en Brevo");
+  for (const c of Object.keys(porCasa)) {
+    const v = String(env["VIP_WHOP_" + c.toUpperCase()] || "").trim();
+    if (v && !cobros[c]) log.warn?.(`Pase VIP: VIP_WHOP_${c.toUpperCase()} no es un plan_… ni un link de Whop: esa kasa queda sin pase`);
+    else if (cobros[c] && !cobros[c].plan) log.warn?.(`Pase VIP: VIP_WHOP_${c.toUpperCase()} es un link sin plan_…: sus pagos no se van a reconocer. Pon el plan_…`);
+  }
 
   /** El botón del Pase VIP: devuelve a dónde ir a pagar. Con WHOP_API_KEY el pago lleva el correo y la kasa; sin ella, el link fijo de la kasa. */
   async function pagoVip(req, res) {
@@ -424,27 +431,44 @@ export async function crearApp(env = process.env, opciones = {}) {
     let ev;
     try { ev = JSON.parse(raw); } catch { return json(res, 400, { ok: false }); }
     const aviso = String(req.headers["webhook-id"]);
+    await vip.refrescar();
     if (vip.yaVisto(aviso)) return json(res, 200, { ok: true, repetido: true });
     const tipo = String(ev?.type || "");
     if (tipo === "payment.succeeded") {
       const x = leerPago(ev.data, cobros);
       // La cuenta de Whop de Komu AI también cobra Pablo y otras cosas: solo cuenta lo que es de un plan del Pase VIP (o trae su metadata).
-      if (!x.pago || !x.kasa) return json(res, 200, { ok: true, ignorado: true });
+      if (!x.pago || !x.kasa) {
+        // queda en el log (sin datos personales) para poder revisar si un pago del pase no se reconoció
+        log.info?.(`whop: pago que no es del Pase VIP, ignorado (${x.pago || "sin id"}, plan ${x.plan || "?"}, producto ${x.producto || "?"})`);
+        return json(res, 200, { ok: true, ignorado: true });
+      }
       if (!vip.pagos.has(x.pago)) {
         await vip.anotar({ tipo: "pago", pago: x.pago, correo: x.correo, ...(x.correoWhop && x.correoWhop !== x.correo ? { correoWhop: x.correoWhop } : {}), kasa: x.kasa, plan: x.plan, monto: x.monto, moneda: x.moneda, fecha: new Date(reloj()).toISOString() });
         log.info?.(`pase VIP: ${x.kasa || "sin kasa"} ${x.monto ?? "?"} ${x.moneda}`);
       }
       const p = vip.pagos.get(x.pago);
       if (!p.brevo && cola.listo()) {
-        if (!(await marcarBrevo(p, cola.brevo, opciones.fetchImpl))) return json(res, 500, { ok: false }); // Whop reintenta
-        await vip.anotar({ tipo: "brevo", pago: x.pago });
+        const m = await marcarBrevo(p, cola.brevo, opciones.fetchImpl);
+        if (m === "reintentar") return json(res, 500, { ok: false }); // Whop lo vuelve a mandar (el pago ya quedó anotado y no se cuenta dos veces)
+        if (m === "ok") await vip.anotar({ tipo: "brevo", pago: x.pago });
+        else { // sin correo o Brevo lo rechaza: el pase cuenta igual en el panel; insistir solo haría que Whop pause el aviso
+          await vip.anotar({ tipo: "brevo_fallido", pago: x.pago });
+          log.warn?.(`pase VIP ${x.pago}: no se pudo marcar en Brevo (${p.correo ? "Brevo rechazó el correo" : "el pago llegó sin correo"})`);
+        }
       }
       await vip.anotar({ tipo: "aviso", aviso });
       return json(res, 200, { ok: true });
     }
     if (tipo === "refund.created" || tipo === "refund.updated" || tipo === "payment.refunded") {
-      const pago = String(ev.data?.payment_id || ev.data?.payment?.id || (tipo === "payment.refunded" ? ev.data?.id : "") || "");
-      await vip.anotar(pago && vip.pagos.has(pago) ? { tipo: "reembolso", pago, aviso } : { tipo: "aviso", aviso });
+      const d = ev.data || {};
+      const pago = String(d.payment_id || d.payment?.id || (tipo === "payment.refunded" ? d.id : "") || "");
+      const estado = String(tipo === "payment.refunded" ? "" : d.status || "").toLowerCase();
+      const p = vip.pagos.get(pago);
+      const dev = Number(typeof d.amount === "object" && d.amount ? d.amount.amount : d.amount);
+      // no cuenta el reembolso que falló o se canceló, ni el parcial (devolvieron menos de lo que pagó)
+      const noCuenta = estado === "failed" || estado === "canceled" || estado === "cancelled" || (tipo !== "payment.refunded" && p && Number.isFinite(dev) && Number.isFinite(p.monto) && dev > 0 && dev < p.monto - 0.005);
+      // si el reembolso llega antes que su pago, queda anotado y se aplica cuando el pago llegue
+      await vip.anotar(pago && !noCuenta ? { tipo: "reembolso", pago, aviso } : { tipo: "aviso", aviso });
     }
     return json(res, 200, { ok: true });
   }
@@ -594,6 +618,7 @@ export async function crearApp(env = process.env, opciones = {}) {
       if (!c.contactos) return json(res, 502, { ok: false, error: c.error || "no se pudo leer Brevo" });
       const periodo = PERIODOS.includes(url.searchParams.get("periodo")) ? url.searchParams.get("periodo") : "todo";
       const incompletos = await incompletosPanel();
+      await vip.refrescar();
       return json(res, 200, { ok: true, actualizado: new Date(c.t).toISOString(), incompletos, aviso: c.error ? "No se pudo actualizar desde Brevo: son los números de la última lectura." : null, ...resumen(c.contactos, visitas.dias, { ...metricasCfg, hoy: diaLima(), periodo }), vip: vipActivo ? vip.resumen() : null });
     }
     // La lista de personas (nombre, correo, WhatsApp, kasa…): con la misma clave del panel, pedido de Hugo y Rodrigo (2026-12-09).
@@ -605,13 +630,17 @@ export async function crearApp(env = process.env, opciones = {}) {
       if (!c.contactos) return json(res, 502, { ok: false, error: c.error || "no se pudo leer Brevo" });
       const cfgF = { attrNombre: cola.brevo.attrNombre, attrWhatsapp: cola.brevo.attrWhatsapp, attrFecha: metricasCfg.attrFecha };
       const registrados = fichas(c.contactos, cfgF);
+      await vip.refrescar();
       const conVip = vip.correos();
       for (const r of registrados) if (r.v || conVip.has(r.e)) r.v = true;
       const ya = new Set(registrados.map((x) => x.e));
+      // pases pagados con un correo que no está entre los registrados (pagó con otro correo, o Whop no mandó el correo): para que Darío los ubique
+      const vipSueltos = vip.sueltos(ya);
       return jsonGzip(req, res, 200, {
         ok: true,
         actualizado: new Date(c.t).toISOString(),
         registrados,
+        vipSueltos,
         // null: no hay lista de incompletos configurada
         aMedias: cola.brevo.listIdIncompletos ? fichas(medias || [], { ...cfgF, attrFecha: null, aparte: ya }) : null,
       });

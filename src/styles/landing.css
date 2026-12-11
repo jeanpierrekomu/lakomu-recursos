@@ -407,10 +407,11 @@ dialog.onb{width:min(620px,100% - 32px);max-height:calc(100svh - 32px);padding:0
 .onb-pie .btn[hidden]{display:none}
 .modo-pasos .onb-pie{position:sticky;bottom:0;background:var(--noche);padding:14px 0 0}
 @media (max-width:899px){
-  .cal{grid-template-columns:1fr;margin-top:40px;margin-inline:-16px;border-radius:0}
+  .cal{grid-template-columns:minmax(0,1fr);margin-top:40px;margin-inline:-16px;border-radius:0}
   .cal-mes{padding:28px 16px;border-right:0;border-bottom:1px solid var(--linea-o)}
   .cal-det{padding:28px 20px 32px}
-  .c-n{font-size:16px}.c-n small{font-size:7px}
+  .cal-sem,.cal-dias{grid-template-columns:repeat(7,minmax(0,1fr))}
+  .c-n{font-size:16px;padding:0}.c-n small{font-size:7px}
   .paso .p-txt{display:none}
   .cal-noche h3{font-size:30px}.cal-noche .c-tema{font-size:17px}
   .ver-mas{left:10px;bottom:10px;font-size:12px;padding:7px 10px}
