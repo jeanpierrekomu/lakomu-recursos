@@ -110,6 +110,9 @@ test("/api/whop: firma válida → anota el pase una vez, marca a la persona en 
     assert.equal(m.vip.monto, 10);
     assert.equal(m.vip.porKasa.ahorrador, 1);
     assert.equal(JSON.stringify(m.vip).includes("ana@"), false, "las métricas no llevan correos");
+    assert.equal((await mandar("msg_otro", { type: "payment.succeeded", data: { id: "pay_pablo", customer_email: "beto@y.com", variant_id: "plan_PABLO", total: { amount: "9.00" } } })).status, 200);
+    assert.equal(brevo.length, 1, "un pago de otro producto (Pablo) no marca a nadie");
+    assert.equal((await (await fetch(base + "/api/admin/metricas", { headers: { authorization: "Bearer clave-de-prueba" } })).json()).vip.pases, 1, "ni se cuenta");
     assert.equal((await mandar("msg_3", { type: "refund.created", data: { id: "re_1", payment_id: "pay_9" } })).status, 200);
     const m2 = await (await fetch(base + "/api/admin/metricas?refrescar", { headers: { authorization: "Bearer clave-de-prueba" } })).json();
     assert.deepEqual([m2.vip.pases, m2.vip.reembolsados], [0, 1]);

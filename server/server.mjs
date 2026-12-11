@@ -428,7 +428,8 @@ export async function crearApp(env = process.env, opciones = {}) {
     const tipo = String(ev?.type || "");
     if (tipo === "payment.succeeded") {
       const x = leerPago(ev.data, cobros);
-      if (!x.pago) return json(res, 200, { ok: true });
+      // La cuenta de Whop de Komu AI también cobra Pablo y otras cosas: solo cuenta lo que es de un plan del Pase VIP (o trae su metadata).
+      if (!x.pago || !x.kasa) return json(res, 200, { ok: true, ignorado: true });
       if (!vip.pagos.has(x.pago)) {
         await vip.anotar({ tipo: "pago", pago: x.pago, correo: x.correo, ...(x.correoWhop && x.correoWhop !== x.correo ? { correoWhop: x.correoWhop } : {}), kasa: x.kasa, plan: x.plan, monto: x.monto, moneda: x.moneda, fecha: new Date(reloj()).toISOString() });
         log.info?.(`pase VIP: ${x.kasa || "sin kasa"} ${x.monto ?? "?"} ${x.moneda}`);
