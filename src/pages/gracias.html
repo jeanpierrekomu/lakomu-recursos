@@ -54,6 +54,16 @@
       {{/unless}}
     </section>
 
+    <section class="g-vip" id="g-vip" hidden aria-labelledby="g-vip-t">
+      <p class="g-vip-ceja" id="g-vip-ceja"></p>
+      <h2 id="g-vip-t"></h2>
+      <p id="g-vip-texto"></p>
+      <ul class="g-vip-incluye" id="g-vip-incluye"></ul>
+      <ul class="g-vip-notas" id="g-vip-notas"></ul>
+      <a class="btn grande g-vip-btn" id="g-vip-btn" href="#" rel="noopener"></a>
+      <p class="g-vip-pago" id="g-vip-pago"></p>
+    </section>
+
     <ol class="g-noches" aria-label="las 3 noches">{{{nochesGraciasHtml}}}</ol>
 
     <div class="paso">
@@ -77,6 +87,7 @@
 </main>
 <script id="g-grupos" type="application/json">{{{gruposJson}}}</script>
 <script id="g-kasas" type="application/json">{{{kasasJson}}}</script>
+<script id="g-vip-datos" type="application/json">{{{vipJson}}}</script>
 <script src="{{@/assets/js/gracias.js}}" defer></script>
 </body>
 </html>

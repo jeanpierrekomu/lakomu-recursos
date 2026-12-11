@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs";
 import { gruposWhatsapp, gruposPorCasa, pixelMeta } from "./casas.mjs";
+import { cobrosVip } from "./vip.mjs";
 export { gruposWhatsapp } from "./casas.mjs";
 // Arma las páginas a partir de config/evento.json + variables de entorno. Se hace una vez al arrancar.
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -128,6 +129,14 @@ export function contexto(cfg, env, css) {
     pasoKasaHtml: pasoKasaHtml(cfg, produccion),
     kasaElegidaHtml: kasaElegidaHtml(cfg, produccion),
     kasasJson: JSON.stringify((cfg.formulario.kasa?.mostrar ? cfg.formulario.kasa.opciones : []).map(([id, nombre, noche]) => ({ id, nombre, svg: icono(cfg.formulario.kasa.detalle?.[id]?.icono), grupo: cfg.formulario.kasa.detalle?.[id]?.grupo || "", grupos: gruposPorCasa(cfg.formulario.casas, env)[id]?.grupos || [], noche: cfg.noches[noche] ? { dia: cfg.noches[noche].dia, titulo: cfg.noches[noche].titulo, n: noche + 1 } : null }))).replace(/</g, "\\u003c"),
+    vipJson: JSON.stringify(vipGracias(cfg, env)).replace(/</g, "\\u003c"),
+    vipListoTitulo: cfg.vip?.listo?.titulo || "¡listo!",
+    vipListoTexto: cfg.vip?.listo?.texto || "",
+    vipListoFallo: cfg.vip?.listo?.fallo || "el pago no se completó",
+    vipNombre: cfg.vip?.nombre || "Pase VIP",
+    vipListoPasos: (cfg.vip?.listo?.pasos || []).map((t) => `<li>${esc(t)}</li>`).join(""),
+    vipValor: cfg.vip?.valor || 0,
+    vipMoneda: cfg.vip?.moneda || "USD",
     felicitaciones: cfg.formulario.felicitaciones || "¡felicitaciones, ya estás registrado! un paso más",
     botonFinal: cfg.formulario.botonFinal || "empieza mi camino",
     festejoHtml: festejoSvg("f"),
@@ -445,4 +454,19 @@ function semanaHtml(cfg) {
     <p class="semana-nota">${esc(w.nota)}</p></div>
   </div>
 </section>`;
+}
+
+/** Lo que gracias necesita del Pase VIP: solo las kasas con cobro (VIP_WHOP_<KASA>) y con «incluye». null = no se muestra. */
+export function vipGracias(cfg, env) {
+  const v = cfg.vip;
+  if (!v?.mostrar) return null;
+  const cobros = cobrosVip(Object.keys(v.kasas || {}), env);
+  const kasas = {};
+  for (const [id, k] of Object.entries(v.kasas || {})) {
+    const incluye = [].concat(k?.incluye || []).filter(Boolean);
+    if (incluye.length && cobros[id]) kasas[id] = { bajada: k.bajada || "", incluye, link: cobros[id].link };
+  }
+  if (!Object.keys(kasas).length) return null;
+  const hasta = Date.parse(v.hasta || cfg.sala?.cierreRegistro || "");
+  return { ceja: v.ceja, titulo: v.titulo, texto: v.texto, notas: v.notas || [], boton: v.boton, pago: v.pago, valor: v.valor, moneda: v.moneda, hasta: Number.isFinite(hasta) ? hasta : null, kasas };
 }

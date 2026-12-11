@@ -211,4 +211,5 @@ button.kpi.hi:hover{border-color:var(--crema)}
 .preg h3{font:500 16px/1.35 var(--H);margin-bottom:4px}
 .preg .ch{display:block;margin-bottom:14px}
 .preg .ch small{display:block;margin-top:4px}
+.crm em.vip{display:inline-block;margin-left:8px;padding:1px 7px;border-radius:999px;background:#FBA920;color:#101130;font:700 10.5px/1.6 var(--X);letter-spacing:.06em;vertical-align:2px}
 .tbl .sub{display:block;font-size:12.5px;color:var(--muted);font-weight:400}
