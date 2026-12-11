@@ -789,3 +789,9 @@ h1 .oro,h2 .oro{color:var(--oro)}
 @keyframes vip-borde{0%{background-position:0 0,0% 50%}100%{background-position:0 0,300% 50%}}
 @keyframes vip-halo{0%,100%{box-shadow:0 0 30px rgba(251,169,32,.45),0 0 70px rgba(251,169,32,.18),0 24px 50px rgba(0,0,0,.5)}50%{box-shadow:0 0 50px rgba(255,200,80,.8),0 0 110px rgba(251,169,32,.38),0 24px 50px rgba(0,0,0,.5)}}
 @media (prefers-reduced-motion:reduce){.g-vip{animation:none}}
+/* 11-dic: título más grande y centrado a la altura de Pablo */
+.gv-cab{align-items:center}
+.gv-cab-txt{padding-bottom:0;align-self:center}
+.gv-pablo{align-self:flex-end}
+.g-vip h2{margin-top:0;font-size:clamp(38px,5.6vw,52px);line-height:1}
+@media (max-width:899px){.g-vip h2{margin-top:0;font-size:33px}}
