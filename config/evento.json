@@ -15,7 +15,7 @@
       "diaCorto": "mar 15",
       "tema": "a dónde se va tu plata cada mes y cómo hacer que te sobre, sin dejar de vivir",
       "titulo": "controla tus gastos",
-      "dolor": "llega fin de mes y no sabes en qué se fue tu sueldo",
+      "dolor": "terminas el mes en 0 y no sabes en dónde se te va todo",
       "icono": "billetera"
     },
     {
@@ -24,7 +24,7 @@
       "diaCorto": "mié 16",
       "tema": "cómo ganar más con lo que ya sabes hacer: un aumento, un cachuelo o algo tuyo",
       "titulo": "aumenta tus ingresos",
-      "dolor": "trabajas más horas, pero lo que ganas no se mueve",
+      "dolor": "sientes que la vida se te va entre trabajo y trabajo, y lo que ganas no se mueve",
       "icono": "tienda"
     },
     {
@@ -33,14 +33,14 @@
       "diaCorto": "jue 17",
       "tema": "qué hacer con lo que ahorras para que crezca, y por dónde empezar a invertir",
       "titulo": "multiplica tu capital",
-      "dolor": "lo que ahorras se queda quieto en el banco mientras todo sube",
+      "dolor": "lo que pudiste ahorrar está estancado, como si lo tuvieras debajo del colchón",
       "icono": "grafico"
     }
   ],
   "fechasTexto": "martes 15, miércoles 16 y jueves 17 de diciembre",
   "fechasCorto": "15, 16 y 17 de diciembre",
   "titular": "¿y si empiezas tu camino al millón antes de que termine el 2026?",
-  "bajada": "3 noches en vivo conmigo, con papel y lápiz, para que sepas por dónde empezar con tu plata aunque hoy sientas que no te alcanza",
+  "bajada": "3 noches en vivo conmigo, con papel y lápiz, para que sepas por dónde empezar con tu plata aunque hoy sientas que el sueldo no te alcanza",
   "sala": {
     "plataforma": "Zoom",
     "respaldo": "YouTube",
@@ -187,7 +187,7 @@
             ],
             [
               "sin_idea",
-              "me gustaría, pero no sé qué"
+              "me gustaría, pero no sé por dónde empezar"
             ],
             [
               "no",
@@ -307,19 +307,19 @@
           "opciones": [
             [
               "no_se",
-              "no sé en qué se me va"
+              "no sé en dónde se me va todo"
             ],
             [
               "deudas",
-              "tengo deudas"
+              "tengo deudas y no salgo del círculo"
             ],
             [
               "no_alcanza",
-              "no me alcanza para ahorrar"
+              "el sueldo no me alcanza para ahorrar"
             ],
             [
               "desorden",
-              "gano, pero no tengo un orden"
+              "gano bien, pero no tengo la disciplina de ahorrar"
             ]
           ]
         },
@@ -354,7 +354,7 @@
     },
     "felicitaciones": "¡felicitaciones, ya estás registrado!",
     "botonFinal": "descubre tu kasa",
-    "_ronda3": "8-dic: sin «saltar»: todas las preguntas del onboarding son obligatorias menos la abierta del final. El registro se manda al pasar al último paso (por eso ahí ya dice «ya estás registrado»); el último paso manda de nuevo la respuesta abierta y la casilla, que actualizan el mismo contacto en Brevo.",
+    "_ronda3": "8-dic: sin «saltar»: todas las preguntas del onboarding son obligatorias. 11-dic (Rodrigo): la abierta del final también (mínimo 3 letras). El registro se manda al pasar al último paso (por eso ahí ya dice «ya estás registrado»); el último paso manda de nuevo la respuesta abierta y la casilla, que actualizan el mismo contacto en Brevo.",
     "kasa": {
       "mostrar": true,
       "aprobado": true,
@@ -872,21 +872,21 @@
     "puntos": [
       {
         "icono": "billetera",
-        "texto": "cobras, pagas lo de siempre y a la semana ya estás contando monedas"
+        "texto": "cobras, pagas lo de siempre y los gastos hormiga siempre hacen que te pases de tu presupuesto"
       },
       {
         "icono": "tienda",
-        "texto": "trabajas más horas o tienes tu negocio, pero lo que ganas no crece"
+        "texto": "mantienes un emprendimiento o tienes dos trabajos, y al final del mes no te sobra nada"
       },
       {
         "icono": "grafico",
-        "texto": "tienes algo ahorrado, pero no sabes dónde ponerlo y se queda quieto mientras todo sube"
+        "texto": "tienes la plata para invertir, solo que no sabes cómo, y te da miedo arriesgarte y perderlo todo"
       }
     ],
     "intentosTitulo": "y no es que no lo hayas intentado",
     "intentos": [
-      "el excel de gastos que dejaste en la segunda semana",
-      "el negocio que arrancaste con ganas y no llevó a nada",
+      "el Excel de gastos que empezaste motivado y a las dos semanas te olvidaste de anotar",
+      "los meses buscando guías y cursos, y nada te convence",
       "los miles de soles que metiste en algo que nadie te explicó bien"
     ],
     "siSigues": "si sigues igual, el próximo diciembre te vas a estar haciendo la misma pregunta",

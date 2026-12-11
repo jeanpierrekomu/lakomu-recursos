@@ -236,9 +236,9 @@
           <div class="festejo solo-pasos">{{{festejoHtml}}}</div>
           {{{kasaElegidaHtml}}}
           <div class="campo">
-            <label for="f-espera">{{pregunta}} <span class="op">(opcional)</span></label>
-            <textarea class="ctrl" id="f-espera" name="espera" maxlength="280" rows="3" aria-describedby="c-espera"></textarea>
-            <span class="ayuda cuenta"><span></span><span id="c-espera" aria-hidden="true">0 / 280</span></span>
+            <label for="f-espera">{{pregunta}}</label>
+            <textarea class="ctrl" id="f-espera" name="espera" maxlength="280" rows="3" required aria-required="true" aria-describedby="e-espera c-espera"></textarea>
+            <span class="ayuda cuenta"><span class="err" id="e-espera"></span><span id="c-espera" aria-hidden="true">0 / 280</span></span>
           </div>
           <label class="check"><input type="checkbox" id="f-mkt" name="marketing" value="si"><span>{{casillaMarketing}} <span class="op">opcional</span></span></label>
           <details class="leer"><summary>leer más</summary><p class="aviso">{{avisoCorto}} Detalle en el <a href="{{avisoUrl}}">aviso de privacidad</a>.</p></details>

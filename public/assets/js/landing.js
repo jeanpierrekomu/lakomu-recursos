@@ -179,7 +179,8 @@ var MSG = {
   wa: D.waObligatorio ? "pon tu WhatsApp con el código de tu país, por ejemplo +51 999 999 999" : "ponlo con el código de tu país, por ejemplo +51 999 999 999",
   ocup: "elige la opción que más se parezca a lo que haces",
   m18: "marca la casilla para confirmar que tienes 18 años o más",
-  perfil: "elige una opción para seguir"
+  perfil: "elige una opción para seguir",
+  espera: "cuéntanos en unas palabras qué esperas, para armar el bootcamp pensando en ti"
 };
 function marcado(n){ var r = form.querySelector('input[name="' + n + '"]:checked'); return r ? r.value : ""; }
 function telLimpio(){
@@ -220,7 +221,9 @@ Object.keys(campos).forEach(function(k){
 form.addEventListener("change", function(e){ if (e.target.name === "ocupacion"){ tocado.ocup = true; validar("ocup", true); } });
 $("#f-pais").addEventListener("change", function(){ if (telLimpio()) { tocado.wa = true; validar("wa", true); } });
 var esp = $("#f-espera");
-esp.addEventListener("input", function(){ $("#c-espera").textContent = esp.value.length + " / 280"; });
+/* 11-dic (Rodrigo): la pregunta abierta del final ya no se puede saltar */
+function esperaOk(mostrar){ var ok = esp.value.trim().length >= 3; if (mostrar || esp.getAttribute("aria-invalid") === "true"){ $("#e-espera").textContent = ok ? "" : MSG.espera; esp.setAttribute("aria-invalid", String(!ok)); } return ok; }
+esp.addEventListener("input", function(){ $("#c-espera").textContent = esp.value.length + " / 280"; esperaOk(false); });
 function e164(){ var v = telLimpio(); if (!v) return ""; if (v.charAt(0) === "+") return v; return "+" + $("#f-pais").value + v.replace(/^0+/,""); }
 
 /* pasos: el formulario se muda a una ventana y se responde de a una pregunta */
@@ -477,6 +480,7 @@ form.addEventListener("submit", function(e){
     var falta = activos().filter(function(p){ return !perfilOk(p, true); })[0];
     if (falta){ mostrar(activos().indexOf(falta)); return; }
   }
+  if (!esperaOk(true)){ esp.focus(); return; }
   res.hidden = true;
   enviando = true; btn.setAttribute("aria-busy","true"); btn.disabled = true;
   /* ya registrado: el último paso solo suma la respuesta abierta y la casilla. si falla, igual sigue a gracias */
