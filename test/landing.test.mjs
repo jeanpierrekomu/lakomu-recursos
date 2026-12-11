@@ -573,7 +573,10 @@ test("reunión 9-dic (2ª parte): la kasa no se dice antes de tocar el botón; s
     const final = html.slice(html.indexOf('data-paso="final"'), html.indexOf('id="f-enviar"'));
     assert.match(final, /Pablo ya eligió tu kasa/);
     assert.doesNotMatch(final, /Kasa del/, "el último paso no dice cuál es");
-    assert.match(final, /class="kv kv-vacio"/, "espacio del video horizontal en revisión");
+    assert.match(final, /<div class="kv"><video src="\/assets\/video\/rodrigo-kasa\.mp4" poster=/, "el video corto de Rodrigo en el último paso (11-dic)");
+    assert.match(html, /id="video"[\s\S]*?<video src="\/assets\/video\/rodrigo-vsl\.mp4"[^>]*muted[^>]*preload="none"/, "el video largo en la landing, sin bajar nada hasta que se vea");
+    assert.ok(html.indexOf('id="webinar"') < html.indexOf('id="video"') && html.indexOf('id="video"') < html.indexOf('id="komunidad"'), "va después de «qué te llevas»");
+    for (const f of ["/assets/video/rodrigo-kasa.mp4", "/assets/video/rodrigo-vsl.mp4", "/assets/img/rodrigo-vsl-poster.webp"]) assert.equal((await fetch(app.url + f, { headers: { range: "bytes=0-99" } })).status, 206, f);
     assert.equal((html.match(/class="d-ico"/g) || []).length, 3, "el dolor con dibujitos");
     const g = await (await fetch(app.url + "/gracias/")).text();
     assert.match(g, /id="gk-revela"/);

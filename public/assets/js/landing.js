@@ -494,3 +494,29 @@ window.addEventListener("pageshow", function(e){
   enviando = false; terminado = false; btn.removeAttribute("aria-busy"); btn.disabled = false;
 });
 })();
+
+/* 11-dic: el video largo de Rodrigo. Arranca solo y sin sonido cuando se ve (los subtítulos van en el video) y se pausa al salir;
+   al tocar «escúchalo con sonido» vuelve al inicio con sonido y controles. Con ahorro de datos o menos movimiento no arranca solo. */
+(function(){
+  var m = document.querySelector("[data-vsl]"); if (!m) return;
+  var v = m.querySelector("video"), b = m.querySelector("[data-vsl-play]");
+  var quieto = false;
+  try { quieto = (navigator.connection && navigator.connection.saveData) || matchMedia("(prefers-reduced-motion: reduce)").matches; } catch(e){}
+  var sonando = false;
+  b.addEventListener("click", function(){
+    sonando = true; m.classList.add("con-sonido");
+    v.muted = false; v.controls = true; v.preload = "auto";
+    try { v.currentTime = 0; } catch(e){}
+    var p = v.play(); if (p && p.catch) p.catch(function(){});
+    try { if (window.fbq) fbq("trackCustom", "VideoRodrigo"); } catch(e){}
+  });
+  if (quieto || !("IntersectionObserver" in window)) return;
+  new IntersectionObserver(function(es){
+    es.forEach(function(e){
+      if (sonando) { if (!e.isIntersecting && !v.paused) v.pause(); return; }
+      if (e.isIntersecting) { v.preload = "auto"; var p = v.play(); if (p && p.catch) p.catch(function(){}); }
+      else if (!v.paused) v.pause();
+    });
+  }, { threshold: .5 }).observe(m);
+})();
+

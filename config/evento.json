@@ -517,9 +517,9 @@
       },
       "elegida": {
         "texto": "Pablo ya eligió tu kasa. mira el video de Rodrigo y toca el botón para descubrirla",
-        "video": "",
-        "poster": "",
-        "falta": "el video horizontal (16:9) de Rodrigo (~1 min): qué va a pasar en el bootcamp y que descubran su kasa abajo. Va en public/assets/video/ y su ruta en formulario.kasa.elegida.video"
+        "video": "/assets/video/rodrigo-kasa.mp4",
+        "poster": "/assets/img/rodrigo-kasa-poster.webp",
+        "falta": ""
       },
       "_nota2": "reunión 9-dic (2ª parte): después de Pablo NO se dice la kasa. Sale «ya fue elegida» + video de Rodrigo + «descubre tu kasa». Al tocarlo, animación «eres de la Kasa…», y recién ahí el contador de 5 s al grupo de esa kasa",
       "_notaReparto": "La kasa la decide formulario.casas (reglas aprobadas por Rodrigo el 7-dic, atributo CASA en Brevo, grupos en WHATSAPP_GRUPOS_<KASA>). De aquí solo se usan los nombres, dibujos, la noche y los textos de la revelación; 'reglas' quedó sin uso."
@@ -891,6 +891,17 @@
     ],
     "siSigues": "si sigues igual, el próximo diciembre te vas a estar haciendo la misma pregunta",
     "puente": "por eso armamos estas 3 noches: una para cada parte del problema"
+  },
+  "vsl": {
+    "mostrar": true,
+    "_nota": "2026-12-11: video largo de Rodrigo (VSL, 2:20, subtítulos quemados) que Rodrigo le pasó a Hugo. Va en la landing después de «qué te llevas», enmarcado como el de komusoftware.com: arranca solo y sin sonido cuando se ve, y al tocarlo vuelve al inicio con sonido. El video corto (rodrigo-kasa) va en el último paso del registro: formulario.kasa.elegida.",
+    "ceja": "2 minutos con Rodrigo",
+    "titulo": "de perder sus ahorros a los 18 a ir por su primer millón",
+    "video": "/assets/video/rodrigo-vsl.mp4",
+    "poster": "/assets/img/rodrigo-vsl-poster.webp",
+    "escuchar": "con sonido",
+    "chip": "con subtítulos · 2:20",
+    "boton": "regístrame gratis"
   },
   "_aprobaciones": "7-dic-2026, dicho por Hugo: Rodrigo aprobó los textos de la página (noches, su perfil y foto, membresía, frases de Figma, calendario e historias) y la regla de las casas; Legal aprobó el aviso v2 con las preguntas de ahorro e inversión y el píxel de Meta. Dominio: bootcamp.lakomu.org.",
   "metricas": {

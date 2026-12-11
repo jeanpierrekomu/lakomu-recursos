@@ -122,6 +122,7 @@ export function contexto(cfg, env, css) {
     pixelId: pixelMeta(env),
     cuposTexto: s.cuposTexto || "",
     dolorHtml: dolorHtml(cfg),
+    vslHtml: vslHtml(cfg),
     mostrarQueEs: cfg.komu.mostrarQueEs !== false,
     instagramHtml: instagramHtml(cfg, produccion),
     registroTitularHtml: cfg.registroFinal?.titular ? esc(cfg.registroFinal.titular).replace("camino al millón", '<span class="oro">camino al millón</span>') : esc(cfg.titular).replace("camino al millón", '<span class="oro">camino al millón</span>'),
@@ -268,6 +269,23 @@ function dolorHtml(cfg) {
     <div class="d-intentos revela"><h3>${esc(d.intentosTitulo)}</h3>${lista(d.intentos || [], "d-tachado")}</div>
     <p class="d-sigues revela">${esc(d.siSigues)}</p>
     <p class="d-puente revela">${esc(d.puente)} <span aria-hidden="true">↓</span></p>
+  </div>
+</section>`;
+}
+
+/** 11-dic: video largo de Rodrigo en la landing, enmarcado (referencia: komusoftware.com). */
+function vslHtml(cfg) {
+  const v = cfg.vsl;
+  if (!v?.mostrar || !v.video) return "";
+  return `<!-- 2b · el video de Rodrigo -->
+<section class="vsl osc" id="video" aria-labelledby="h-vsl">
+  <div class="wrap">
+    <div class="vsl-cab revela"><span class="ceja">${esc(v.ceja || "")}</span><h2 id="h-vsl">${esc(v.titulo || "")}</h2></div>
+    <div class="vsl-marco" data-vsl>
+      <video src="${esc(v.video)}"${v.poster ? ` poster="${esc(v.poster)}"` : ""} playsinline muted preload="none" width="1280" height="720" aria-label="video de Rodrigo, con subtítulos"></video>
+      <button class="vsl-play" type="button" data-vsl-play><span class="vsl-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></span><span><span class="vsl-largo">escúchalo </span>${esc(v.escuchar || "con sonido")}</span></button>
+    </div>
+    <div class="vsl-pie"><span class="vsl-chip">${esc(v.chip || "")}</span><a class="btn" href="#registro" data-cta="video">${esc(v.boton || "regístrame gratis")}</a></div>
   </div>
 </section>`;
 }
