@@ -50,7 +50,7 @@ function pintar(){
   $$("[data-cd]").forEach(function(el){ el.classList.toggle("sin-cd", e.tipo !== "antes"); });
   $$("[data-cd-kicker]").forEach(function(k){ k.textContent = e.tipo === "antes" && e.i > 0 ? "la noche " + (e.i+1) + " empieza en" : "empieza en"; });
   var html = "";
-  if (e.tipo === "antes" && e.i > 0) html = "<strong>la noche " + e.i + " ya pasó</strong> · todavía llegas a las siguientes";
+  if (e.tipo === "antes" && e.i > 0) html = "<strong>la noche " + e.i + " ya pasó</strong> · " + (ahora() >= CIERRE ? "si te registraste, el link de la siguiente está en tu grupo y en tu correo" : "todavía llegas a las siguientes");
   if (e.tipo === "vivo") html = "<strong>en vivo ahora · noche " + (e.i+1) + "</strong> · si te registraste, el link está en el grupo y en tu correo";
   if (e.tipo === "paso") html = "<strong>ya pasó</strong> · quienes se registraron reciben la repetición por correo";
   $$("[data-cd-estado]").forEach(function(m){ m.innerHTML = html; });
@@ -178,7 +178,7 @@ var MSG = {
   correo: "revisa tu correo, parece que le falta algo",
   wa: D.waObligatorio ? "pon tu WhatsApp con el código de tu país, por ejemplo +51 999 999 999" : "ponlo con el código de tu país, por ejemplo +51 999 999 999",
   ocup: "elige la opción que más se parezca a lo que haces",
-  m18: "este bootcamp es solo para mayores de 18",
+  m18: "marca la casilla para confirmar que tienes 18 años o más",
   perfil: "elige una opción para seguir"
 };
 function marcado(n){ var r = form.querySelector('input[name="' + n + '"]:checked'); return r ? r.value : ""; }

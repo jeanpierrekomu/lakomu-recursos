@@ -74,7 +74,7 @@ export function validarRegistro(body, { waObligatorio = true, preguntas = [], ka
   if (correo.length > 120 || correo.indexOf("@") > 64 || !CORREO.test(correo)) errores.correo = "revisa tu correo, parece que le falta algo";
   if (whatsapp === null || (waObligatorio && !whatsapp)) errores.whatsapp = "ponlo con el código de tu país, por ejemplo +51 999 999 999";
   if (!OCUPACIONES.includes(ocupacion)) errores.ocupacion = "elige la opción que más se parezca a lo que haces";
-  if (!si(body.mayor18)) errores.mayor18 = "este bootcamp es solo para mayores de 18";
+  if (!si(body.mayor18)) errores.mayor18 = "marca la casilla para confirmar que tienes 18 años o más";
 
   // Bots: campo trampa lleno o formulario enviado en menos de 1,5 s.
   const ms = typeof body.ms === "number" || typeof body.ms === "string" ? Number(body.ms) : NaN;

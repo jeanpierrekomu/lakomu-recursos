@@ -895,7 +895,7 @@
   "vsl": {
     "mostrar": true,
     "_nota": "2026-12-11: video largo de Rodrigo (VSL, 2:20, subtítulos quemados) que Rodrigo le pasó a Hugo. Va en la 2ª sección de la landing, justo después de la portada (pedido de Hugo, 11-dic), enmarcado como el de komusoftware.com: arranca solo y sin sonido cuando se ve, y al tocarlo vuelve al inicio con sonido. El video corto (rodrigo-kasa) va en el último paso del registro: formulario.kasa.elegida.",
-    "ceja": "la función de esta noche",
+    "ceja": "la historia de Rodrigo en 2 minutos",
     "titulo": "de perder sus ahorros a los 18 a ir por su primer millón",
     "video": "/assets/video/rodrigo-vsl.mp4",
     "poster": "/assets/img/rodrigo-vsl-poster.webp",
@@ -968,12 +968,12 @@
     "pago": "pago seguro con Whop, con tarjeta de crédito o débito",
     "listo": {
       "titulo": "¡ya eres VIP!",
-      "texto": "tu lugar en el bootcamp ahora es pase VIP. te va a llegar la confirmación del pago a tu correo.",
+      "texto": "tu lugar en el bootcamp ahora es VIP. te va a llegar la confirmación del pago a tu correo.",
       "pasos": [
         "no tienes que agendar nada todavía: en el bootcamp te damos los datos para agendar tu sesión 1 a 1",
         "cualquier pregunta, hazla ahí en vivo o en el grupo de tu kasa"
       ],
-      "fallo": "el pago no se completó. no se te cobró nada: puedes intentarlo de nuevo desde tu página de registro"
+      "fallo": "el pago no se completó. puedes intentarlo de nuevo desde tu página de registro. si ves un cargo en tu tarjeta, escríbenos a team@lakomu.org"
     }
   }
 }

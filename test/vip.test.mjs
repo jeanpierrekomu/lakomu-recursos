@@ -120,6 +120,65 @@ test("/api/whop: firma válida → anota el pase una vez, marca a la persona en 
   } finally { app.server.close(); }
 });
 
+test("/api/whop (QA 11-dic): un pago con la forma real de Whop v1 (variant_id, customer_email, montos como objeto, cobrado en soles) se cuenta en dólares", () => {
+  const cobros = { ahorrador: { plan: "plan_A" } };
+  const x = leerPago({ id: "pay_real", variant_id: "plan_A", product_id: "prod_1", customer_email: "Ana@x.com", user: { id: "user_1", name: "Ana", username: "ana" }, metadata: {}, currency: "usd",
+    total: { amount: "10.00", currency: "usd", decimals: 2 }, usd_total: { amount: "10.00", currency: "usd" }, presentment_total: { amount: "35.76", currency: "pen" }, status: "paid" }, cobros);
+  assert.deepEqual([x.pago, x.kasa, x.correo, x.monto, x.moneda, x.producto], ["pay_real", "ahorrador", "ana@x.com", 10, "usd", "prod_1"]);
+});
+
+test("/api/whop (QA 11-dic): sin correo o con Brevo rechazando no se queda en 500 para siempre; con Brevo caído sí reintenta; reembolsos raros", async () => {
+  const secreto = "ws_secreto_de_prueba_1234567890";
+  let modo = 204; const brevo = [];
+  const fetchImpl = async (u, o) => {
+    if (String(u).includes("/contacts") && o?.method === "POST") { brevo.push(JSON.parse(o.body)); return new Response(modo === 204 ? null : "{}", { status: modo }); }
+    return new Response(JSON.stringify({ contacts: [{ email: "ana@x.com", attributes: {} }], count: 1 }), { status: 200 });
+  };
+  const ahora = Date.parse("2026-12-11T15:00:00Z");
+  const { app, base, dir } = await levantar({ VIP_WHOP_AHORRADOR: "plan_A", WHOP_WEBHOOK_SECRET: secreto, BREVO_API_KEY: "b", BREVO_LIST_ID: "45", ADMIN_TOKEN: "clave-de-prueba" }, fetchImpl, () => ahora);
+  const mandar = (id, ev) => {
+    const cuerpo = JSON.stringify(ev), ts = String(Math.floor(ahora / 1000));
+    return fetch(base + "/api/whop", { method: "POST", headers: { "content-type": "application/json", "webhook-id": id, "webhook-timestamp": ts, "webhook-signature": "v1," + firmaWhop(secreto, id, ts, cuerpo) }, body: cuerpo });
+  };
+  const pago = (id, extra = {}) => ({ type: "payment.succeeded", data: { id, variant_id: "plan_A", total: { amount: "10.00", currency: "usd" }, currency: "usd", ...extra } });
+  const metricas = async () => (await (await fetch(base + "/api/admin/metricas", { headers: { authorization: "Bearer clave-de-prueba" } })).json()).vip;
+  try {
+    // el reembolso llega ANTES que su pago: cuando el pago llega, ya nace reembolsado
+    assert.equal((await mandar("m_r0", { type: "refund.created", data: { id: "rf_0", payment: { id: "pay_antes" }, amount: 10, status: "succeeded" } })).status, 200);
+    assert.equal((await mandar("m_p0", pago("pay_antes", { customer_email: "x@y.com" }))).status, 200);
+    assert.deepEqual([(await metricas()).pases, (await metricas()).reembolsados], [0, 1]);
+    // sin correo: 200 (antes 500 para siempre), el pase cuenta y no se llama a Brevo
+    const n = brevo.length;
+    assert.equal((await mandar("m_1", pago("pay_sin", { user: { id: "user_1" } }))).status, 200);
+    assert.equal(brevo.length, n);
+    assert.equal((await metricas()).pases, 1);
+    // Brevo rechaza el correo (400): 200 y no se insiste en el siguiente aviso del mismo pago
+    modo = 400;
+    assert.equal((await mandar("m_2", pago("pay_400", { customer_email: "raro@x.com" }))).status, 200);
+    const n2 = brevo.length;
+    assert.equal((await mandar("m_2b", pago("pay_400", { customer_email: "raro@x.com" }))).status, 200);
+    assert.equal(brevo.length, n2, "no se vuelve a llamar a Brevo");
+    // Brevo caído (503): 500 para que Whop reintente; cuando vuelve, se marca y el pase no se duplica
+    modo = 503;
+    assert.equal((await mandar("m_3", pago("pay_503", { customer_email: "ana@x.com" }))).status, 500);
+    modo = 204;
+    assert.equal((await mandar("m_3", pago("pay_503", { customer_email: "ana@x.com" }))).status, 200);
+    assert.equal((await metricas()).pases, 3);
+    // reembolso fallido o parcial: el pase sigue vivo; el completo sí lo quita
+    assert.equal((await mandar("m_r1", { type: "refund.created", data: { id: "rf_1", payment: { id: "pay_503" }, amount: 10, status: "failed" } })).status, 200);
+    assert.equal((await mandar("m_r2", { type: "refund.created", data: { id: "rf_2", payment: { id: "pay_503" }, amount: 2, status: "succeeded" } })).status, 200);
+    assert.equal((await metricas()).pases, 3);
+    assert.equal((await mandar("m_r3", { type: "refund.created", data: { id: "rf_3", payment: { id: "pay_503" }, amount: 10, status: "succeeded" } })).status, 200);
+    assert.deepEqual([(await metricas()).pases, (await metricas()).reembolsados], [2, 2]);
+    // el panel de personas dice qué pases no se pudieron unir a un registrado (pagó con otro correo o sin correo)
+    const reg = await (await fetch(base + "/api/admin/registrados", { headers: { authorization: "Bearer clave-de-prueba" } })).json();
+    assert.deepEqual(reg.vipSueltos.map((x) => x.e).sort(), ["", "raro@x.com"]);
+    // otro contenedor escribe en el mismo archivo (deploy): este lo ve sin reiniciar
+    await fs.appendFile(path.join(dir, "vip.jsonl"), JSON.stringify({ tipo: "pago", pago: "pay_otro", correo: "z@z.com", kasa: "ahorrador", monto: 10, moneda: "usd", fecha: new Date(ahora).toISOString() }) + "\nnull\n");
+    assert.equal((await metricas()).pases, 3);
+  } finally { app.server.close(); }
+});
+
 test("/api/whop sin WHOP_WEBHOOK_SECRET: 404 (apagado)", async () => {
   const { app, base } = await levantar({}, undefined);
   try { assert.equal((await fetch(base + "/api/whop", { method: "POST", body: "{}" })).status, 404); } finally { app.server.close(); }

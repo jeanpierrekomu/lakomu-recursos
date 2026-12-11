@@ -295,13 +295,15 @@ function pEsperan(){
 function nombreKasa(k){ var c = (D.casas || []).filter(function(x){ return x.id === k; })[0]; return c ? c.nombre : k; }
 function filtrarRegistrados(){
   var lista = (gTab === "medias" ? G.aMedias : G.registrados) || [];
-  var q = $("#r-q").value.trim().toLowerCase(), qd = q.replace(/\D/g, ""), k = $("#r-k").value, f = $("#r-f").value, P = D.periodo;
+  /* sin tildes: «jose» encuentra a «José» */
+  var llano = function(t){ t = String(t).toLowerCase(); try { t = t.normalize("NFD").replace(/[\u0300-\u036f]/g, ""); } catch(e){} return t; };
+  var q = llano($("#r-q").value.trim()), qd = q.replace(/\D/g, ""), k = $("#r-k").value, f = $("#r-f").value, P = D.periodo;
   return lista.filter(function(r){
     if (periodo !== "todo" && !(r.d >= P.desde && r.d <= P.hasta)) return false;
     if (k && r.k !== k) return false;
     if (f && r.f !== f) return false;
     if (!q) return true;
-    return (r.n + " " + r.e).toLowerCase().indexOf(q) >= 0 || (qd.length >= 3 && String(r.w).replace(/\D/g, "").indexOf(qd) >= 0);
+    return llano(r.n + " " + r.e).indexOf(q) >= 0 || (qd.length >= 3 && String(r.w).replace(/\D/g, "").indexOf(qd) >= 0);
   });
 }
 function pRegistrados(){
@@ -334,9 +336,13 @@ function pRegistrados(){
   $("#r-nota").innerHTML = gTab === "medias"
     ? "Dejaron nombre, correo y WhatsApp en el primer paso, pero no terminaron. No cuentan en «Registrados» ni en la meta. Si después terminan, pasan solos a la otra pestaña."
     : "Sale de la lista de Brevo del bootcamp y se actualiza cada 2 minutos. «Descargar CSV» baja lo que estás viendo, con los filtros puestos. Son datos personales: no los compartas fuera del equipo.";
+  /* pases VIP que no se pudieron unir a un registrado (pagó con otro correo): que el equipo los ubique a mano */
+  var su = G.vipSueltos || [];
+  if (gTab !== "medias" && su.length) $("#r-nota").innerHTML += "<br><b>" + nf.format(su.length) + (su.length === 1 ? " Pase VIP pagado" : " Pases VIP pagados") + " con un correo que no está en esta lista:</b> " +
+    su.slice(0, 50).map(function(x){ return esc(x.e || "sin correo (pago " + x.p + ")") + (x.k ? " (" + esc(nombreKasa(x.k)) + (x.d ? ", " + esc(dLargo(x.d)) : "") + ")" : ""); }).join(" · ") + ". Búscalos en Whop › Pagos.";
 }
 function csvRegistrados(){
-  var celda = function(x){ var v = String(x == null ? "" : x); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return "\"" + v.replace(/"/g, "\"\"") + "\""; };
+  var celda = function(x){ var v = String(x == null ? "" : x); if (/^[=+\-@\t\r]/.test(v) && !/^\+\d[\d ]{5,20}$/.test(v)) v = "'" + v; return "\"" + v.replace(/"/g, "\"\"") + "\""; };
   var filas = filtrarRegistrados().map(function(r){ return [r.d, r.n, r.e, r.w, r.k ? nombreKasa(r.k) : "", r.g, FUENTE[r.f] || r.f, r.us, r.uca, r.uc, OCUP[r.o] || r.o, r.m ? "sí" : "no", r.v ? "sí" : "no"].map(celda).join(","); });
   return "\ufeffdia,nombre,correo,whatsapp,kasa,grupo,fuente,utm_source,utm_campaign,utm_content,ocupacion,acepta_marketing,pase_vip\n" + filas.join("\n");
 }

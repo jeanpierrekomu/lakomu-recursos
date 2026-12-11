@@ -46,7 +46,7 @@ try { yaIdo = !!(history.state && history.state.lkWa); } catch(e){}
 function marcaIdo(){ try { history.replaceState({lkWa: 1}, ""); } catch(e){} }
 /* sin kasa no sabemos a qué grupo le toca: no lo mandamos solo a uno al azar, que use el botón */
 var sinKasa = kasas.length > 0 && !k;
-var T = 10, quedan = T, arco = $("g-arco"), L = 2 * Math.PI * 19, timer = $("g-timer"), parar = $("g-parar"), id = null;
+var T = 10, quedan = T, arco = $("g-arco"), L = 2 * Math.PI * 19, timer = $("g-timer"), parar = $("g-parar"), id = null, pend = null;
 function pinta(){
   $("g-seg").textContent = quedan; $("g-seg-t").textContent = quedan;
   arco.style.strokeDashoffset = String(L * (1 - quedan / T));
@@ -57,6 +57,7 @@ function detener(texto){
   timer.querySelector("small").textContent = texto;
 }
 function arranca(){
+  pend = null;
   timer.hidden = false; parar.hidden = false;
   arco.style.strokeDasharray = L;
   pinta();
@@ -69,7 +70,7 @@ function arranca(){
    Los navegadores suelen bloquear una pestaña nueva que no sale de un toque: si la bloquean y la persona estaba leyendo
    (bajó, tocó o escribió), no le cambiamos la página: queda el botón. Si no hizo nada, la llevamos como antes. */
 var leyendo = false;
-function lee(){ if (id) leyendo = true; }
+function lee(){ leyendo = true; } /* cuenta desde que carga: quien baja en el primer segundo también está leyendo */
 ["scroll", "wheel", "touchstart", "keydown"].forEach(function(t){ try { window.addEventListener(t, lee, { passive: true }); } catch(e){} });
 function abreGrupo(){
   marcaIdo();
@@ -82,10 +83,14 @@ function abreGrupo(){
 if (yaIdo){
   timer.hidden = false; timer.classList.add("parado", "ok"); parar.hidden = true;
   timer.querySelector("small").textContent = "listo, entra cuando quieras con el botón";
-} else if (!sinKasa) setTimeout(arranca, espera);
+} else if (!sinKasa) pend = setTimeout(arranca, espera);
 /* «espera» también queda anotado: si recarga después de pararlo, no lo mandamos solo */
-parar.addEventListener("click", function(){ marcaIdo(); detener("listo, entra cuando quieras con el botón"); timer.classList.add("ok"); a.focus(); });
-a.addEventListener("click", function(){ marcaIdo(); if (id) detener("abriendo WhatsApp…"); });
+function para(foco){ clearTimeout(pend); pend = null; marcaIdo(); detener("listo, entra cuando quieras con el botón"); timer.classList.add("ok"); if (foco) a.focus(); }
+parar.addEventListener("click", function(){ para(true); });
+/* para el botón del pase VIP: detiene el contador aunque todavía no haya arrancado, sin mover el foco ni la página */
+parar.lkPara = function(){ para(false); };
+/* el botón abre el grupo en otra pestaña: aquí queda dicho, no «abriendo…» para siempre */
+a.addEventListener("click", function(){ clearTimeout(pend); pend = null; marcaIdo(); if (id){ detener("listo, se abrió en otra pestaña"); timer.classList.add("ok"); } });
 if (reducido) arco.style.transition = "none";
 /* de vuelta desde WhatsApp con «atrás»: el texto ya no dice «abriendo…» */
 window.addEventListener("pageshow", function(e){ var sm = timer.querySelector("small"); if (e.persisted && !id && /abriendo/.test(sm.textContent)) sm.textContent = "listo, entra cuando quieras con el botón"; });
@@ -114,22 +119,26 @@ b.textContent = v.boton || "quiero mi pase VIP";
 b.href = k.link;
 $("g-vip-pago").textContent = v.pago || "";
 $("g-vip").hidden = false;
-var yendo = false;
+var yendo = false, cerro = false;
 b.addEventListener("click", function(e){
   /* el contador al grupo de WhatsApp no lo puede sacar de la página mientras va a pagar */
-  var parar = $("g-parar"); if (parar && !parar.hidden) parar.click();
+  var parar = $("g-parar"); if (parar && parar.lkPara) parar.lkPara(); else if (parar && !parar.hidden) parar.click();
   try { if (window.fbq) window.fbq("track", "InitiateCheckout", { value: v.valor, currency: v.moneda, content_name: "pase-vip-" + kid }); } catch(x){}
+  /* ya cerró (dejó la página abierta y pasó la hora, o el servidor dice 410): no se le manda a pagar */
+  var cerrado = function(){ listo = true; yendo = true; b.removeAttribute("aria-busy"); b.removeAttribute("href"); b.setAttribute("aria-disabled", "true"); b.textContent = "el pase VIP ya cerró"; };
+  var listo = false, ir = function(u){ if (listo) return; listo = true; location.assign(u || k.link); };
+  if (cerro) { e.preventDefault(); return; }
+  if (v.hasta && Date.now() >= v.hasta) { e.preventDefault(); cerro = true; return cerrado(); }
   if (!window.fetch) return;
   e.preventDefault();
   if (yendo) return; yendo = true;
   b.setAttribute("aria-busy", "true"); b.textContent = "un momento…";
-  var listo = false, ir = function(u){ if (listo) return; listo = true; location.assign(u || k.link); };
   setTimeout(function(){ ir(); }, 6000);
   fetch("/api/vip", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kasa: kid, correo: correo }) })
-    .then(function(r){ return r.json().catch(function(){ return {}; }); })
-    .then(function(j){ ir(j && j.ok && j.url); })
+    .then(function(r){ if (r.status === 410){ cerro = true; cerrado(); return null; } return r.json().catch(function(){ return {}; }); })
+    .then(function(j){ if (cerro) return; ir(j && j.ok && j.url); })
     .catch(function(){ ir(); });
 });
 /* vuelve con «atrás» desde Whop: el botón no se queda en «un momento…» */
-window.addEventListener("pageshow", function(ev){ if (ev.persisted && yendo){ yendo = false; b.textContent = v.boton || "quiero mi pase VIP"; b.removeAttribute("aria-busy"); } });
+window.addEventListener("pageshow", function(ev){ if (ev.persisted && yendo && !cerro){ yendo = false; b.textContent = v.boton || "quiero mi pase VIP"; b.removeAttribute("aria-busy"); } });
 })();

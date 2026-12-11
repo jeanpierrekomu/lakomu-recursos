@@ -191,7 +191,7 @@ function entorno({ kasas, grupos = [], grupoHref = "https://chat.whatsapp.com/DE
   const document = { getElementById: (i) => ids[i], querySelector: () => el() };
   const ctx = {
     document, window: win, location: loc, history: hist, sessionStorage, URLSearchParams, JSON, Math, Number, isNaN, Object,
-    matchMedia: () => ({ matches: reducido }), setTimeout: reloj.setTimeout, setInterval: reloj.setInterval, clearInterval: reloj.clearInterval,
+    matchMedia: () => ({ matches: reducido }), setTimeout: reloj.setTimeout, setInterval: reloj.setInterval, clearInterval: reloj.clearInterval, clearTimeout: reloj.clearInterval,
   };
   return { ctx, ids, loc, hist, reloj, small, win };
 }
@@ -247,6 +247,34 @@ test("gracias (11-dic): si el navegador bloquea la pestaña nueva y la persona e
   vm.runInNewContext(js, q.ctx);
   q.reloj.avanzar(13000);
   assert.equal(q.loc.href, "https://chat.whatsapp.com/A1");
+});
+
+test("gracias (QA 11-dic): si bajó ANTES de que arrancara el contador y el navegador bloquea la pestaña, tampoco se le cambia la página", async () => {
+  const js = await leer("public/assets/js/gracias.js");
+  const e = entorno({ kasas: kasasDemo, sesion: { lk_kasa: "ahorrador", lk_grupo: "0" } });
+  e.win.open = () => null;
+  vm.runInNewContext(js, e.ctx);
+  e.reloj.avanzar(400);
+  e.win.escucha.scroll[0](); // baja a leer el pase VIP en el primer medio segundo
+  e.reloj.avanzar(15000);
+  assert.equal(e.loc.href, "");
+  assert.match(e.small.textContent, /sigas leyendo/);
+});
+
+test("gracias (QA 11-dic): el botón del grupo a mitad del contador no deja «abriendo WhatsApp…» para siempre, y el pase VIP tocado antes de que arranque lo cancela", async () => {
+  const e = await correrGracias({ sesion: { lk_kasa: "ahorrador", lk_grupo: "0" } });
+  e.reloj.avanzar(1700 + 4000);
+  e.ids["g-grupo"].escucha.click[0]();
+  assert.match(e.small.textContent, /otra pestaña/);
+  e.reloj.avanzar(60000); assert.equal(e.loc.href, "");
+  // el botón VIP usa lkPara: cancela el contador aunque todavía no haya arrancado, y sin mover el foco
+  const v = await correrGracias({ sesion: { lk_kasa: "ahorrador", lk_grupo: "0" } });
+  v.reloj.avanzar(300);
+  v.ids["g-parar"].lkPara();
+  v.reloj.avanzar(60000);
+  assert.equal(v.loc.href, "");
+  assert.equal(v.ids["g-grupo"].enfocado, false);
+  assert.equal(JSON.stringify(v.hist.state), '{"lkWa":1}', "queda anotado: al volver de Whop con atrás no se le manda solo");
 });
 
 test("gracias: el botón «espera» detiene el envío automático", async () => {

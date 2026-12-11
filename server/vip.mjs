@@ -55,9 +55,12 @@ export function leerPago(data, cobros) {
   let kasa = String(meta.kasa || "").toLowerCase();
   if (!cobros[kasa]) kasa = Object.keys(cobros).find((k) => cobros[k].plan && cobros[k].plan === plan) || "";
   const correo = String(meta.correo || d.customer_email || d.user?.email || d.email || "").trim().toLowerCase();
-  const monto = [d.total, d.amount_charged, d.subtotal, d.usd_total, d.final_amount].map(dinero).find((x) => Number.isFinite(x) && x > 0) ?? null;
-  const moneda = String(d.currency || d.total?.currency || d.amount_charged?.currency || "usd").toLowerCase();
-  return { pago: String(d.id || ""), plan, kasa, correo: /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(correo) ? correo : "", correoWhop: String(d.customer_email || "").toLowerCase(), monto, moneda };
+  // En dólares si Whop lo manda (usd_total): así el panel no suma soles con dólares cuando Whop cobra en la moneda del comprador.
+  const usd = dinero(d.usd_total);
+  const enUsd = Number.isFinite(usd) && usd > 0;
+  const monto = enUsd ? usd : [d.total, d.amount_charged, d.subtotal, d.final_amount].map(dinero).find((x) => Number.isFinite(x) && x > 0) ?? null;
+  const moneda = enUsd ? "usd" : String(d.currency || d.total?.currency || d.amount_charged?.currency || "usd").toLowerCase();
+  return { pago: String(d.id || ""), plan, producto: String(d.product_id || d.product?.id || d.line_items?.[0]?.product_id || ""), kasa, correo: /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(correo) ? correo : "", correoWhop: String(d.customer_email || "").toLowerCase(), monto, moneda };
 }
 
 /** Pagos del Pase VIP en disco (una línea por hecho: pago, marca en Brevo, reembolso). */
@@ -67,27 +70,41 @@ export class Vip {
     this.log = log;
     this.pagos = new Map(); // pago → {pago, correo, kasa, monto, moneda, fecha, brevo, reembolsado}
     this.avisos = new Set(); // webhook-id ya procesados (Whop puede repetir)
+    this.devueltos = new Set(); // reembolsos que llegaron antes que su pago
+    this.tam = 0; // tamaño del archivo la última vez que se leyó
   }
   async iniciar() {
     await fsp.mkdir(path.dirname(this.archivo), { recursive: true });
-    let txt = "";
-    try { txt = await fsp.readFile(this.archivo, "utf8"); } catch (e) { if (e.code !== "ENOENT") throw e; }
-    for (const l of txt.split("\n")) {
+    await this.leer();
+  }
+  async leer() {
+    let buf = Buffer.alloc(0);
+    try { buf = await fsp.readFile(this.archivo); } catch (e) { if (e.code !== "ENOENT") throw e; }
+    this.pagos = new Map(); this.avisos = new Set(); this.devueltos = new Set();
+    for (const l of buf.toString("utf8").split("\n")) {
       if (!l.trim()) continue;
       let x; try { x = JSON.parse(l); } catch { continue; }
+      if (!x || typeof x !== "object") continue; // una línea dañada o «null» no tumba el arranque
       this.aplicar(x);
     }
+    this.tam = buf.length;
+  }
+  /** En un deploy conviven dos contenedores sobre el mismo archivo: si creció por fuera, se vuelve a leer. */
+  async refrescar() {
+    try { const st = await fsp.stat(this.archivo); if (st.size !== this.tam) await this.leer(); } catch (e) { if (e.code !== "ENOENT") this.log.warn?.("vip: no se pudo releer " + e.message); }
   }
   aplicar(x) {
     if (x.aviso) this.avisos.add(x.aviso);
-    if (x.tipo === "pago" && x.pago && !this.pagos.has(x.pago)) this.pagos.set(x.pago, { pago: x.pago, correo: x.correo || "", kasa: x.kasa || "", monto: x.monto ?? null, moneda: x.moneda || "usd", fecha: x.fecha, brevo: false, reembolsado: false });
+    if (x.tipo === "pago" && x.pago && !this.pagos.has(x.pago)) this.pagos.set(x.pago, { pago: x.pago, correo: x.correo || "", kasa: x.kasa || "", monto: x.monto ?? null, moneda: x.moneda || "usd", fecha: x.fecha, brevo: false, reembolsado: this.devueltos.has(x.pago) });
     const p = this.pagos.get(x.pago);
-    if (p && x.tipo === "brevo") p.brevo = true;
-    if (p && x.tipo === "reembolso") p.reembolsado = true;
+    if (p && (x.tipo === "brevo" || x.tipo === "brevo_fallido")) p.brevo = true; // fallido = Brevo dijo que no de forma definitiva: no se insiste
+    if (x.tipo === "reembolso" && x.pago) { this.devueltos.add(x.pago); if (p) p.reembolsado = true; }
   }
   async anotar(x) {
     this.aplicar(x);
-    await fsp.appendFile(this.archivo, JSON.stringify(x) + "\n");
+    const linea = JSON.stringify(x) + "\n";
+    await fsp.appendFile(this.archivo, linea);
+    this.tam += Buffer.byteLength(linea);
   }
   yaVisto(aviso) { return this.avisos.has(aviso); }
   /** Para el panel: solo números, sin correos. */
@@ -95,21 +112,28 @@ export class Vip {
     const vivos = [...this.pagos.values()].filter((p) => !p.reembolsado);
     const porKasa = {}, porDia = {};
     let monto = 0;
+    const moneda = vivos[0]?.moneda || "usd";
     for (const p of vivos) {
       porKasa[p.kasa || "sin_kasa"] = (porKasa[p.kasa || "sin_kasa"] || 0) + 1;
       const d = diaLima(p.fecha) || "";
       porDia[d] = (porDia[d] || 0) + 1;
-      if (Number.isFinite(p.monto)) monto += p.monto;
+      if (Number.isFinite(p.monto) && p.moneda === moneda) monto += p.monto; // no se suman monedas distintas
     }
-    return { pases: vivos.length, monto: Math.round(monto * 100) / 100, moneda: (vivos[0]?.moneda || "usd").toUpperCase(), porKasa, porDia, reembolsados: this.pagos.size - vivos.length };
+    return { pases: vivos.length, monto: Math.round(monto * 100) / 100, moneda: moneda.toUpperCase(), porKasa, porDia, reembolsados: this.pagos.size - vivos.length };
   }
   /** Correos con Pase VIP (para marcar la lista de registrados). */
   correos() { return new Set([...this.pagos.values()].filter((p) => !p.reembolsado && p.correo).map((p) => p.correo)); }
+  /** Pases vivos cuyo correo no está en la lista de registrados (o que llegaron sin correo). */
+  sueltos(registrados) {
+    return [...this.pagos.values()].filter((p) => !p.reembolsado && !(p.correo && registrados.has(p.correo))).map((p) => ({ e: p.correo || "", k: p.kasa || "", d: diaLima(p.fecha) || "", p: p.pago }));
+  }
 }
 
-/** Marca al contacto en Brevo. Sin lista: si pagó con otro correo, no debe entrar a la lista 45 (le llegaría la bienvenida y contaría como registro). */
+/** Marca al contacto en Brevo. Sin lista: si pagó con otro correo, no debe entrar a la lista 45 (le llegaría la bienvenida y contaría como registro).
+ *  Devuelve "ok", "reintentar" (red, 5xx o 429: Whop lo vuelve a mandar) o "no" (sin correo o Brevo lo rechaza: insistir no sirve). */
 export async function marcarBrevo({ correo, kasa, fecha }, brevo, fetchImpl = fetch) {
-  if (!brevo?.apiKey || !correo) return false;
+  if (!brevo?.apiKey) return "reintentar";
+  if (!correo) return "no";
   try {
     const r = await fetchImpl(brevo.apiUrl.replace(/\/$/, "") + "/contacts", {
       method: "POST",
@@ -117,8 +141,9 @@ export async function marcarBrevo({ correo, kasa, fecha }, brevo, fetchImpl = fe
       body: JSON.stringify({ email: correo, updateEnabled: true, attributes: { PASE_VIP: true, PASE_VIP_FECHA: diaLima(fecha), ...(kasa ? { PASE_VIP_KASA: kasa } : {}) } }),
       signal: AbortSignal.timeout(10000),
     });
-    return r.status < 300;
-  } catch { return false; }
+    if (r.status < 300) return "ok";
+    return r.status >= 500 || r.status === 429 || r.status === 408 ? "reintentar" : "no";
+  } catch { return "reintentar"; }
 }
 
 /** Crea el pago en Whop con la metadata (correo y kasa) y la página de vuelta. null si no se pudo: entonces se usa el link fijo. */
