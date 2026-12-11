@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>{{nombre}} · bootcamp gratis con {{anfitrion}} · La Komu</title>
-<meta name="description" content="bootcamp gratis y en vivo con {{anfitrion}}: {{fechasTexto}}, {{horaTexto}} (hora Lima). {{bajada}}.">
+<meta name="description" content="Bootcamp gratis y en vivo con {{anfitrion}}: {{fechasTexto}}, {{horaTexto}} (hora Lima). {{bajada}}.">
 <link rel="canonical" href="{{siteUrl}}/">
 {{#if noindex}}<meta name="robots" content="noindex">{{/if}}
 <meta name="theme-color" content="#101130">
@@ -31,17 +31,17 @@
 {{#if pixelId}}<script src="{{@/assets/js/pixel.js}}" data-pixel="{{pixelId}}" defer></script>{{/if}}
 </head>
 <body>
-<a class="salto" href="#registro">saltar al registro</a>
+<a class="salto" href="#registro">Saltar al registro</a>
 
 <header class="barra" id="barra">
   <div class="in">
-    <nav aria-label="principal"><ul>
-      <li><a href="#webinar">el bootcamp</a></li>
-      <li><a href="#komunidad">con Rodrigo</a></li>
+    <nav aria-label="Principal"><ul>
+      <li><a href="#webinar">El bootcamp</a></li>
+      <li><a href="#komunidad">Con Rodrigo</a></li>
       <li><a href="#{{navTercero}}">{{navTerceroTexto}}</a></li>
     </ul></nav>
     <a class="marca" href="#inicio" aria-label="La Komu, ir al inicio">LA KOMU</a>
-    <div class="der"><a class="btn chico linea" href="#registro">regístrame gratis</a></div>
+    <div class="der"><a class="btn chico linea" href="#registro">Regístrame gratis</a></div>
   </div>
 </header>
 
@@ -49,26 +49,26 @@
 <!-- 1 · portada -->
 <section class="hero osc" id="inicio" aria-labelledby="h-hero">
   <div class="txt">
-    <span class="ceja">bootcamp gratis y en vivo · 3 noches con {{anfitrion}}</span>
+    <span class="ceja">Bootcamp gratis y en vivo · 3 noches con {{anfitrion}}</span>
     <h1 id="h-hero">{{{titularHtml}}}</h1>
-    <p class="cuando"><b>{{fechasTexto}}</b> · {{horaTexto}} (hora Lima)</p>
+    <p class="cuando"><b>{{fechasTextoM}}</b> · {{horaTexto}} (hora Lima)</p>
     <div class="hero-cd" data-cd>
-      <span class="cd-kicker" data-cd-kicker>empieza en</span>
-      <div class="cd" role="timer" aria-label="tiempo que falta para la próxima noche">
-        <div><b data-u="d">--</b><span>días</span></div>
-        <div><b data-u="h">--</b><span>horas</span></div>
-        <div><b data-u="m">--</b><span>minutos</span></div>
-        <div><b data-u="s">--</b><span>segundos</span></div>
+      <span class="cd-kicker" data-cd-kicker>Empieza en</span>
+      <div class="cd" role="timer" aria-label="Tiempo que falta para la próxima noche">
+        <div><b data-u="d">--</b><span>Días</span></div>
+        <div><b data-u="h">--</b><span>Horas</span></div>
+        <div><b data-u="m">--</b><span>Minutos</span></div>
+        <div><b data-u="s">--</b><span>Segundos</span></div>
       </div>
       <p class="cd-estado" data-cd-estado aria-live="polite"></p>
       {{#if cuposTexto}}<p class="cupos">{{cuposTexto}}</p>{{/if}}
     </div>
     <div class="acc">
-      <a class="btn" href="#registro" data-cta="hero">regístrame gratis</a>
-      <a class="enl" href="#webinar">qué te llevas</a>
+      <a class="btn" href="#registro" data-cta="hero">Regístrame gratis</a>
+      <a class="enl" href="#webinar">Qué te llevas</a>
     </div>
   </div>
-  <img class="fondo" src="/assets/img/hero-1024.webp" srcset="/assets/img/hero-640.webp 640w, /assets/img/hero-1024.webp 1024w, /assets/img/hero-1536.webp 1536w" sizes="(max-width: 899px) 580px, 1024px" fetchpriority="high" decoding="async" alt="ilustración en pixel art de La Komu de noche: casas con luces cálidas, un arco de madera al centro y dos personajes que se pasan una moneda" width="1536" height="1024">
+  <img class="fondo" src="/assets/img/hero-1024.webp" srcset="/assets/img/hero-640.webp 640w, /assets/img/hero-1024.webp 1024w, /assets/img/hero-1536.webp 1536w" sizes="(max-width: 899px) 580px, 1024px" fetchpriority="high" decoding="async" alt="Ilustración en pixel art de La Komu de noche: casas con luces cálidas, un arco de madera al centro y dos personajes que se pasan una moneda" width="1536" height="1024">
 </section>
 
 {{{vslHtml}}}
@@ -78,10 +78,10 @@
 <!-- 2 · qué te llevas -->
 <section class="lleva cla" id="webinar" aria-labelledby="h-lleva">
   <div class="wrap cab revela">
-    <div><span class="ceja">el bootcamp</span><h2 id="h-lleva">qué te llevas</h2></div>
+    <div><span class="ceja">El bootcamp</span><h2 id="h-lleva">Qué te llevas</h2></div>
     <div>
       <p class="bajada">{{bajada}}</p>
-      <div class="datos"><span>gratis</span><span>en vivo por {{plataforma}}</span><span>con {{anfitrion}}</span></div>
+      <div class="datos"><span>Gratis</span><span>En vivo por {{plataforma}}</span><span>Con {{anfitrion}}</span></div>
     </div>
   </div>
   <div class="wrap">
@@ -95,7 +95,7 @@
   <div class="wrap">
     {{{galeriaHtml}}}
     {{{rodrigoHtml}}}
-    {{#if mostrarQueEs}}<div class="que-es revela">{{{logoQueEsHtml}}}<h3>¿y qué es La Komu?</h3><p>{{komuQueEs}}</p></div>{{/if}}
+    {{#if mostrarQueEs}}<div class="que-es revela">{{{logoQueEsHtml}}}<h3>¿Y qué es La Komu?</h3><p>{{komuQueEs}}</p></div>{{/if}}
     {{{instagramHtml}}}
     {{{testimoniosHtml}}}
   </div>
@@ -106,22 +106,22 @@
 <!-- 6 · fecha y cuenta regresiva -->
 <section class="fecha osc" id="fecha" data-cd aria-labelledby="h-fecha">
   <div class="wrap">
-    <span class="ceja">{{fechasTexto}}</span>
+    <span class="ceja">{{fechasTextoM}}</span>
     <h2 class="hora" id="h-fecha">{{horaTexto}}</h2>
-    <p class="zona">hora Lima · las 3 noches</p>
+    <p class="zona">Hora Lima · las 3 noches</p>
     <p class="local" id="hora-local"></p>
     {{{fechaPromesaHtml}}}
-    <div class="cd" role="timer" aria-label="tiempo que falta para la próxima noche">
-      <div><b data-u="d">--</b><span>días</span></div>
-      <div><b data-u="h">--</b><span>horas</span></div>
-      <div><b data-u="m">--</b><span>minutos</span></div>
-      <div><b data-u="s">--</b><span>segundos</span></div>
+    <div class="cd" role="timer" aria-label="Tiempo que falta para la próxima noche">
+      <div><b data-u="d">--</b><span>Días</span></div>
+      <div><b data-u="h">--</b><span>Horas</span></div>
+      <div><b data-u="m">--</b><span>Minutos</span></div>
+      <div><b data-u="s">--</b><span>Segundos</span></div>
     </div>
     <p class="cd-estado" data-cd-estado aria-live="polite"></p>
     {{#if cuposTexto}}<p class="cupos">{{cuposTexto}}</p>{{/if}}
     <div class="plat">
       <p class="zona">{{{salaTexto}}}</p>
-      <a class="btn" href="#registro" data-cta="fecha">regístrame gratis</a>
+      <a class="btn" href="#registro" data-cta="fecha">Regístrame gratis</a>
     </div>
   </div>
 </section>
@@ -129,20 +129,20 @@
 <!-- 7 · preguntas -->
 <section class="osc" id="preguntas" aria-labelledby="h-faq">
   <div class="wrap faq">
-    <div><span class="ceja">preguntas</span><h2 id="h-faq">antes de registrarte</h2></div>
+    <div><span class="ceja">Preguntas</span><h2 id="h-faq">Antes de registrarte</h2></div>
     <div class="acord">
-      <details><summary>¿es gratis?<span class="signo" aria-hidden="true"></span></summary>
-        <div class="r"><p>sí. las 3 noches son gratis y en vivo. solo te pedimos tus datos para mandarte el link y los avisos</p></div></details>
-      <details><summary>¿cómo entro?<span class="signo" aria-hidden="true"></span></summary>
+      <details><summary>¿Es gratis?<span class="signo" aria-hidden="true"></span></summary>
+        <div class="r"><p>Sí. Las 3 noches son gratis y en vivo. Solo te pedimos tus datos para mandarte el link y los avisos</p></div></details>
+      <details><summary>¿Cómo entro?<span class="signo" aria-hidden="true"></span></summary>
         <div class="r"><p>{{{faqComoEntro}}}</p></div></details>
-      <details><summary>¿queda grabado?<span class="signo" aria-hidden="true"></span></summary>
-        <div class="r"><p>sí. si no llegas a alguna noche, después del bootcamp te mandamos la repetición por correo</p></div></details>
-      <details><summary>¿necesito saber de finanzas?<span class="signo" aria-hidden="true"></span></summary>
-        <div class="r"><p>no. está pensado para que sepas por dónde empezar con tu plata aunque nunca hayas invertido y aunque hoy sientas que no te alcanza</p></div></details>
-      <details><summary>¿para qué me piden el WhatsApp?<span class="signo" aria-hidden="true"></span></summary>
-        <div class="r"><p>para el grupo de WhatsApp del bootcamp: por ahí salen los avisos y el link de cada noche. solo lo usamos para este bootcamp, salvo que marques la casilla de novedades</p></div></details>
-      <details><summary>¿puedo registrarme si soy menor de edad?<span class="signo" aria-hidden="true"></span></summary>
-        <div class="r"><p>no. este bootcamp es solo para mayores de 18</p></div></details>
+      <details><summary>¿Queda grabado?<span class="signo" aria-hidden="true"></span></summary>
+        <div class="r"><p>Sí. Si no llegas a alguna noche, después del bootcamp te mandamos la repetición por correo</p></div></details>
+      <details><summary>¿Necesito saber de finanzas?<span class="signo" aria-hidden="true"></span></summary>
+        <div class="r"><p>No. Está pensado para que sepas por dónde empezar con tu plata aunque nunca hayas invertido y aunque hoy sientas que no te alcanza</p></div></details>
+      <details><summary>¿Para qué me piden el WhatsApp?<span class="signo" aria-hidden="true"></span></summary>
+        <div class="r"><p>Para el grupo de WhatsApp del bootcamp: por ahí salen los avisos y el link de cada noche. Solo lo usamos para este bootcamp, salvo que marques la casilla de novedades</p></div></details>
+      <details><summary>¿Puedo registrarme si soy menor de edad?<span class="signo" aria-hidden="true"></span></summary>
+        <div class="r"><p>No. Este bootcamp es solo para mayores de 18</p></div></details>
     </div>
   </div>
 </section>
@@ -151,49 +151,49 @@
 <section class="cla" id="registro" aria-labelledby="h-reg">
   <div class="wrap"><div class="tarj">
     <div class="reg-intro">
-      <span class="ceja" style="color:var(--lav)">bootcamp gratis y en vivo</span>
+      <span class="ceja" style="color:var(--lav)">Bootcamp gratis y en vivo</span>
       <h2 id="h-reg">{{{registroTitularHtml}}}</h2>
-      <p class="bajada">{{fechasTexto}} · {{horaTexto}} (hora Lima) · en vivo con {{anfitrion}} · trae papel y lápiz</p>
+      <p class="bajada">{{fechasTextoM}} · {{horaTexto}} (hora Lima) · en vivo con {{anfitrion}} · trae papel y lápiz</p>
       <p class="mini">{{{registroMiniHtml}}}</p>
-      <button class="btn grande abrir-onb" type="button" data-cta="registro" hidden>empezar mi registro · 1 minuto</button>
+      <button class="btn grande abrir-onb" type="button" data-cta="registro" hidden>Empezar mi registro · 1 minuto</button>
     </div>
     <div class="reg-form">
       <form id="form" action="/api/registro" method="post" novalidate>
         <div class="onb-cab">
-          <button class="onb-atras" type="button" id="onb-atras" aria-label="paso anterior">‹</button>
+          <button class="onb-atras" type="button" id="onb-atras" aria-label="Paso anterior">‹</button>
           <div class="onb-prog" aria-hidden="true"><span id="onb-barra"></span></div>
           <span class="onb-n" id="onb-n" aria-live="polite"></span>
-          <button class="cerrar" type="button" id="onb-cerrar" aria-label="cerrar el registro">×</button>
+          <button class="cerrar" type="button" id="onb-cerrar" aria-label="Cerrar el registro">×</button>
         </div>
-        <h2 class="sr" id="onb-titulo">registro al bootcamp</h2>
+        <h2 class="sr" id="onb-titulo">Registro al bootcamp</h2>
         <div class="resumen-err" id="resumen-err" role="alert" tabindex="-1" hidden></div>
 
         <fieldset class="paso-f" data-paso="nombre">
-          <legend class="p-preg">hola. ¿cómo te llamas?</legend>
+          <legend class="p-preg">Hola. ¿Cómo te llamas?</legend>
           <div class="campo">
-            <label class="sr" for="f-nombre">tu nombre</label>
-            <input class="ctrl" id="f-nombre" name="nombre" type="text" enterkeyhint="next" autocomplete="given-name" autocapitalize="words" required maxlength="60" placeholder="tu nombre" aria-describedby="a-nombre e-nombre">
-            <span class="ayuda" id="a-nombre">cómo quieres que te diga</span>
+            <label class="sr" for="f-nombre">Tu nombre</label>
+            <input class="ctrl" id="f-nombre" name="nombre" type="text" enterkeyhint="next" autocomplete="given-name" autocapitalize="words" required maxlength="60" placeholder="Tu nombre" aria-describedby="a-nombre e-nombre">
+            <span class="ayuda" id="a-nombre">Cómo quieres que te diga</span>
             <span class="err" id="e-nombre"></span>
           </div>
         </fieldset>
 
         <fieldset class="paso-f" data-paso="correo">
-          <legend class="p-preg"><span data-hola></span>¿a qué correo te mandamos el link?</legend>
+          <legend class="p-preg"><span data-hola></span>¿A qué correo te mandamos el link?</legend>
           <div class="campo">
-            <label for="f-correo">tu correo</label>
+            <label for="f-correo">Tu correo</label>
             <input class="ctrl" id="f-correo" name="correo" type="email" enterkeyhint="next" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" required maxlength="120" placeholder="nombre@correo.com" aria-describedby="a-correo e-correo">
-            <span class="ayuda" id="a-correo">acá te llega la confirmación y el link</span>
+            <span class="ayuda" id="a-correo">Acá te llega la confirmación y el link</span>
             <span class="err" id="e-correo"></span>
           </div>
         </fieldset>
 
         <fieldset class="paso-f" data-paso="whatsapp">
-          <legend class="p-preg">¿y tu WhatsApp?</legend>
+          <legend class="p-preg">¿Y tu WhatsApp?</legend>
           <div class="campo">
-            <span class="leyenda" id="l-wa">tu WhatsApp{{#unless waObligatorio}} <span class="op">(opcional)</span>{{/unless}}</span>
+            <span class="leyenda" id="l-wa">Tu WhatsApp{{#unless waObligatorio}} <span class="op">(opcional)</span>{{/unless}}</span>
             <div class="tel" role="group" aria-labelledby="l-wa">
-              <label class="sr" for="f-pais">código de país</label>
+              <label class="sr" for="f-pais">Código de país</label>
               <select class="ctrl" id="f-pais" name="pais" autocomplete="tel-country-code">
                 <option value="51" selected>+51 Perú</option>
                 <option value="52">+52 México</option>
@@ -208,21 +208,21 @@
                 <option value="34">+34 España</option>
                 <option value="1">+1 EE. UU.</option>
               </select>
-              <label class="sr" for="f-wa">número de WhatsApp</label>
+              <label class="sr" for="f-wa">Número de WhatsApp</label>
               <input class="ctrl" id="f-wa" name="whatsapp" type="tel" enterkeyhint="next" autocomplete="tel-national" inputmode="tel" maxlength="20" placeholder="999 999 999" {{#if waObligatorio}}required{{/if}} aria-describedby="a-wa e-wa">
             </div>
-            <span class="ayuda" id="a-wa">solo para unirte al grupo privado del bootcamp</span>
+            <span class="ayuda" id="a-wa">Solo para unirte al grupo privado del bootcamp</span>
             <span class="err" id="e-wa"></span>
           </div>
           <div class="campo-ch">
-            <label class="check"><input type="checkbox" id="f-18" name="mayor18" value="si" required aria-describedby="e-18"><span>confirmo que tengo 18 años o más</span></label>
+            <label class="check"><input type="checkbox" id="f-18" name="mayor18" value="si" required aria-describedby="e-18"><span>Confirmo que tengo 18 años o más</span></label>
             <span class="err" id="e-18"></span>
           </div>
-          <p class="aviso-c">tus datos los trata {{organiza}} según el <a href="{{avisoUrl}}" target="_blank" rel="noopener">aviso de privacidad</a></p>
+          <p class="aviso-c">Tus datos los trata {{organiza}} según el <a href="{{avisoUrl}}" target="_blank" rel="noopener">aviso de privacidad</a></p>
         </fieldset>
 
         <fieldset class="paso-f" data-paso="ocupacion" aria-describedby="e-ocup">
-          <legend class="p-preg">¿a qué te dedicas?</legend>
+          <legend class="p-preg">¿A qué te dedicas?</legend>
           <div class="opciones">{{{opcionesOcupacion}}}</div>
           <span class="err" id="e-ocup"></span>
         </fieldset>
@@ -232,7 +232,7 @@
         {{{pasoKasaHtml}}}
 
         <fieldset class="paso-f" data-paso="final">
-          <legend class="p-preg"><span class="solo-pasos" id="f-felic">{{felicitaciones}}</span><span class="sin-pasos">último paso</span></legend>
+          <legend class="p-preg"><span class="solo-pasos" id="f-felic">{{felicitaciones}}</span><span class="sin-pasos">Último paso</span></legend>
           <div class="festejo solo-pasos">{{{festejoHtml}}}</div>
           {{{kasaElegidaHtml}}}
           <div class="campo">
@@ -240,16 +240,16 @@
             <textarea class="ctrl" id="f-espera" name="espera" maxlength="280" rows="3" required aria-required="true" aria-describedby="e-espera c-espera"></textarea>
             <span class="ayuda cuenta"><span class="err" id="e-espera"></span><span id="c-espera" aria-hidden="true">0 / 280</span></span>
           </div>
-          <label class="check"><input type="checkbox" id="f-mkt" name="marketing" value="si"><span>{{casillaMarketing}} <span class="op">opcional</span></span></label>
-          <details class="leer"><summary>leer más</summary><p class="aviso">{{avisoCorto}} Detalle en el <a href="{{avisoUrl}}">aviso de privacidad</a>.</p></details>
+          <label class="check"><input type="checkbox" id="f-mkt" name="marketing" value="si"><span>{{casillaMarketing}} <span class="op">(opcional)</span></span></label>
+          <details class="leer"><summary>Leer más</summary><p class="aviso">{{avisoCorto}} Detalle en el <a href="{{avisoUrl}}">aviso de privacidad</a>.</p></details>
         </fieldset>
 
-        <div class="trampa" aria-hidden="true"><label for="f-web">no llenar</label><input id="f-web" name="web" type="text" tabindex="-1" autocomplete="off"></div>
+        <div class="trampa" aria-hidden="true"><label for="f-web">No llenar</label><input id="f-web" name="web" type="text" tabindex="-1" autocomplete="off"></div>
 
         <div class="onb-pie">
-          <button class="btn grande" type="button" id="onb-sig" hidden>seguir</button>
-          <button class="btn grande" type="submit" id="f-enviar"><span class="normal"><span class="solo-pasos">{{botonFinal}}</span><span class="sin-pasos">regístrame gratis</span></span><span class="cargando">un momento…</span></button>
-          <p class="pie-form">organiza {{organiza}} · RUC {{ruc}} · solo mayores de 18 · dudas a <a href="mailto:{{contacto}}">{{contacto}}</a></p>
+          <button class="btn grande" type="button" id="onb-sig" hidden>Seguir</button>
+          <button class="btn grande" type="submit" id="f-enviar"><span class="normal"><span class="solo-pasos">{{botonFinal}}</span><span class="sin-pasos">Regístrame gratis</span></span><span class="cargando">Un momento…</span></button>
+          <p class="pie-form">Organiza {{organiza}} · RUC {{ruc}} · solo mayores de 18 · dudas a <a href="mailto:{{contacto}}">{{contacto}}</a></p>
         </div>
       </form>
     </div>
@@ -260,16 +260,16 @@
 <footer>
   <div class="wrap">
     <div class="pie">
-      <div><a class="marca" href="#inicio">LA KOMU</a><p>la comunidad de futuros millonarios del Perú</p></div>
-      <ul><li><a href="#webinar">qué te llevas</a></li><li><a href="#komunidad">con Rodrigo</a></li><li><a href="#preguntas">preguntas</a></li><li><a href="{{avisoUrl}}">aviso de privacidad</a></li><li><a href="{{komuWeb}}">{{komuWebTexto}}</a></li><li><a href="mailto:{{contacto}}">{{contacto}}</a></li></ul>
+      <div><a class="marca" href="#inicio">LA KOMU</a><p>La comunidad de futuros millonarios del Perú</p></div>
+      <ul><li><a href="#webinar">Qué te llevas</a></li><li><a href="#komunidad">Con Rodrigo</a></li><li><a href="#preguntas">Preguntas</a></li><li><a href="{{avisoUrl}}">Aviso de privacidad</a></li><li><a href="{{komuWeb}}">{{komuWebTexto}}</a></li><li><a href="mailto:{{contacto}}">{{contacto}}</a></li></ul>
     </div>
-    <p class="legal">organiza {{organiza}} · RUC {{ruc}} · solo mayores de 18 · dudas a {{contacto}}</p>
+    <p class="legal">Organiza {{organiza}} · RUC {{ruc}} · solo mayores de 18 · dudas a {{contacto}}</p>
   </div>
 </footer>
 
 <div class="barra-movil" id="barra-movil" aria-hidden="true">
-  <small>bootcamp gratis<br>{{fechasCorto}} · {{horaTexto}} Lima</small>
-  <a class="btn" href="#registro" tabindex="-1" data-cta="barra">regístrame gratis</a>
+  <small>Bootcamp gratis<br>{{fechasCorto}} · {{horaTexto}} Lima</small>
+  <a class="btn" href="#registro" tabindex="-1" data-cta="barra">Regístrame gratis</a>
 </div>
 
 <script id="datos" type="application/json">{{{datosJson}}}</script>

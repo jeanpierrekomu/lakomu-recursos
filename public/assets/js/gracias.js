@@ -23,7 +23,7 @@ if (k){
   var fe = document.querySelector(".g-festejo"); if (fe) fe.hidden = true; /* la revelación ocupa su lugar */
   $("gk-icono").innerHTML = k.svg || "";
   $("g-k-nombre").textContent = k.nombre;
-  if (k.noche) $("g-k-noche").textContent = "tu noche es la " + k.noche.n + ": " + k.noche.dia + ", «" + k.noche.titulo + "». entra a las 3, pero esa es para ti";
+  if (k.noche) $("g-k-noche").textContent = "Tu noche es la " + k.noche.n + ": " + k.noche.dia + ", «" + k.noche.titulo + "». Entra a las 3, pero esa es para ti";
   $("g-k-grupo").textContent = k.grupo || "";
   $("g-grupo-de").textContent = "WhatsApp de tu kasa";
   espera = reducido ? 0 : 1700;
@@ -37,7 +37,7 @@ var a = $("g-grupo"); if (!a) return;
 var grupos = k && k.grupos && k.grupos.length ? k.grupos : [];
 if (!grupos.length){ try { grupos = JSON.parse($("g-grupos").textContent) || []; } catch(e){} }
 if (grupos.length){ if (!(g >= 0 && g < grupos.length)) g = Math.floor(Math.random() * grupos.length); a.href = grupos[g]; }
-if (k) a.setAttribute("aria-label", "entrar al grupo de WhatsApp de la " + k.nombre);
+if (k) a.setAttribute("aria-label", "Entrar al grupo de WhatsApp de la " + k.nombre);
 
 /* temporizador: a los 10 segundos lo lleva al grupo, salvo que toque «espera» */
 /* si ya lo mandamos a WhatsApp en esta visita (recargó o volvió con «atrás»), no lo mandamos otra vez: solo queda el botón */
@@ -76,24 +76,24 @@ function abreGrupo(){
   marcaIdo();
   var w = null;
   try { w = window.open(a.href, "_blank"); } catch(e){}
-  if (w){ try { w.opener = null; } catch(e){} detener("listo, se abrió en otra pestaña"); timer.classList.add("ok"); return; }
-  if (leyendo){ detener("lo dejamos aquí para que sigas leyendo: entra con el botón cuando quieras"); timer.classList.add("ok"); return; }
-  detener("abriendo WhatsApp…"); location.href = a.href;
+  if (w){ try { w.opener = null; } catch(e){} detener("Listo, se abrió en otra pestaña"); timer.classList.add("ok"); return; }
+  if (leyendo){ detener("Lo dejamos aquí para que sigas leyendo: entra con el botón cuando quieras"); timer.classList.add("ok"); return; }
+  detener("Abriendo WhatsApp…"); location.href = a.href;
 }
 if (yaIdo){
   timer.hidden = false; timer.classList.add("parado", "ok"); parar.hidden = true;
-  timer.querySelector("small").textContent = "listo, entra cuando quieras con el botón";
+  timer.querySelector("small").textContent = "Listo, entra cuando quieras con el botón";
 } else if (!sinKasa) pend = setTimeout(arranca, espera);
 /* «espera» también queda anotado: si recarga después de pararlo, no lo mandamos solo */
-function para(foco){ clearTimeout(pend); pend = null; marcaIdo(); detener("listo, entra cuando quieras con el botón"); timer.classList.add("ok"); if (foco) a.focus(); }
+function para(foco){ clearTimeout(pend); pend = null; marcaIdo(); detener("Listo, entra cuando quieras con el botón"); timer.classList.add("ok"); if (foco) a.focus(); }
 parar.addEventListener("click", function(){ para(true); });
 /* para el botón del pase VIP: detiene el contador aunque todavía no haya arrancado, sin mover el foco ni la página */
 parar.lkPara = function(){ para(false); };
 /* el botón abre el grupo en otra pestaña: aquí queda dicho, no «abriendo…» para siempre */
-a.addEventListener("click", function(){ clearTimeout(pend); pend = null; marcaIdo(); if (id){ detener("listo, se abrió en otra pestaña"); timer.classList.add("ok"); } });
+a.addEventListener("click", function(){ clearTimeout(pend); pend = null; marcaIdo(); if (id){ detener("Listo, se abrió en otra pestaña"); timer.classList.add("ok"); } });
 if (reducido) arco.style.transition = "none";
 /* de vuelta desde WhatsApp con «atrás»: el texto ya no dice «abriendo…» */
-window.addEventListener("pageshow", function(e){ var sm = timer.querySelector("small"); if (e.persisted && !id && /abriendo/.test(sm.textContent)) sm.textContent = "listo, entra cuando quieras con el botón"; });
+window.addEventListener("pageshow", function(e){ var sm = timer.querySelector("small"); if (e.persisted && !id && /[Aa]briendo/.test(sm.textContent)) sm.textContent = "Listo, entra cuando quieras con el botón"; });
 })();
 
 /* Pase VIP (2026-12-10): debajo del grupo, el pase de su kasa. El botón pide al servidor el pago (con su correo y kasa) y, si falla, usa el link fijo. */
@@ -136,7 +136,7 @@ b.addEventListener("click", function(e){
   if (!window.fetch) return;
   e.preventDefault();
   if (yendo) return; yendo = true;
-  b.setAttribute("aria-busy", "true"); b.textContent = "un momento…";
+  b.setAttribute("aria-busy", "true"); b.textContent = "Un momento…";
   setTimeout(function(){ ir(); }, 6000);
   fetch("/api/vip", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kasa: kid, correo: correo }) })
     .then(function(r){ if (r.status === 410){ cerro = true; cerrado(); return null; } return r.json().catch(function(){ return {}; }); })

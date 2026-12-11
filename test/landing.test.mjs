@@ -179,14 +179,14 @@ test("ronda 2 y 4: cupos limitados, Rodrigo + Instagram, sin galería ni membres
   const app = await levantar({});
   try {
     const html = await (await fetch(app.url + "/")).text();
-    assert.equal((html.match(/<p class="cupos">cupos limitados<\/p>/g) || []).length, 2, "debajo de los dos contadores");
+    assert.equal((html.match(/<p class="cupos">Cupos limitados<\/p>/g) || []).length, 2, "debajo de los dos contadores");
     assert.doesNotMatch(html, /\d+ cupos/, "sin número de cupos");
     assert.doesNotMatch(html, /\/assets\/fotos\//, "la galería de La Komu pasa a la página oficial");
     assert.doesNotMatch(html, /¿y qué es La Komu\?/);
     assert.doesNotMatch(html, /class="dest"|class="tarjeta"/, "la membresía pasa a la página oficial");
     assert.doesNotMatch(html, /class="ig revela"/, "solo bootcamp: el Instagram va en la landing de La Komu");
     assert.doesNotMatch(html, />la comunidad</, "el menú ya no lleva a «la comunidad»");
-    assert.match(html, /<h2 id="h-reg">tu <span class="oro">camino al millón<\/span> empieza el martes 15<\/h2>/);
+    assert.match(html, /<h2 id="h-reg">Tu <span class="oro">camino al millón<\/span> empieza el martes 15<\/h2>/);
     assert.match(html, /data-paso="correo"[\s\S]*data-paso="whatsapp"[\s\S]*id="analiza"[\s\S]*data-paso="final"/, "correo y WhatsApp separados; Pablo analiza antes del final");
     assert.doesNotMatch(html, /data-paso="kasa"/, "la kasa ya no se elige");
     assert.ok(html.indexOf('id="dolor"') > 0 && html.indexOf('id="dolor"') < html.indexOf('id="webinar"'), "el dolor va antes de las 3 noches");
@@ -269,12 +269,12 @@ test("ronda 3: grupos repartidos parejo, el mismo correo no cambia de grupo, sin
     assert.equal((await fetch(app.url + "/api/registro", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...base, ocupacion: "otro" }) })).status, 422);
     const html = await (await fetch(app.url + "/")).text();
     assert.doesNotMatch(html, /otra cosa|prefiero no decirlo|no estoy seguro|saltar"/);
-    assert.match(html, /descubre tu kasa/);
-    assert.match(html, /<details class="leer"><summary>leer más<\/summary>/);
-    assert.match(html, /solo para unirte al grupo privado del bootcamp/);
+    assert.match(html, /Descubre tu kasa/);
+    assert.match(html, /<details class="leer"><summary>Leer más<\/summary>/);
+    assert.match(html, /Solo para unirte al grupo privado del bootcamp/);
     assert.match(html, /team@lakomu\.org/);
     const g = await (await fetch(app.url + "/gracias/")).text();
-    assert.match(g, /¡felicitaciones/);
+    assert.match(g, /¡Felicitaciones/);
     assert.match(g, /id="g-timer"/);
     assert.ok(g.includes(JSON.stringify(grupos)), "los links de la kasa van a la página de gracias");
   } finally { app.cerrar(); }

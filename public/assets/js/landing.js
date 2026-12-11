@@ -48,9 +48,9 @@ function pintar(){
   if (clave === previo) return;
   previo = clave;
   $$("[data-cd]").forEach(function(el){ el.classList.toggle("sin-cd", e.tipo !== "antes"); });
-  $$("[data-cd-kicker]").forEach(function(k){ k.textContent = e.tipo === "antes" && e.i > 0 ? "la noche " + (e.i+1) + " empieza en" : "empieza en"; });
+  $$("[data-cd-kicker]").forEach(function(k){ k.textContent = e.tipo === "antes" && e.i > 0 ? "La noche " + (e.i+1) + " empieza en" : "Empieza en"; });
   var html = "";
-  if (e.tipo === "antes" && e.i > 0) html = "<strong>la noche " + e.i + " ya pasó</strong> · " + (ahora() >= CIERRE ? "si te registraste, el link de la siguiente está en tu grupo y en tu correo" : "todavía llegas a las siguientes");
+  if (e.tipo === "antes" && e.i > 0) html = "<strong>La noche " + e.i + " ya pasó</strong> · " + (ahora() >= CIERRE ? "si te registraste, el link de la siguiente está en tu grupo y en tu correo" : "todavía llegas a las siguientes");
   if (e.tipo === "vivo") html = "<strong>en vivo ahora · noche " + (e.i+1) + "</strong> · si te registraste, el link está en el grupo y en tu correo";
   if (e.tipo === "paso") html = "<strong>ya pasó</strong> · quienes se registraron reciben la repetición por correo";
   $$("[data-cd-estado]").forEach(function(m){ m.innerHTML = html; });
@@ -74,7 +74,7 @@ pintar(); cerrar(); setInterval(function(){ pintar(); cerrar(); }, 1000);
 try {
   var zona = Intl.DateTimeFormat().resolvedOptions().timeZone;
   if (zona && zona !== "America/Lima" && zona !== "America/Bogota" && zona !== "America/Guayaquil"){
-    $("#hora-local").textContent = "en tu hora (" + zona.replace(/_/g," ") + "): " +
+    $("#hora-local").textContent = "En tu hora (" + zona.replace(/_/g," ") + "): " +
       new Intl.DateTimeFormat("es", {hour:"numeric", minute:"2-digit"}).format(new Date(NOCHES[0].ini));
   }
 } catch(e){}
@@ -108,12 +108,12 @@ if (cal){
   var celdaHoy = $('[data-f="' + hoy + '"]', cal); if (celdaHoy) celdaHoy.classList.add("hoy");
   var textoFalta = function(i){
     var t = ahora(), n = NOCHES[i];
-    if (t >= n.ini + DUR) return "ya pasó · te llega la repetición por correo";
-    if (t >= n.ini) return "en vivo ahora";
+    if (t >= n.ini + DUR) return "Ya pasó · te llega la repetición por correo";
+    if (t >= n.ini) return "En vivo ahora";
     var dias = Math.round((Date.parse(D.noches[i].fecha) - Date.parse(hoy)) / 86400000);
-    if (dias <= 0) return "es hoy, a las " + D.horaTexto;
-    if (dias === 1) return "es mañana";
-    return "faltan " + dias + " días";
+    if (dias <= 0) return "Es hoy, a las " + D.horaTexto;
+    if (dias === 1) return "Es mañana";
+    return "Faltan " + dias + " días";
   };
   $$("[data-falta]", cal).forEach(function(el){ el.textContent = textoFalta(+el.dataset.falta); });
   var e0 = estado(); selNoche(e0.tipo === "paso" ? 0 : e0.i);
@@ -129,7 +129,7 @@ if (hd && dh){
     img.src = x.f.src; img.alt = x.f.alt; img.width = x.f.w; img.height = x.f.h;
     $("#hi-cuenta").textContent = (pos + 1) + " / " + seq.length;
     $("#hi-titulo").textContent = h.titulo; $("#hi-texto").textContent = h.texto;
-    var fl = $("#hi-falta"); fl.hidden = !h.falta; fl.textContent = h.falta ? "vista de revisión · falta contar: " + h.falta : "";
+    var fl = $("#hi-falta"); fl.hidden = !h.falta; fl.textContent = h.falta ? "Vista de revisión · falta contar: " + h.falta : "";
     $$(".hi-flecha", dh).forEach(function(b){ b.hidden = seq.length < 2; });
   };
   var moverH = function(d){ pos = (pos + d + seq.length) % seq.length; pintarH(); };
@@ -162,7 +162,7 @@ if (adentro){
   adentro.addEventListener("click", function(ev){
     var t = ev.target.closest(".tarjeta, .dest"); if (!t) return;
     origen = t;
-    $("#d-img").src = t.dataset.img; $("#d-img").alt = "portada en pixel art de «" + t.dataset.titulo + "»";
+    $("#d-img").src = t.dataset.img; $("#d-img").alt = "Portada en pixel art de «" + t.dataset.titulo + "»";
     $("#d-grupo").textContent = t.dataset.grupo; $("#d-titulo").textContent = t.dataset.titulo; $("#d-linea").textContent = t.dataset.linea;
     if (typeof dlg.showModal === "function") dlg.showModal(); else dlg.setAttribute("open","");
   });
@@ -174,13 +174,13 @@ if (adentro){
 /* ---------- registro: onboarding por pasos en una ventana ---------- */
 var form = $("#form"), btn = $("#f-enviar"), t0 = Date.now();
 var MSG = {
-  nombre: "escribe tu nombre para saber cómo decirte",
-  correo: "revisa tu correo, parece que le falta algo",
-  wa: D.waObligatorio ? "pon tu WhatsApp con el código de tu país, por ejemplo +51 999 999 999" : "ponlo con el código de tu país, por ejemplo +51 999 999 999",
-  ocup: "elige la opción que más se parezca a lo que haces",
-  m18: "marca la casilla para confirmar que tienes 18 años o más",
-  perfil: "elige una opción para seguir",
-  espera: "cuéntanos en unas palabras qué esperas, para armar el bootcamp pensando en ti"
+  nombre: "Escribe tu nombre para saber cómo decirte",
+  correo: "Revisa tu correo, parece que le falta algo",
+  wa: D.waObligatorio ? "Pon tu WhatsApp con el código de tu país, por ejemplo +51 999 999 999" : "Ponlo con el código de tu país, por ejemplo +51 999 999 999",
+  ocup: "Elige la opción que más se parezca a lo que haces",
+  m18: "Marca la casilla para confirmar que tienes 18 años o más",
+  perfil: "Elige una opción para seguir",
+  espera: "Cuéntanos en unas palabras qué esperas, para armar el bootcamp pensando en ti"
 };
 function marcado(n){ var r = form.querySelector('input[name="' + n + '"]:checked'); return r ? r.value : ""; }
 function telLimpio(){
@@ -283,7 +283,7 @@ function mostrar(i){
   $("#onb-n").textContent = Math.min(num, TOTAL) + " de " + TOTAL;
   var p = PASOS[i];
   var nom = $("#f-nombre").value.trim().split(/\s+/)[0];
-  $$("[data-hola]", form).forEach(function(h){ h.textContent = nom ? "un gusto, " + nom + ". " : ""; });
+  $$("[data-hola]", form).forEach(function(h){ h.textContent = nom ? "Un gusto, " + nom + ". " : ""; });
   if (analizando) p.hidden = true; /* si cerró y reabrió mientras Pablo analiza, sigue la pantalla de Pablo */
   /* en el último paso el foco va al botón: si cae en la respuesta abierta, el teclado del celular se abre solo y tapa el video y el botón */
   var foco = p.dataset.paso === "final" ? btn : p.querySelector("input:checked") || p.querySelector("input:not([type=hidden]), textarea, select");
@@ -316,7 +316,7 @@ function seguir(){
   }
   /* al pasar al último paso se registra de verdad: ahí ya dice «ya estás registrado» */
   if (PASOS[actual + 1].dataset.paso === "final" && !registrado){
-    sig.setAttribute("aria-busy","true"); sig.disabled = true; sig.textContent = "registrando…";
+    sig.setAttribute("aria-busy","true"); sig.disabled = true; sig.textContent = "Registrando…";
     var an = $("#analiza"), t0a = Date.now(), msA = an ? Number(an.dataset.ms) || 3600 : 0;
     analizando = true; $("#onb-atras").disabled = true;
     if (an){
@@ -334,7 +334,7 @@ function seguir(){
       var espera = Math.max(0, msA - (Date.now() - t0a));
       setTimeout(function(){
       if (an){ an.hidden = true; $(".onb-pie").hidden = false; }
-      sig.removeAttribute("aria-busy"); sig.disabled = false; sig.textContent = "seguir"; analizando = false; $("#onb-atras").disabled = false;
+      sig.removeAttribute("aria-busy"); sig.disabled = false; sig.textContent = "Seguir"; analizando = false; $("#onb-atras").disabled = false;
       if (!ok){ p.hidden = false; var res = $("#resumen-err"); res.hidden = false; res.textContent = err; res.focus(); return; }
       $("#resumen-err").hidden = true;
       registrado = true; huellaReg = huella();
@@ -458,8 +458,8 @@ function enviar(conFinal, listo){
         return termina(true);
       }
       if ((x.st >= 500 || x.st === 429) && intento < 2){ intento++; return setTimeout(mandar, 1200 * intento); }
-      termina(false, x.j && x.j.error ? x.j.error : "no pudimos registrarte. intenta de nuevo en un momento");
-    }, function(){ if (intento < 2){ intento++; return setTimeout(mandar, 1200 * intento); } termina(false, "parece que se cortó la conexión. revisa tu internet e intenta de nuevo"); });
+      termina(false, x.j && x.j.error ? x.j.error : "No pudimos registrarte. Intenta de nuevo en un momento");
+    }, function(){ if (intento < 2){ intento++; return setTimeout(mandar, 1200 * intento); } termina(false, "Parece que se cortó la conexión. Revisa tu internet e intenta de nuevo"); });
   })();
 }
 
@@ -472,7 +472,7 @@ form.addEventListener("submit", function(e){
   if (malos.length){
     if (onb) mostrar(pasoDe(malos[0]));
     res.hidden = false;
-    res.textContent = malos.length === 1 ? "revisa un dato antes de seguir" : "revisa " + malos.length + " datos antes de seguir";
+    res.textContent = malos.length === 1 ? "Revisa un dato antes de seguir" : "Revisa " + malos.length + " datos antes de seguir";
     $(campos[malos[0]]).focus();
     return;
   }
