@@ -273,19 +273,31 @@ function dolorHtml(cfg) {
 </section>`;
 }
 
-/** 11-dic: video largo de Rodrigo en la landing, enmarcado (referencia: komusoftware.com). */
+/** 11-dic: video largo de Rodrigo en la 2ª sección de la landing: la «función» de la plaza de La Komu (marco con focos de marquesina, monedas pixel, barra por bloques). Referencia del marco: komusoftware.com. */
 function vslHtml(cfg) {
   const v = cfg.vsl;
   if (!v?.mostrar || !v.video) return "";
-  return `<!-- 2b · el video de Rodrigo -->
+  const titulo = esc(v.titulo || "").replace("primer millón", '<span class="oro">primer millón</span>');
+  const datos = (v.datos || []).map((d) => `<li><b>${esc(d.cifra)}</b><span>${esc(d.texto)}</span></li>`).join("");
+  const moneda = (c) => `<img class="vsl-moneda ${c}" src="/assets/img/analiza-moneda.webp" alt="" width="39" height="39" loading="lazy" decoding="async">`;
+  return `<!-- 2 · el video de Rodrigo -->
 <section class="vsl osc" id="video" aria-labelledby="h-vsl">
   <div class="wrap">
-    <div class="vsl-cab revela"><span class="ceja">${esc(v.ceja || "")}</span><h2 id="h-vsl">${esc(v.titulo || "")}</h2></div>
-    <div class="vsl-marco" data-vsl>
-      <video src="${esc(v.video)}"${v.poster ? ` poster="${esc(v.poster)}"` : ""} playsinline muted preload="none" width="1280" height="720" aria-label="video de Rodrigo, con subtítulos"></video>
-      <button class="vsl-play" type="button" data-vsl-play><span class="vsl-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></span><span><span class="vsl-largo">escúchalo </span>${esc(v.escuchar || "con sonido")}</span></button>
+    <div class="vsl-cab revela"><span class="ceja">${esc(v.ceja || "")}</span><h2 id="h-vsl">${titulo}</h2></div>
+    <div class="vsl-escena">
+      ${moneda("m1")}${moneda("m2")}${moneda("m3")}
+      <div class="vsl-marco" data-vsl>
+        <div class="vsl-luz" aria-hidden="true"></div>
+        <div class="vsl-pantalla">
+          <video src="${esc(v.video)}"${v.poster ? ` poster="${esc(v.poster)}"` : ""} playsinline muted preload="none" width="1280" height="720" aria-label="video de Rodrigo, con subtítulos"></video>
+          <button class="vsl-play" type="button" data-vsl-play><span class="vsl-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></span><span><span class="vsl-largo">escúchalo </span>${esc(v.escuchar || "con sonido")}</span></button>
+        </div>
+        <div class="vsl-luz abajo" aria-hidden="true"></div>
+      </div>
+      <div class="vsl-avance" aria-hidden="true"><div class="vsl-bloques"><i data-vsl-barra></i></div><span class="vsl-tiempo" data-vsl-tiempo>${esc(v.chip || "")}</span></div>
     </div>
-    <div class="vsl-pie"><span class="vsl-chip">${esc(v.chip || "")}</span><a class="btn" href="#registro" data-cta="video">${esc(v.boton || "regístrame gratis")}</a></div>
+    ${datos ? `<ul class="vsl-datos revela">${datos}</ul>` : ""}
+    <div class="vsl-pie"><a class="btn" href="#registro" data-cta="video">${esc(v.boton || "regístrame gratis")}</a></div>
   </div>
 </section>`;
 }

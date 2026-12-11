@@ -496,13 +496,21 @@ window.addEventListener("pageshow", function(e){
 })();
 
 /* 11-dic: el video largo de Rodrigo. Arranca solo y sin sonido cuando se ve (los subtítulos van en el video) y se pausa al salir;
-   al tocar «escúchalo con sonido» vuelve al inicio con sonido y controles. Con ahorro de datos o menos movimiento no arranca solo. */
+   al tocar «escúchalo con sonido» vuelve al inicio con sonido y controles. Con ahorro de datos o menos movimiento no arranca solo.
+   La barra por bloques y el tiempo siguen al video. */
 (function(){
   var m = document.querySelector("[data-vsl]"); if (!m) return;
   var v = m.querySelector("video"), b = m.querySelector("[data-vsl-play]");
-  var quieto = false;
+  var barra = document.querySelector("[data-vsl-barra]"), tiempo = document.querySelector("[data-vsl-tiempo]");
+  var quieto = false, sonando = false;
   try { quieto = (navigator.connection && navigator.connection.saveData) || matchMedia("(prefers-reduced-motion: reduce)").matches; } catch(e){}
-  var sonando = false;
+  function mmss(t){ t = Math.max(0, Math.floor(t || 0)); return Math.floor(t / 60) + ":" + ("0" + (t % 60)).slice(-2); }
+  v.addEventListener("timeupdate", function(){
+    if (!v.duration) return;
+    if (barra) barra.style.width = (100 * v.currentTime / v.duration).toFixed(2) + "%";
+    if (tiempo) tiempo.textContent = mmss(v.currentTime) + " / " + mmss(v.duration);
+  });
+  v.addEventListener("ended", function(){ if (!sonando) return; sonando = false; m.classList.remove("con-sonido"); v.controls = false; });
   b.addEventListener("click", function(){
     sonando = true; m.classList.add("con-sonido");
     v.muted = false; v.controls = true; v.preload = "auto";
@@ -519,4 +527,3 @@ window.addEventListener("pageshow", function(e){
     });
   }, { threshold: .5 }).observe(m);
 })();
-
