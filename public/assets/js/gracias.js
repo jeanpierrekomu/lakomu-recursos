@@ -38,6 +38,12 @@ var grupos = k && k.grupos && k.grupos.length ? k.grupos : [];
 if (!grupos.length){ try { grupos = JSON.parse($("g-grupos").textContent) || []; } catch(e){} }
 if (grupos.length){ if (!(g >= 0 && g < grupos.length)) g = Math.floor(Math.random() * grupos.length); a.href = grupos[g]; }
 if (k) a.setAttribute("aria-label", "Entrar al grupo de WhatsApp de la " + k.nombre);
+/* bot de WhatsApp (12-dic, Darío): el mensaje ya escrito lleva su nombre; el bot la reconoce por su número */
+var bot = $("g-bot");
+if (bot && n){
+  var pl = bot.getAttribute("data-mensaje") || "", num = bot.getAttribute("data-numero") || "";
+  if (pl && num) bot.href = "https://wa.me/" + num + "?text=" + encodeURIComponent(pl.replace("{nombre}", n));
+}
 
 /* temporizador: a los 10 segundos lo lleva al grupo, salvo que toque «espera» */
 /* si ya lo mandamos a WhatsApp en esta visita (recargó o volvió con «atrás»), no lo mandamos otra vez: solo queda el botón */
@@ -91,6 +97,8 @@ parar.addEventListener("click", function(){ para(true); });
 parar.lkPara = function(){ para(false); };
 /* el botón abre el grupo en otra pestaña: aquí queda dicho, no «abriendo…» para siempre */
 a.addEventListener("click", function(){ clearTimeout(pend); pend = null; marcaIdo(); if (id){ detener("Listo, se abrió en otra pestaña"); timer.classList.add("ok"); } });
+/* el botón del bot también abre WhatsApp: el contador ya no le cambia la página */
+if (bot) bot.addEventListener("click", function(){ para(false); });
 if (reducido) arco.style.transition = "none";
 /* de vuelta desde WhatsApp con «atrás»: el texto ya no dice «abriendo…» */
 window.addEventListener("pageshow", function(e){ var sm = timer.querySelector("small"); if (e.persisted && !id && /[Aa]briendo/.test(sm.textContent)) sm.textContent = "Listo, entra cuando quieras con el botón"; });
