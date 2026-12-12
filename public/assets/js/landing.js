@@ -6,11 +6,21 @@ var $ = function(s,c){ return (c||document).querySelector(s); }, $$ = function(s
 var params = new URLSearchParams(location.search);
 var reducido = window.matchMedia("(prefers-reduced-motion: reduce)");
 
+/* ---------- siempre abre arriba ---------- */
+/* si la persona ya había entrado y bajado, el navegador (y el de Instagram o WhatsApp) le devuelve la página donde la dejó:
+   quien toca el link de nuevo caía en la última sección. un link con # (por ejemplo #registro) sí va a su sección */
+try { if ("scrollRestoration" in history) history.scrollRestoration = "manual"; } catch(e){}
+function arriba(){ if (!location.hash) window.scrollTo(0, 0); }
+arriba();
+window.addEventListener("pageshow", function(e){ if (!e.persisted) arriba(); }); /* volver con «atrás» (página guardada tal cual) no se toca */
+
 /* ---------- UTM: se guardan al entrar (sobreviven si la persona navega dentro del sitio) ---------- */
 var UTM = ["utm_source","utm_medium","utm_campaign","utm_content"], utm = {};
 try { var prev = JSON.parse(sessionStorage.getItem("lk_utm") || "null"); } catch(e){ prev = null; }
-var hayUtm = UTM.some(function(k){ return params.get(k); });
-UTM.forEach(function(k){ utm[k] = ((hayUtm ? params.get(k) : prev && prev[k]) || "").trim().slice(0,100); });
+var llegan = {};
+try { params.forEach(function(v, k){ var kk = k.toLowerCase(); if (UTM.indexOf(kk) !== -1 && v && !llegan[kk]) llegan[kk] = v; }); } catch(e){} /* UTM_SOURCE o utm_source valen igual */
+var hayUtm = UTM.some(function(k){ return llegan[k]; });
+UTM.forEach(function(k){ utm[k] = ((hayUtm ? llegan[k] : prev && prev[k]) || "").trim().slice(0,100); });
 try { sessionStorage.setItem("lk_utm", JSON.stringify(utm)); } catch(e){}
 
 /* ---------- cuenta regresiva a las 3 noches ---------- */
@@ -38,18 +48,33 @@ function pintar(){
   if (clave === previo) return;
   previo = clave;
   $$("[data-cd]").forEach(function(el){ el.classList.toggle("sin-cd", e.tipo !== "antes"); });
-  $$("[data-cd-kicker]").forEach(function(k){ k.textContent = e.tipo === "antes" && e.i > 0 ? "la noche " + (e.i+1) + " empieza en" : "empieza en"; });
+  $$("[data-cd-kicker]").forEach(function(k){ k.textContent = e.tipo === "antes" && e.i > 0 ? "La noche " + (e.i+1) + " empieza en" : "Empieza en"; });
   var html = "";
-  if (e.tipo === "antes" && e.i > 0) html = "<strong>la noche " + e.i + " ya pasó</strong> · todavía llegas a las siguientes";
+  if (e.tipo === "antes" && e.i > 0) html = "<strong>La noche " + e.i + " ya pasó</strong> · " + (ahora() >= CIERRE ? "si te registraste, el link de la siguiente está en tu grupo y en tu correo" : "todavía llegas a las siguientes");
   if (e.tipo === "vivo") html = "<strong>en vivo ahora · noche " + (e.i+1) + "</strong> · si te registraste, el link está en el grupo y en tu correo";
   if (e.tipo === "paso") html = "<strong>ya pasó</strong> · quienes se registraron reciben la repetición por correo";
   $$("[data-cd-estado]").forEach(function(m){ m.innerHTML = html; });
 }
-pintar(); setInterval(pintar, 1000);
+/* ---------- cupos cerrados (reunión 9-dic): al empezar la noche 1 la página queda en pie, pero ya no registra ---------- */
+var CIERRE = D.cierre ? Date.parse(D.cierre) : NaN, cerrado = false;
+function cerrar(){
+  if (cerrado || !(ahora() >= CIERRE)) return;
+  cerrado = true;
+  document.documentElement.classList.add("cerrado");
+  /* los botones siguen llevando a #registro, donde se explica que ya cerró (el onboarding ya no se abre) */
+  $$('a.btn[href="#registro"]').forEach(function(a){ a.textContent = D.cerradoTexto; });
+  $$(".cupos").forEach(function(c){ c.textContent = D.cerradoTexto; });
+  var ab = $(".abrir-onb"); if (ab){ ab.textContent = D.cerradoTexto; ab.disabled = true; }
+  var intro = $(".reg-intro");
+  if (intro && D.cerradoDetalle){ var p = document.createElement("p"); p.className = "cerrado-detalle"; p.textContent = D.cerradoDetalle; intro.appendChild(p); }
+  var rf = $(".reg-form"); if (rf) rf.hidden = true;
+  if (window.__lkOnb && window.__lkOnb.open) window.__lkOnb.close();
+}
+pintar(); cerrar(); setInterval(function(){ pintar(); cerrar(); }, 1000);
 try {
   var zona = Intl.DateTimeFormat().resolvedOptions().timeZone;
   if (zona && zona !== "America/Lima" && zona !== "America/Bogota" && zona !== "America/Guayaquil"){
-    $("#hora-local").textContent = "en tu hora (" + zona.replace(/_/g," ") + "): " +
+    $("#hora-local").textContent = "En tu hora (" + zona.replace(/_/g," ") + "): " +
       new Intl.DateTimeFormat("es", {hour:"numeric", minute:"2-digit"}).format(new Date(NOCHES[0].ini));
   }
 } catch(e){}
@@ -83,12 +108,12 @@ if (cal){
   var celdaHoy = $('[data-f="' + hoy + '"]', cal); if (celdaHoy) celdaHoy.classList.add("hoy");
   var textoFalta = function(i){
     var t = ahora(), n = NOCHES[i];
-    if (t >= n.ini + DUR) return "ya pasó · te llega la repetición por correo";
-    if (t >= n.ini) return "en vivo ahora";
+    if (t >= n.ini + DUR) return "Ya pasó · te llega la repetición por correo";
+    if (t >= n.ini) return "En vivo ahora";
     var dias = Math.round((Date.parse(D.noches[i].fecha) - Date.parse(hoy)) / 86400000);
-    if (dias <= 0) return "es hoy, a las " + D.horaTexto;
-    if (dias === 1) return "es mañana";
-    return "faltan " + dias + " días";
+    if (dias <= 0) return "Es hoy, a las " + D.horaTexto;
+    if (dias === 1) return "Es mañana";
+    return "Faltan " + dias + " días";
   };
   $$("[data-falta]", cal).forEach(function(el){ el.textContent = textoFalta(+el.dataset.falta); });
   var e0 = estado(); selNoche(e0.tipo === "paso" ? 0 : e0.i);
@@ -104,7 +129,7 @@ if (hd && dh){
     img.src = x.f.src; img.alt = x.f.alt; img.width = x.f.w; img.height = x.f.h;
     $("#hi-cuenta").textContent = (pos + 1) + " / " + seq.length;
     $("#hi-titulo").textContent = h.titulo; $("#hi-texto").textContent = h.texto;
-    var fl = $("#hi-falta"); fl.hidden = !h.falta; fl.textContent = h.falta ? "vista de revisión · falta contar: " + h.falta : "";
+    var fl = $("#hi-falta"); fl.hidden = !h.falta; fl.textContent = h.falta ? "Vista de revisión · falta contar: " + h.falta : "";
     $$(".hi-flecha", dh).forEach(function(b){ b.hidden = seq.length < 2; });
   };
   var moverH = function(d){ pos = (pos + d + seq.length) % seq.length; pintarH(); };
@@ -137,7 +162,7 @@ if (adentro){
   adentro.addEventListener("click", function(ev){
     var t = ev.target.closest(".tarjeta, .dest"); if (!t) return;
     origen = t;
-    $("#d-img").src = t.dataset.img; $("#d-img").alt = "portada en pixel art de «" + t.dataset.titulo + "»";
+    $("#d-img").src = t.dataset.img; $("#d-img").alt = "Portada en pixel art de «" + t.dataset.titulo + "»";
     $("#d-grupo").textContent = t.dataset.grupo; $("#d-titulo").textContent = t.dataset.titulo; $("#d-linea").textContent = t.dataset.linea;
     if (typeof dlg.showModal === "function") dlg.showModal(); else dlg.setAttribute("open","");
   });
@@ -149,18 +174,26 @@ if (adentro){
 /* ---------- registro: onboarding por pasos en una ventana ---------- */
 var form = $("#form"), btn = $("#f-enviar"), t0 = Date.now();
 var MSG = {
-  nombre: "escribe tu nombre para saber cómo decirte",
-  correo: "revisa tu correo, parece que le falta algo",
-  wa: D.waObligatorio ? "pon tu WhatsApp con el código de tu país, por ejemplo +51 999 999 999" : "ponlo con el código de tu país, por ejemplo +51 999 999 999",
-  ocup: "elige la opción que más se parezca a lo que haces",
-  m18: "este bootcamp es solo para mayores de 18",
-  perfil: "elige una opción para seguir"
+  nombre: "Escribe tu nombre para saber cómo decirte",
+  correo: "Revisa tu correo, parece que le falta algo",
+  wa: D.waObligatorio ? "Pon tu WhatsApp con el código de tu país, por ejemplo +51 999 999 999" : "Ponlo con el código de tu país, por ejemplo +51 999 999 999",
+  ocup: "Elige la opción que más se parezca a lo que haces",
+  m18: "Marca la casilla para confirmar que tienes 18 años o más",
+  perfil: "Elige una opción para seguir",
+  espera: "Cuéntanos en unas palabras qué esperas, para armar el bootcamp pensando en ti"
 };
 function marcado(n){ var r = form.querySelector('input[name="' + n + '"]:checked'); return r ? r.value : ""; }
-function telLimpio(){ return $("#f-wa").value.replace(/[\s().-]/g,""); }
+function telLimpio(){
+  var v = $("#f-wa").value.replace(/[\s().-]/g,"");
+  /* «51987654321» (con el 51 pegado, sin +) en Perú: se le quita el 51 en vez de dar error */
+  if (v.charAt(0) !== "+" && $("#f-pais").value === "51" && /^519\d{8}$/.test(v)) v = v.slice(2);
+  return v;
+}
 var reglas = {
   nombre: function(){ var v = $("#f-nombre").value.trim(); return v.length >= 2 && v.length <= 60 && /^[\p{L}][\p{L}\p{M} '’.-]*$/u.test(v); },
-  correo: function(){ var v = $("#f-correo").value.trim(); return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) && v.length <= 120; },
+  /* la misma regla que el servidor (CORREO en server/validar.mjs): si no, «josé@gmail.com» o «juan@gmail.com.» pasaban acá y el
+     servidor los rechazaba recién después de las preguntas, con un aviso que no decía qué dato corregir */
+  correo: function(){ var v = $("#f-correo").value.trim().toLowerCase(); return /^[a-z0-9!#$%&'*+/=?^_`{|}~-]+(\.[a-z0-9!#$%&'*+/=?^_`{|}~-]+)*@([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+(xn--[a-z0-9-]{2,}|[a-z]{2,})$/.test(v) && v.length <= 120 && v.indexOf("@") <= 64; },
   wa: function(){
     var v = telLimpio(); if (!v) return !D.waObligatorio;
     var cod = $("#f-pais").value;
@@ -188,14 +221,16 @@ Object.keys(campos).forEach(function(k){
 form.addEventListener("change", function(e){ if (e.target.name === "ocupacion"){ tocado.ocup = true; validar("ocup", true); } });
 $("#f-pais").addEventListener("change", function(){ if (telLimpio()) { tocado.wa = true; validar("wa", true); } });
 var esp = $("#f-espera");
-esp.addEventListener("input", function(){ $("#c-espera").textContent = esp.value.length + " / 280"; });
+/* 11-dic (Rodrigo): la pregunta abierta del final ya no se puede saltar */
+function esperaOk(mostrar){ var ok = esp.value.trim().length >= 3; if (mostrar || esp.getAttribute("aria-invalid") === "true"){ $("#e-espera").textContent = ok ? "" : MSG.espera; esp.setAttribute("aria-invalid", String(!ok)); } return ok; }
+esp.addEventListener("input", function(){ $("#c-espera").textContent = esp.value.length + " / 280"; esperaOk(false); });
 function e164(){ var v = telLimpio(); if (!v) return ""; if (v.charAt(0) === "+") return v; return "+" + $("#f-pais").value + v.replace(/^0+/,""); }
 
 /* pasos: el formulario se muda a una ventana y se responde de a una pregunta */
 var TODOS = $$(".paso-f", form), actual = 0, onb = null, sig = $("#onb-sig");
 var CAMPOS_PASO = {nombre:["nombre"], correo:["correo"], whatsapp:["wa","m18"], ocupacion:["ocup"], final:[]};
 var leadEnviado = false;
-var registrado = false, terminado = false;
+var registrado = false, terminado = false, analizando = false, huellaReg = "", ultimo = {kasa:"", grupo:-1};
 /* ramas: una pregunta con data-si solo aparece si lo contestado antes coincide */
 function respuesta(campo){ return campo === "ocupacion" ? marcado("ocupacion") : marcado("p_" + campo); }
 function toca(p){
@@ -236,6 +271,7 @@ function mostrar(i){
   i = actual;
   TODOS.forEach(function(p){ p.hidden = p !== PASOS[i]; });
   var ultimo = i === PASOS.length - 1;
+  if (!ultimo) $$(".kv video", form).forEach(function(vd){ try { vd.pause(); } catch(e){} });
   sig.hidden = ultimo; btn.hidden = !ultimo;
   $("#onb-atras").disabled = i === 0;
   /* reunión 9-dic: las primeras preguntas avanzan rápido y luego más despacio */
@@ -247,8 +283,10 @@ function mostrar(i){
   $("#onb-n").textContent = Math.min(num, TOTAL) + " de " + TOTAL;
   var p = PASOS[i];
   var nom = $("#f-nombre").value.trim().split(/\s+/)[0];
-  $$("[data-hola]", form).forEach(function(h){ h.textContent = nom ? "un gusto, " + nom + ". " : ""; });
-  var foco = p.querySelector("input:checked") || p.querySelector("input:not([type=hidden]), textarea, select");
+  $$("[data-hola]", form).forEach(function(h){ h.textContent = nom ? "Un gusto, " + nom + ". " : ""; });
+  if (analizando) p.hidden = true; /* si cerró y reabrió mientras Pablo analiza, sigue la pantalla de Pablo */
+  /* en el último paso el foco va al botón: si cae en la respuesta abierta, el teclado del celular se abre solo y tapa el video y el botón */
+  var foco = p.dataset.paso === "final" ? btn : p.querySelector("input:checked") || p.querySelector("input:not([type=hidden]), textarea, select");
   if (foco && onb && onb.open) setTimeout(function(){ foco.focus({preventScroll:true}); }, 30);
 }
 function perfil(){
@@ -278,21 +316,29 @@ function seguir(){
   }
   /* al pasar al último paso se registra de verdad: ahí ya dice «ya estás registrado» */
   if (PASOS[actual + 1].dataset.paso === "final" && !registrado){
-    sig.setAttribute("aria-busy","true"); sig.disabled = true; sig.textContent = "registrando…";
+    sig.setAttribute("aria-busy","true"); sig.disabled = true; sig.textContent = "Registrando…";
     var an = $("#analiza"), t0a = Date.now(), msA = an ? Number(an.dataset.ms) || 3600 : 0;
+    analizando = true; $("#onb-atras").disabled = true;
     if (an){
       p.hidden = true; an.hidden = false; $(".onb-pie").hidden = true;
+      cargaEscena();
       var lis = $$("li", an);
       lis.forEach(function(li, j){ li.classList.remove("ok"); setTimeout(function(){ li.classList.add("ok"); }, (j + 1) * msA / (lis.length + 1)); });
+      /* barra de carga de videojuego: se llena por bloques hasta el 100 % */
+      var bloques = $$(".a-bloques i", an), pct = $(".a-pct", an);
+      var pinta = function(){ var x = Math.min(100, Math.round((Date.now() - t0a) / msA * 100)), n = Math.floor(x / 100 * bloques.length);
+        bloques.forEach(function(b, j){ b.classList.toggle("ok", j < n); }); if (pct) pct.textContent = x + "%"; return x; };
+      pinta(); var ivA = setInterval(function(){ if (pinta() >= 100 || an.hidden) clearInterval(ivA); }, 90);
     }
     enviar(false, function(ok, err){
       var espera = Math.max(0, msA - (Date.now() - t0a));
       setTimeout(function(){
       if (an){ an.hidden = true; $(".onb-pie").hidden = false; }
-      sig.removeAttribute("aria-busy"); sig.disabled = false; sig.textContent = "seguir";
+      sig.removeAttribute("aria-busy"); sig.disabled = false; sig.textContent = "Seguir"; analizando = false; $("#onb-atras").disabled = false;
       if (!ok){ p.hidden = false; var res = $("#resumen-err"); res.hidden = false; res.textContent = err; res.focus(); return; }
       $("#resumen-err").hidden = true;
-      registrado = true;
+      registrado = true; huellaReg = huella();
+      marcarRegistroAds();
       var nom = $("#f-nombre").value.trim().split(/\s+/)[0];
       var fe = $("#f-felic"); fe.dataset.base = fe.dataset.base || fe.textContent;
       fe.textContent = (nom ? nom + ", " : "") + fe.dataset.base;
@@ -303,24 +349,28 @@ function seguir(){
   }
   mostrar(actual + 1);
 }
+/* la escena pixel art de «Pablo analiza» se baja recién cuando se abre el registro (no pesa en la primera carga) */
+function cargaEscena(){ $$("#analiza img[data-src]").forEach(function(im){ im.src = im.getAttribute("data-src"); im.removeAttribute("data-src"); }); }
 function abrirOnb(){
-  if (!onb) return false;
+  if (!onb || cerrado) return false;
+  cargaEscena();
   if (!onb.open){ if (typeof onb.showModal === "function") onb.showModal(); else onb.setAttribute("open",""); }
   mostrar(actual);
   return true;
 }
 if (typeof HTMLDialogElement === "function"){
   onb = document.createElement("dialog");
+  window.__lkOnb = onb;
   onb.className = "onb"; onb.id = "onb"; onb.setAttribute("aria-labelledby", "onb-titulo");
   document.body.appendChild(onb); onb.appendChild(form);
   form.classList.add("modo-pasos");
   $(".reg-form").hidden = true; $(".tarj").classList.add("solo");
   var ab = $(".abrir-onb"); ab.hidden = false; ab.addEventListener("click", abrirOnb);
   sig.addEventListener("click", seguir);
-  $("#onb-atras").addEventListener("click", function(){ if (actual > 0) mostrar(actual - 1); });
+  $("#onb-atras").addEventListener("click", function(){ if (actual > 0 && !analizando) mostrar(actual - 1); });
   $("#onb-cerrar").addEventListener("click", function(){ onb.close(); });
   /* si ya quedó registrado y cierra la ventana, igual lo llevamos a gracias para que entre al grupo */
-  onb.addEventListener("close", function(){ if (registrado && !terminado){ terminado = true; location.assign("/gracias/"); } });
+  onb.addEventListener("close", function(){ if (registrado && !terminado){ terminado = true; irAGracias(); } });
   onb.addEventListener("click", function(e){ if (e.target === onb) onb.close(); });
   form.addEventListener("keydown", function(e){
     if (e.key === "Enter" && e.target.tagName !== "TEXTAREA" && e.target.type !== "submit" && actual < PASOS.length - 1){ e.preventDefault(); seguir(); }
@@ -360,26 +410,56 @@ function datosForm(){
     utm_source: utm.utm_source, utm_medium: utm.utm_medium, utm_campaign: utm.utm_campaign, utm_content: utm.utm_content
   };
 }
+/* píxel de Meta: el registro cuenta una sola vez, al quedar registrado (Lead y CompleteRegistration, para que los ads elijan cuál optimizar) */
+var marcado_ads = false;
+function marcarRegistroAds(){
+  if (marcado_ads || typeof window.fbq !== "function") return;
+  marcado_ads = true;
+  var id = "reg-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  try {
+    window.fbq("track", "Lead", {content_name: "camino al millon"}, {eventID: id + "-l"});
+    window.fbq("track", "CompleteRegistration", {content_name: "camino al millon", status: true}, {eventID: id + "-r"});
+  } catch(e){}
+}
+/* POST con tiempo máximo: con señal mala el fetch puede no responder nunca y la pantalla quedaría colgada */
+function postJson(url, cuerpo, ms){
+  return new Promise(function(ok, mal){
+    var ctl = typeof AbortController === "function" ? new AbortController() : null, fin = false;
+    var t = setTimeout(function(){ if (fin) return; fin = true; try { if (ctl) ctl.abort(); } catch(e){} mal(new Error("tiempo")); }, ms);
+    function cierra(f, v){ if (fin) return; fin = true; clearTimeout(t); f(v); }
+    var op = {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(cuerpo), credentials:"same-origin"};
+    if (ctl) op.signal = ctl.signal;
+    fetch(url, op).then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ cierra(ok, {st:r.status, j:j}); }); }, function(e){ cierra(mal, e); });
+  });
+}
+function huella(){ var d = datosForm(); return JSON.stringify([d.nombre, d.correo, d.whatsapp, d.ocupacion, d.perfil]); }
+/* gracias recibe la kasa y el grupo también por el # de la dirección: sessionStorage puede estar bloqueado (modo privado, navegadores de apps) */
+function irAGracias(){
+  var h = ultimo.kasa ? "#k=" + encodeURIComponent(ultimo.kasa) + (ultimo.grupo >= 0 ? "&g=" + ultimo.grupo : "") : "";
+  location.assign("/gracias/" + h);
+}
 function enviar(conFinal, listo){
   var datos = datosForm();
   if (!conFinal){ datos.espera = ""; datos.marketing = false; }
-  var intento = 0;
+  var intento = 0, hecho = false;
+  function termina(ok, err){ if (hecho) return; hecho = true; listo(ok, err); }
   (function mandar(){
-    fetch("/api/registro", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(datos), credentials:"same-origin"})
-      .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ return {st:r.status, j:j}; }); })
-      .then(function(x){
-        if (x.st >= 200 && x.st < 300 && x.j.ok){
-          try {
-            sessionStorage.setItem("lk_nombre", datos.nombre.split(/\s+/)[0]);
-            if (typeof x.j.grupo === "number") sessionStorage.setItem("lk_grupo", String(x.j.grupo));
-            if (x.j.kasa) sessionStorage.setItem("lk_kasa", x.j.kasa);
-          } catch(e){}
-          return listo(true);
-        }
-        if ((x.st >= 500 || x.st === 429) && intento < 2){ intento++; return setTimeout(mandar, 1200 * intento); }
-        listo(false, x.j && x.j.error ? x.j.error : "no pudimos registrarte. intenta de nuevo en un momento");
-      })
-      .catch(function(){ if (intento < 2){ intento++; return setTimeout(mandar, 1200 * intento); } listo(false, "parece que se cortó la conexión. revisa tu internet e intenta de nuevo"); });
+    postJson("/api/registro", datos, 10000).then(function(x){
+      if (x.st >= 200 && x.st < 300 && x.j.ok){
+        var kc = x.j.kasa || x.j.casa;
+        if (kc) ultimo.kasa = kc;
+        if (typeof x.j.grupo === "number") ultimo.grupo = x.j.grupo;
+        try {
+          sessionStorage.setItem("lk_nombre", datos.nombre.split(/\s+/)[0]);
+          if (datos.correo) sessionStorage.setItem("lk_correo", String(datos.correo).trim().toLowerCase());
+          if (typeof x.j.grupo === "number") sessionStorage.setItem("lk_grupo", String(x.j.grupo));
+          if (kc) sessionStorage.setItem("lk_kasa", kc);
+        } catch(e){}
+        return termina(true);
+      }
+      if ((x.st >= 500 || x.st === 429) && intento < 2){ intento++; return setTimeout(mandar, 1200 * intento); }
+      termina(false, x.j && x.j.error ? x.j.error : "No pudimos registrarte. Intenta de nuevo en un momento");
+    }, function(){ if (intento < 2){ intento++; return setTimeout(mandar, 1200 * intento); } termina(false, "Parece que se cortó la conexión. Revisa tu internet e intenta de nuevo"); });
   })();
 }
 
@@ -392,7 +472,7 @@ form.addEventListener("submit", function(e){
   if (malos.length){
     if (onb) mostrar(pasoDe(malos[0]));
     res.hidden = false;
-    res.textContent = malos.length === 1 ? "revisa un dato antes de seguir" : "revisa " + malos.length + " datos antes de seguir";
+    res.textContent = malos.length === 1 ? "Revisa un dato antes de seguir" : "Revisa " + malos.length + " datos antes de seguir";
     $(campos[malos[0]]).focus();
     return;
   }
@@ -400,14 +480,59 @@ form.addEventListener("submit", function(e){
     var falta = activos().filter(function(p){ return !perfilOk(p, true); })[0];
     if (falta){ mostrar(activos().indexOf(falta)); return; }
   }
+  if (!esperaOk(true)){ esp.focus(); return; }
   res.hidden = true;
   enviando = true; btn.setAttribute("aria-busy","true"); btn.disabled = true;
   /* ya registrado: el último paso solo suma la respuesta abierta y la casilla. si falla, igual sigue a gracias */
-  var hayExtra = esp.value.trim() || $("#f-mkt").checked;
-  if (registrado && !hayExtra){ terminado = true; location.assign("/gracias/"); return; }
+  var hayExtra = esp.value.trim() || $("#f-mkt").checked || (registrado && huella() !== huellaReg); /* o si cambió sus respuestas después de registrarse */
+  if (registrado && !hayExtra){ terminado = true; irAGracias(); return; }
   enviar(true, function(ok, err){
-    if (ok || registrado){ terminado = true; location.assign("/gracias/"); return; }
+    if (ok) marcarRegistroAds();
+    /* un respiro antes de salir para que el evento del píxel alcance a irse */
+    if (ok || registrado){ terminado = true; setTimeout(irAGracias, typeof window.fbq === "function" ? 300 : 0); return; }
     enviando = false; btn.removeAttribute("aria-busy"); btn.disabled = false; res.hidden = false; res.textContent = err; res.focus();
   });
 });
+/* volver con «atrás» desde gracias (bfcache): el botón no se queda en «un momento…» */
+window.addEventListener("pageshow", function(e){
+  if (!e.persisted || !enviando) return;
+  enviando = false; terminado = false; btn.removeAttribute("aria-busy"); btn.disabled = false;
+});
+})();
+
+/* 11-dic: el video largo de Rodrigo. Arranca solo y sin sonido cuando se ve (los subtítulos van en el video) y se pausa al salir;
+   al tocar «escúchalo con sonido» vuelve al inicio con sonido y controles. Con ahorro de datos o menos movimiento no arranca solo.
+   La barra por bloques y el tiempo siguen al video. */
+(function(){
+  var m = document.querySelector("[data-vsl]"); if (!m) return;
+  var v = m.querySelector("video"), b = m.querySelector("[data-vsl-play]");
+  var barra = document.querySelector("[data-vsl-barra]"), tiempo = document.querySelector("[data-vsl-tiempo]");
+  var quieto = false, sonando = false;
+  /* en celular, la versión liviana (540p, ~11 MB en vez de 22): la mayoría llega de los anuncios con datos móviles */
+  try { var mv = v.getAttribute("data-movil"); if (mv && matchMedia("(max-width: 760px)").matches) v.src = mv; } catch(e){}
+  try { quieto = (navigator.connection && navigator.connection.saveData) || matchMedia("(prefers-reduced-motion: reduce)").matches; } catch(e){}
+  function mmss(t){ t = Math.max(0, Math.floor(t || 0)); return Math.floor(t / 60) + ":" + ("0" + (t % 60)).slice(-2); }
+  v.addEventListener("timeupdate", function(){
+    if (!v.duration) return;
+    if (barra) barra.style.width = (100 * v.currentTime / v.duration).toFixed(2) + "%";
+    if (tiempo) tiempo.textContent = mmss(v.currentTime) + " / " + mmss(v.duration);
+  });
+  v.addEventListener("ended", function(){ if (!sonando) return; sonando = false; m.classList.remove("con-sonido"); v.controls = false; });
+  b.addEventListener("click", function(){
+    sonando = true; m.classList.add("con-sonido");
+    v.muted = false; v.controls = true; v.preload = "auto";
+    try { v.currentTime = 0; } catch(e){}
+    var p = v.play(); if (p && p.catch) p.catch(function(){});
+    try { if (window.fbq) fbq("trackCustom", "VideoRodrigo"); } catch(e){}
+  });
+  if (!("IntersectionObserver" in window)) return;
+  new IntersectionObserver(function(es){
+    es.forEach(function(e){
+      if (sonando) { if (!e.isIntersecting && !v.paused) v.pause(); return; }
+      if (quieto) return; /* con ahorro de datos o menos movimiento no arranca solo, pero sí se pausa al salir si lo puso con sonido */
+      /* «metadata» y no «auto»: si la persona sigue de largo, el navegador deja de bajar el video en vez de traérselo entero */
+      if (e.isIntersecting) { v.preload = "metadata"; var p = v.play(); if (p && p.catch) p.catch(function(){}); }
+      else if (!v.paused) v.pause();
+    });
+  }, { threshold: .5 }).observe(m);
 })();

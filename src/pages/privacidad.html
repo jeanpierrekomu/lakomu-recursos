@@ -3,10 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>aviso de privacidad · bootcamp {{nombre}} · La Komu</title>
+<title>Aviso de privacidad · bootcamp {{nombre}} · La Komu</title>
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#101130">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="{{@/assets/img/favicon-192.png}}" type="image/png" sizes="192x192">
 <link rel="icon" href="{{@/assets/img/favicon.svg}}" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <style>{{{css}}}</style>
 </head>
 <body>
@@ -14,44 +17,46 @@
 <main class="doc osc">
   <div class="caja">
     {{#if privacidadBorrador}}<p class="resumen-err" role="note">BORRADOR v2 · 6-dic-2026 · pendiente de aprobación de Legal. No publicar con este aviso.</p>{{/if}}
-    <h1>aviso de privacidad del bootcamp {{nombre}}</h1>
-    <p>versión {{avisoVersion}}</p>
+    <h1>Aviso de privacidad del bootcamp {{nombre}}</h1>
+    <p>Versión {{avisoVersion}}</p>
 
-    <h2>quién trata tus datos</h2>
+    <h2>Quién trata tus datos</h2>
     <p>{{organiza}}, RUC {{ruc}} («La Komu»). Contacto para cualquier tema de datos: <a href="mailto:{{contacto}}">{{contacto}}</a>.</p>
 
-    <h2>qué datos</h2>
-    <p>tu nombre, correo, número de WhatsApp, a qué te dedicas, la confirmación de que eres mayor de 18, si aceptas recibir novedades, de qué enlace llegaste (parámetros UTM) y, si la contestas, tu respuesta a «qué esperas obtener de este bootcamp».</p>
+    <h2>Qué datos</h2>
+    <p>Tu nombre, correo, número de WhatsApp, a qué te dedicas, la confirmación de que eres mayor de 18, si aceptas recibir novedades, de qué enlace llegaste (parámetros UTM) y, si la contestas, tu respuesta a «qué esperas obtener de este bootcamp».</p>
 
-    <h2>para qué</h2>
+    <h2>Para qué</h2>
     <ul>
-      <li>registrarte en el bootcamp gratis {{nombre}} ({{fechasTexto}} de 2026, {{horaTexto}} hora Lima), mandarte la confirmación, el link, los recordatorios y la repetición;</li>
-      <li>invitarte al grupo de WhatsApp del bootcamp, por donde salen los avisos y el link de cada noche;</li>
-      <li>preparar las clases: las respuestas a «qué esperas obtener» se leen en conjunto, se guardan separadas de tu nombre y correo y no se usan para vender;</li>
-      <li>saber por qué canal llegaste, para medir la campaña;</li>
-      <li>solo si marcas la casilla de novedades: escribirte sobre La Komu y Pablo, incluido avisarte cuando abramos La Komu.</li>
+      <li>Registrarte en el bootcamp gratis {{nombre}} ({{fechasTexto}} de 2026, {{horaTexto}} hora Lima), mandarte la confirmación, el link, los recordatorios y la repetición;</li>
+      <li>Invitarte al grupo de WhatsApp del bootcamp, por donde salen los avisos y el link de cada noche;</li>
+      <li>Preparar las clases: las respuestas a «qué esperas obtener» se leen en conjunto, se guardan separadas de tu nombre y correo y no se usan para vender;</li>
+      <li>Saber por qué canal llegaste, para medir la campaña;</li>
+      <li>Según lo que respondes al registrarte, asignarte una de las 3 casas de La Komu (ahorrador, emprendedor o inversionista) y su grupo de WhatsApp;</li>
+      <li>Solo si marcas la casilla de novedades: escribirte sobre La Komu y Pablo, incluido avisarte cuando abramos La Komu.</li>
     </ul>
 
-    <h2>quién más los procesa</h2>
+    <h2>Quién más los procesa</h2>
     <ul>
       <li>Brevo (Francia): base de contactos y correos.</li>
       <li>Google (Estados Unidos): calendario y YouTube, si ves la transmisión por ahí.</li>
       <li>Zoom (Estados Unidos): la sala del bootcamp.</li>
       <li>Meta / WhatsApp (Estados Unidos): el grupo del bootcamp.</li>
+      <li>Meta (Estados Unidos): el píxel de Meta en esta página mide las visitas y los registros que llegan desde los anuncios de Instagram y Facebook. Meta lo cruza con su propia información para medir y mostrar los anuncios.</li>
       <li>Hostinger: el servidor que aloja esta página.</li>
     </ul>
-    <p>eso implica enviar tus datos fuera del Perú.</p>
+    <p>Eso implica enviar tus datos fuera del Perú.</p>
 
-    <h2>cuánto tiempo</h2>
-    <p>si no marcas la casilla de novedades, borramos tus datos 30 días después del bootcamp ({{borradoTexto}}). las respuestas a «qué esperas obtener» se borran en esa misma fecha. si la marcas, los guardamos hasta que te des de baja.</p>
+    <h2>Cuánto tiempo</h2>
+    <p>Si no marcas la casilla de novedades, borramos tus datos 30 días después del bootcamp ({{borradoTexto}}). Las respuestas a «qué esperas obtener» se borran en esa misma fecha. Si la marcas, los guardamos hasta que te des de baja.</p>
 
-    <h2>tus derechos</h2>
-    <p>puedes pedir acceso, corrección, cancelación u oposición escribiendo a <a href="mailto:{{contacto}}">{{contacto}}</a>. también puedes darte de baja de las novedades desde cualquier correo.</p>
+    <h2>Tus derechos</h2>
+    <p>Puedes pedir acceso, corrección, cancelación u oposición escribiendo a <a href="mailto:{{contacto}}">{{contacto}}</a>. también puedes darte de baja de las novedades desde cualquier correo.</p>
 
-    <h2>edad</h2>
-    <p>el bootcamp es solo para mayores de 18. si nos enteramos de que se registró un menor, borramos sus datos.</p>
+    <h2>Edad</h2>
+    <p>El bootcamp es solo para mayores de 18. Si nos enteramos de que se registró un menor, borramos sus datos.</p>
 
-    <p style="margin-top:48px"><a class="enl" href="/">volver al registro</a></p>
+    <p style="margin-top:48px"><a class="enl" href="/">Volver al registro</a></p>
   </div>
 </main>
 </body>
