@@ -211,5 +211,12 @@ button.kpi.hi:hover{border-color:var(--crema)}
 .preg h3{font:500 16px/1.35 var(--H);margin-bottom:4px}
 .preg .ch{display:block;margin-bottom:14px}
 .preg .ch small{display:block;margin-top:4px}
+.crm .ver-rec{display:inline-block;margin-top:6px;padding:0;border:0;background:none;color:var(--ok);font:600 12.5px/1.4 inherit;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.crm tr.ficha td{background:rgba(251,169,32,.06);padding:14px 16px 16px}
+.crm .rec{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px 22px;counter-reset:rec}
+.crm .rec li{display:flex;flex-direction:column;gap:2px;font-size:13px;line-height:1.35}
+.crm .rec li span{color:var(--muted)}
+.crm .rec li b{font-weight:600}
+.crm .por{margin:12px 0 0;font-size:13px;line-height:1.45}
 .crm em.vip{display:inline-block;margin-left:8px;padding:1px 7px;border-radius:999px;background:#FBA920;color:#101130;font:700 10.5px/1.6 var(--X);letter-spacing:.06em;vertical-align:2px}
 .tbl .sub{display:block;font-size:12.5px;color:var(--muted);font-weight:400}

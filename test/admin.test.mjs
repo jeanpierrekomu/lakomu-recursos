@@ -228,6 +228,13 @@ test("fichas: nombre (con apellido), correo en minúsculas, WhatsApp, kasa y UTM
   assert.deepEqual(fichas(null), []);
 });
 
+test("fichas (11-dic): trae lo que contestó en cada pregunta del registro, solo las que contestó", () => {
+  const preguntas = [{ id: "emprender", atributo: "QUIERE_EMPRENDER" }, { id: "invertir", atributo: "INVERTIR_AHORA" }, { id: "dolor", atributo: "DOLOR_PLATA" }];
+  const [x] = fichas([{ email: "a@b.co", attributes: { OCUPACION: "dependiente", QUIERE_EMPRENDER: "idea", INVERTIR_AHORA: "ya" } }], { preguntas });
+  assert.deepEqual(x.r, { emprender: "idea", invertir: "ya" });
+  assert.equal("r" in fichas([{ email: "c@d.co", attributes: {} }], { preguntas })[0], false, "sin respuestas no hay r");
+});
+
 test("API registrados: pide la clave, trae nombre y WhatsApp, «a medias» sin los que ya terminaron, comprimido y no-store", async () => {
   const pedidas = [];
   const impl = async (u) => {
@@ -256,6 +263,10 @@ test("API registrados: pide la clave, trae nombre y WhatsApp, «a medias» sin l
     assert.equal(j.registrados[0].w, "+51987654321");
     assert.equal(j.registrados[0].g, "ahorrador 1");
     assert.deepEqual(j.aMedias.map((x) => x.n), ["Luis"], "Ana ya terminó: no sale en a medias");
+    // 11-dic: el panel recibe las preguntas (con sus opciones) y la regla de las kasas para mostrar el recorrido y el porqué
+    assert.ok(j.preguntas.some((q) => q.id === "emprender" && q.opciones.some((o) => o[0] === "idea")));
+    assert.deepEqual(j.reglas.lista.map((c) => c.id), ["emprendedor", "inversionista", "ahorrador"]);
+    assert.equal(j.reglas.porDefecto, "ahorrador");
 
     // con gzip (lo que pide el navegador) llega comprimido y se lee igual
     const crudo = await new Promise((ok, mal) => {

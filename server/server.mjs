@@ -628,7 +628,7 @@ export async function crearApp(env = process.env, opciones = {}) {
       const forzar = url.searchParams.has("refrescar");
       const [c, medias] = await Promise.all([contactos(forzar), contactosMedias(forzar)]);
       if (!c.contactos) return json(res, 502, { ok: false, error: c.error || "no se pudo leer Brevo" });
-      const cfgF = { attrNombre: cola.brevo.attrNombre, attrWhatsapp: cola.brevo.attrWhatsapp, attrFecha: metricasCfg.attrFecha };
+      const cfgF = { attrNombre: cola.brevo.attrNombre, attrWhatsapp: cola.brevo.attrWhatsapp, attrFecha: metricasCfg.attrFecha, preguntas: preguntasPerfil };
       const registrados = fichas(c.contactos, cfgF);
       await vip.refrescar();
       const conVip = vip.correos();
@@ -641,6 +641,9 @@ export async function crearApp(env = process.env, opciones = {}) {
         actualizado: new Date(c.t).toISOString(),
         registrados,
         vipSueltos,
+        // para armar el recorrido de cada persona y explicar por qué cayó en su kasa (11-dic, Rodrigo)
+        preguntas: preguntasPerfil.map((q) => ({ id: q.id, pregunta: q.pregunta, si: q.si || null, opciones: q.opciones || [] })),
+        reglas: { porDefecto: cfgCasas?.porDefecto || "", lista: (cfgCasas?.lista || []).map((c) => ({ id: c.id, cuando: c.cuando || [] })) },
         // null: no hay lista de incompletos configurada
         aMedias: cola.brevo.listIdIncompletos ? fichas(medias || [], { ...cfgF, attrFecha: null, aparte: ya }) : null,
       });
