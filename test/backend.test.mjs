@@ -502,26 +502,24 @@ test("casaDe: toda combinación de respuestas cae en una de las 3 casas", async 
   assert.equal(casaDe(casas, undefined, undefined), "ahorrador");
 });
 
-test("reparto: alterna entre los 2 grupos, el mismo correo no cambia y tras reiniciar sigue parejo", async () => {
+test("reparto (12-dic): llena primero el grupo 1 hasta el cupo y después el 2; el mismo correo no cambia y tras reiniciar sigue la cuenta", async () => {
   const b = await brevoFalso();
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), "lkb-"));
   const dep = (i) => ({ ocupacion: "dependiente", perfil: { invertir: "primero_ordenarme", emprender: "no" }, correo: `d${i}@ejemplo.com` });
   const grupoDe = async (app, o) => (await (await registro(app, o)).json()).grupo;
-  let app = await levantar(envBrevo(b, { DATA_DIR: dir }));
+  let app = await levantar(envBrevo(b, { DATA_DIR: dir, GRUPO_CUPO: "6" }));
   const vistos = {};
   for (let i = 0; i < 10; i++) vistos[i] = await grupoDe(app, dep(i));
-  assert.deepEqual(Object.values(vistos).slice(0, 4), [0, 1, 0, 1]);
-  assert.equal(Object.values(vistos).filter((g) => g === 0).length, 5);
+  assert.deepEqual(Object.values(vistos), [0, 0, 0, 0, 0, 0, 1, 1, 1, 1], "6 al grupo 1 (el cupo) y recién ahí al 2");
   assert.equal(await grupoDe(app, dep(3)), vistos[3], "el que vuelve sigue en su grupo");
   app.cerrar();
-  app = await levantar(envBrevo(b, { DATA_DIR: dir }));
+  app = await levantar(envBrevo(b, { DATA_DIR: dir, GRUPO_CUPO: "6" }));
   try {
     assert.equal(await grupoDe(app, dep(3)), vistos[3], "tras reiniciar, el mismo correo no cambia de grupo");
-    assert.equal(await grupoDe(app, dep(0)), vistos[0]);
+    assert.equal(await grupoDe(app, dep(7)), vistos[7]);
     const nuevos = [];
-    for (let i = 100; i < 110; i++) nuevos.push(await grupoDe(app, dep(i)));
-    assert.equal(nuevos.filter((g) => g === 0).length, 5, "los nuevos siguen repartiéndose parejo, sin volver a empezar por el grupo 1");
-    assert.equal(nuevos[0], 0, "continúa donde iba (10 asignados antes → el 11.º va al grupo 1)");
+    for (let i = 100; i < 106; i++) nuevos.push(await grupoDe(app, dep(i)));
+    assert.deepEqual(nuevos, [1, 1, 0, 1, 0, 1], "recuerda la cuenta: llena el 2 hasta 6 y, con los 2 en el cupo, va al que tenga menos");
   } finally { app.cerrar(); b.cerrar(); }
 });
 

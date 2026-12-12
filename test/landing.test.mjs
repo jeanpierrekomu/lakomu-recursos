@@ -264,8 +264,8 @@ test("ronda 3: grupos repartidos parejo, el mismo correo no cambia de grupo, sin
     const manda = async (correo, extra = {}) => (await fetch(app.url + "/api/registro", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...base, correo, ...extra }) })).json();
     const r = [];
     for (let i = 0; i < 7; i++) r.push((await manda(`p${i}@ejemplo.com`)).grupo);
-    assert.deepEqual(r, [0, 1, 0, 1, 0, 1, 0], "base es «negocio» → kasa del emprendedor, sus 2 grupos por turno");
-    assert.equal((await manda("p1@ejemplo.com", { espera: "algo", marketing: true })).grupo, 1, "el último paso no mueve el reparto");
+    assert.deepEqual(r, [0, 0, 0, 0, 0, 0, 0], "base es «negocio» → kasa del emprendedor; llena primero su grupo 1");
+    assert.equal((await manda("p1@ejemplo.com", { espera: "algo", marketing: true })).grupo, 0, "el último paso no mueve el reparto");
     assert.equal((await fetch(app.url + "/api/registro", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...base, ocupacion: "otro" }) })).status, 422);
     const html = await (await fetch(app.url + "/")).text();
     assert.doesNotMatch(html, /otra cosa|prefiero no decirlo|no estoy seguro|saltar"/);
@@ -299,16 +299,16 @@ test("casas: cada casa reparte entre sus grupos, la casa va a Brevo y gracias la
     WHATSAPP_GRUPOS_EMPRENDEDOR: "https://chat.whatsapp.com/EM1,https://chat.whatsapp.com/EM2",
     WHATSAPP_GRUPOS_INVERSIONISTA: "https://chat.whatsapp.com/IN1,https://chat.whatsapp.com/IN2",
   };
-  const app = await levantar(env);
+  const app = await levantar({ ...env, GRUPO_CUPO: "2" });
   try {
     const manda = async (correo, extra) => (await fetch(app.url + "/api/registro", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...base, correo, ...extra }) })).json();
     const inv = { ocupacion: "dependiente", perfil: { rubro: "sistemas", emprender: "no", ahorroMes: "300_800", invertir: "ya", experiencia: "nunca", meta: "bolsa" } };
     const aho = { ocupacion: "dependiente", perfil: { rubro: "sistemas", emprender: "no", ahorroMes: "menos_300", invertir: "primero_ordenarme", dolor: "deudas", meta: "dinero" } };
     const r1 = await manda("i1@ejemplo.com", inv), r2 = await manda("i2@ejemplo.com", inv), r3 = await manda("i3@ejemplo.com", inv);
     const a1 = await manda("a1@ejemplo.com", aho);
-    assert.deepEqual([r1.casa, r1.grupo, r2.grupo, r3.grupo], ["inversionista", 0, 1, 0], "el inversionista alterna entre sus 2 grupos");
+    assert.deepEqual([r1.casa, r1.grupo, r2.grupo, r3.grupo], ["inversionista", 0, 0, 1], "con cupo 2: los 2 primeros al grupo 1, el 3.º al grupo 2");
     assert.deepEqual([a1.casa, a1.grupo], ["ahorrador", 0], "cada casa lleva su propia cuenta");
-    assert.equal((await manda("i2@ejemplo.com", { ...inv, espera: "algo" })).grupo, 1, "el último paso no lo cambia de grupo");
+    assert.equal((await manda("i3@ejemplo.com", { ...inv, espera: "algo" })).grupo, 1, "el último paso no lo cambia de grupo");
     const cola = await fs.readdir(path.join(app.dir, "cola"));
     const regs = await Promise.all(cola.map(async (f) => JSON.parse(await fs.readFile(path.join(app.dir, "cola", f), "utf8"))));
     const i1 = regs.find((x) => x.correo === "i1@ejemplo.com");
@@ -532,7 +532,7 @@ test("reunión 9-dic: la kasa la deciden las reglas aprobadas (formulario.casas)
     const r = [];
     for (let i = 0; i < 3; i++) r.push(await (await manda(`k${i}@ejemplo.com`)).json());
     assert.deepEqual(r.map((x) => [x.kasa, x.casa]), Array(3).fill(["emprendedor", "emprendedor"]));
-    assert.deepEqual(r.map((x) => x.grupo), [0, 1, 0], "los 2 grupos de su kasa, por turno");
+    assert.deepEqual(r.map((x) => x.grupo), [0, 0, 0], "primero se llena el grupo 1 de su kasa");
     assert.equal((await (await manda("z@ejemplo.com", { kasa: "inversionista", casa: "inversionista" })).json()).kasa, "emprendedor", "no se puede elegir la kasa desde afuera");
   } finally { app.cerrar(); }
   const c = contactoBrevo({ ...base, correo: "a@b.co", utm: {}, perfilAtributos: { CASA: "ahorrador", GRUPO: "ahorrador 1" } }, { attrNombre: "N", attrWhatsapp: "W", attrFechaRegistro: "F", listId: 1 });

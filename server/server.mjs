@@ -154,7 +154,7 @@ export async function crearApp(env = process.env, opciones = {}) {
     },
   });
   await cola.iniciar();
-  const reparto = new Reparto({ dir: env.DATA_DIR || path.join(RAIZ, "data"), log });
+  const reparto = new Reparto({ dir: env.DATA_DIR || path.join(RAIZ, "data"), log, cupo: Number(env.GRUPO_CUPO) > 0 ? Number(env.GRUPO_CUPO) : 1000 });
   await reparto.iniciar();
   const visitas = new Visitas({ dir: env.DATA_DIR || path.join(RAIZ, "data"), log });
   await visitas.iniciar();
@@ -473,7 +473,7 @@ export async function crearApp(env = process.env, opciones = {}) {
     return json(res, 200, { ok: true });
   }
 
-  // Cada casa reparte por turno entre sus grupos y el mismo correo siempre cae en el mismo (también después de un reinicio: ver grupos.mjs).
+  // Cada casa llena primero su grupo 1 y después el 2 (12-dic, Rodrigo); el mismo correo siempre cae en el mismo (también después de un reinicio: ver grupos.mjs).
   function grupoDe(correo, casa) {
     const bolsa = casa && porCasa[casa]?.propios ? casa : "_general";
     const n = bolsa === "_general" ? gruposWhatsappGenerales : porCasa[casa].grupos.length;
@@ -490,7 +490,8 @@ export async function crearApp(env = process.env, opciones = {}) {
     const lista = (casa && porCasa[casa]?.grupos?.length ? porCasa[casa].grupos : gruposWhatsapp(env));
     if (!lista.length) return "/gracias/";
     const n = Number(m?.[2]);
-    const i = Number.isInteger(n) && n >= 1 && n <= lista.length ? n - 1 : Math.floor(Math.random() * lista.length);
+    // sin número (contacto sin GRUPO): el grupo que se está llenando ahora en esa casa
+    const i = Number.isInteger(n) && n >= 1 && n <= lista.length ? n - 1 : (porCasa[casa]?.propios ? reparto.libre(casa, lista.length) : 0);
     return lista[i];
   }
 
