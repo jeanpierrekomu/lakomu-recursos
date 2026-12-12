@@ -801,3 +801,5 @@ h1 .oro,h2 .oro{color:var(--oro)}
 .gv-cab::after{content:"";flex-basis:100%;order:0;height:0}
 .g-vip .g-vip-ceja{order:-1}
 @media (max-width:899px){.g-vip .g-vip-ceja{margin:0 auto 14px;padding:7px 14px;font-size:11.5px;letter-spacing:.1em}}
+/* celulares chicos (320–380 px): el botón del pase y los de compartir bajan de línea en vez de cortarse o salirse */
+@media (max-width:380px){.g-vip .g-vip-btn{white-space:normal;text-align:center;font-size:14px;padding:15px 14px;gap:8px}.botones .btn{white-space:normal;text-align:center;max-width:100%}.gracias-pag .paso{flex-wrap:wrap}}
