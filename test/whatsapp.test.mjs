@@ -175,8 +175,10 @@ test("gracias: el botón del bot sale solo con WHATSAPP_BOT=prendido, con el men
   assert.equal(mensajeBot(cfg.whatsappBot.mensaje, "Ana"), "hola, soy Ana 👋 quiero el link de mi grupo 🙌");
 
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), "bot-app-"));
-  for (const [env, sale] of [[{ WHATSAPP_BOT: "prendido" }, true], [{}, false]]) {
-    const app = await crearApp({ DATA_DIR: dir, MODO: "prueba", WHATSAPP_GRUPOS_AHORRADOR: "https://chat.whatsapp.com/AH1", WHATSAPP_GRUPOS_EMPRENDEDOR: "https://chat.whatsapp.com/EM1", WHATSAPP_GRUPOS_INVERSIONISTA: "https://chat.whatsapp.com/IN1", ...env }, { log: silencio, sinWorker: true });
+  // 12-dic: config puede apagar el botón (botonEnGracias: false) aunque el bot siga prendido
+  assert.equal(botWhatsapp({ whatsappBot: { ...cfg.whatsappBot, botonEnGracias: false } }, { WHATSAPP_BOT: "prendido" }).botWaHref, "");
+  for (const [env, boton, sale] of [[{ WHATSAPP_BOT: "prendido" }, true, true], [{}, true, false], [{ WHATSAPP_BOT: "prendido" }, false, false]]) {
+    const app = await crearApp({ DATA_DIR: dir, MODO: "prueba", WHATSAPP_GRUPOS_AHORRADOR: "https://chat.whatsapp.com/AH1", WHATSAPP_GRUPOS_EMPRENDEDOR: "https://chat.whatsapp.com/EM1", WHATSAPP_GRUPOS_INVERSIONISTA: "https://chat.whatsapp.com/IN1", ...env }, { log: silencio, sinWorker: true, ajustarCfg: (c) => { c.whatsappBot.botonEnGracias = boton; } });
     await new Promise((ok) => app.server.listen(0, "127.0.0.1", ok));
     const html = await (await fetch(`http://127.0.0.1:${app.server.address().port}/gracias/`)).text();
     app.cerrar();

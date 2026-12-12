@@ -62,11 +62,11 @@ export function ics(cfg, ahora = new Date()) {
   ].map(plegar).join("\r\n") + "\r\n";
 }
 
-/** Botón del bot de WhatsApp en gracias (12-dic): solo con el bot prendido y un número. Sin nombre, el mensaje dice «hola 👋 me acabo…». */
+/** Botón del bot de WhatsApp en gracias (12-dic): solo con el bot prendido y un número, y si config no lo apaga (whatsappBot.botonEnGracias: false). Sin nombre, el mensaje dice «hola 👋 me acabo…». */
 export function botWhatsapp(cfg, env) {
   const b = cfg.whatsappBot || {};
   const numero = String(b.numero || "").replace(/\D/g, "");
-  if (String(env.WHATSAPP_BOT || "").trim().toLowerCase() !== "prendido" || !/^\d{8,15}$/.test(numero) || !b.mensaje) return { botWaHref: "", botWaNumero: "", botWaMensaje: "", botWaBoton: "", botWaAyuda: "" };
+  if (b.botonEnGracias === false || String(env.WHATSAPP_BOT || "").trim().toLowerCase() !== "prendido" || !/^\d{8,15}$/.test(numero) || !b.mensaje) return { botWaHref: "", botWaNumero: "", botWaMensaje: "", botWaBoton: "", botWaAyuda: "" };
   return {
     botWaHref: `https://wa.me/${numero}?text=` + encodeURIComponent(mensajeBot(b.mensaje, "")),
     botWaNumero: numero, botWaMensaje: b.mensaje, botWaBoton: b.boton || "Recibe el link de tu grupo por WhatsApp", botWaAyuda: b.ayuda || "",

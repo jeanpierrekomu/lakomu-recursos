@@ -825,7 +825,9 @@ h1 .oro,h2 .oro{color:var(--oro)}
 .g-tarj h2{font:700 20px/1.2 var(--H);letter-spacing:0;text-transform:none;color:var(--crema)}
 .g-tarj p{margin-top:8px;font-size:15px;line-height:1.5;color:var(--lav)}
 .g-tarj .botones{display:flex;flex-wrap:wrap;gap:10px;margin-top:auto;padding-top:18px}
-.g-tarj .botones .btn{flex:1 1 auto}
+.g-tarj .botones .btn{flex:1 1 auto;gap:8px;border-radius:999px}
+.b-ico{flex:none;width:18px;height:18px;fill:currentColor}
+.b-ico.traz{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .g-aviso{display:flex;gap:12px;align-items:flex-start;margin-top:12px;padding:16px 18px;border-radius:var(--radio);background:rgba(255,247,230,.06);line-height:1.5}
 .g-aviso::before{content:"";flex:none;width:22px;height:16px;margin-top:4px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 16' fill='none' stroke='%23FBA920' stroke-width='2' stroke-linejoin='round'%3E%3Crect x='1' y='1' width='20' height='14' rx='1'/%3E%3Cpath d='M1.5 2l9.500 7 9.500-7'/%3E%3C/svg%3E") center/contain no-repeat}
 .gk-icono.escudo{width:auto;height:auto;background:none;box-shadow:none;border-radius:0}
