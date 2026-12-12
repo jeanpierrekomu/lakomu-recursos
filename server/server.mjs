@@ -15,6 +15,7 @@ import { validarRegistro, OCUPACIONES } from "./validar.mjs";
 import { Cola } from "./cola.mjs";
 import { Reparto } from "./grupos.mjs";
 import { Recordatorios } from "./recordatorio.mjs";
+import { BotWhatsapp } from "./whatsapp.mjs";
 import { Visitas, contactosDeLista, totalDeLista, resumen, diaLima, PERIODOS, fichas } from "./metricas.mjs";
 import { Vip, cobrosVip, verificarWhop, leerPago, marcarBrevo, crearCheckout } from "./vip.mjs";
 
@@ -171,7 +172,20 @@ export async function crearApp(env = process.env, opciones = {}) {
   });
   await recordatorios.iniciar();
   if (!opciones.sinWorker) recordatorios.arrancar();
-  const purgarTodo = async () => { if (await cola.purgar(cfg.borradoDatos)) await reparto.purgar(); await recordatorios.purgar(cfg.borradoDatos); };
+  // Bot de WhatsApp (el de Darío, 12-dic): solo responde a quien le escribe desde el botón de gracias.
+  // Necesita WAZEND_APIKEY y WAZEND_SESSION, y solo responde con WHATSAPP_BOT=prendido.
+  const bot = new BotWhatsapp({
+    dir: env.DATA_DIR || path.join(RAIZ, "data"), log, fetchImpl: opciones.fetchImpl, ahora: opciones.ahora, dormir: opciones.dormir,
+    wazend: { baseUrl: env.WAZEND_BASE_URL || "https://usapablo.wazend.net", apiKey: env.WAZEND_APIKEY || "", sesion: env.WAZEND_SESSION || "" },
+    brevo: { apiUrl: cola.brevo.apiUrl, apiKey: cola.brevo.apiKey, listId: cola.brevo.listId, timeoutMs: cola.brevo.timeoutMs },
+    prendido: String(env.WHATSAPP_BOT || "").trim().toLowerCase() === "prendido",
+    excluir: String(env.WHATSAPP_BOT_EXCLUIR || "").split(","),
+    sitio: env.SITE_URL || "https://lakomu.org",
+    corte: env.WHATSAPP_BOT_CORTE ? Date.parse(env.WHATSAPP_BOT_CORTE) : undefined,
+  });
+  await bot.iniciar();
+  if (!opciones.sinWorker && bot.activo()) bot.arrancar();
+  const purgarTodo = async () => { if (await cola.purgar(cfg.borradoDatos)) await reparto.purgar(); await recordatorios.purgar(cfg.borradoDatos); await bot.purgar(cfg.borradoDatos); };
   await purgarTodo();
   const purga = setInterval(() => { purgarTodo().catch(() => {}); }, 6 * 3600 * 1000);
   purga.unref?.();
@@ -611,7 +625,7 @@ export async function crearApp(env = process.env, opciones = {}) {
       if (req.method !== "POST") return json(res, 405, { ok: false });
       return avisoWhop(req, res);
     }
-    if (p === "/healthz") return json(res, cerrando ? 503 : 200, { ok: true, ...(await cola.estado()), recordatorios: recordatorios.activo() ? recordatorios.estado() : "apagado" });
+    if (p === "/healthz") return json(res, cerrando ? 503 : 200, { ok: true, ...(await cola.estado()), recordatorios: recordatorios.activo() ? recordatorios.estado() : "apagado", whatsappBot: bot.estado() });
     if (p === "/api/admin/metricas") {
       { const a = autorizado(req); if (a !== true) return rechazoAdmin(res, a); }
       if (!cola.listo()) return json(res, 503, { ok: false, error: "Brevo no está configurado (BREVO_API_KEY y BREVO_LIST_ID)" });
@@ -714,6 +728,7 @@ export async function crearApp(env = process.env, opciones = {}) {
       await Promise.race([cerrado, new Promise((ok) => { tope = setTimeout(ok, topeMs); })]);
       clearTimeout(tope);
       recordatorios.parar();
+      await bot.parar();
       clearInterval(purga); clearInterval(limpieza);
       await cola.cerrar(Math.max(500, hasta + 2000 - Date.now())); // una vuelta a Brevo a medias se termina; lo demás queda en cola/
       await visitas.parar();
@@ -731,8 +746,8 @@ export async function crearApp(env = process.env, opciones = {}) {
   server.headersTimeout = 66000;
   // cerrar(): el cierre inmediato de las pruebas. Corta también las conexiones keep-alive (si no, una que estaba en uso al cerrar
   // deja vivo el proceso de la prueba ~65 s, lo que dura keepAliveTimeout).
-  const cerrar = () => { cola.parar(); visitas.parar(); recordatorios.parar(); clearInterval(purga); clearInterval(limpieza); server.close(); server.closeAllConnections?.(); };
-  return { server, cola, ctx, visitas, recordatorios, reparto, apagar, cerrar };
+  const cerrar = () => { cola.parar(); visitas.parar(); recordatorios.parar(); bot.parar(); clearInterval(purga); clearInterval(limpieza); server.close(); server.closeAllConnections?.(); };
+  return { server, cola, ctx, visitas, recordatorios, reparto, bot, apagar, cerrar };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

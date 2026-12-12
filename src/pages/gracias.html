@@ -48,6 +48,10 @@
       <a class="btn grande g-wa" id="g-grupo" href="{{grupoUrl}}" target="_blank" rel="noopener">Entrar al grupo de WhatsApp</a>
       <button class="g-parar" type="button" id="g-parar" hidden>Espera, primero quiero ver lo demás</button>
       {{/if}}
+      {{#if botWaHref}}
+      <a class="btn linea g-bot" id="g-bot" href="{{botWaHref}}" data-numero="{{botWaNumero}}" data-mensaje="{{botWaMensaje}}" target="_blank" rel="noopener">👉 {{botWaBoton}}</a>
+      <p class="g-bot-ayuda">{{botWaAyuda}}</p>
+      {{/if}}
       {{#unless grupoUrl}}
       <p class="btn grande" aria-disabled="true">El grupo de WhatsApp se abre pronto</p>
       <p class="g-nota">Falta configurar WHATSAPP_GRUPOS. esta caja solo aparece en modo prueba</p>

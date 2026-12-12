@@ -924,6 +924,13 @@
     "metaRegistros": 10000,
     "maxPorGrupo": 1024
   },
+  "whatsappBot": {
+    "_nota": "12-dic (Darío): botón en gracias que abre WhatsApp con el mensaje ya escrito; la persona le escribe al bot y el bot le responde con el link de su grupo (server/whatsapp.mjs). Solo sale con WHATSAPP_BOT=prendido. {nombre} = su primer nombre",
+    "numero": "51989246847",
+    "boton": "Recibe el link de tu grupo por WhatsApp",
+    "ayuda": "Solo toca «enviar» en WhatsApp y te respondemos con tu link",
+    "mensaje": "hola, soy {nombre} 👋 me acabo de registrar en lakomu.org al bootcamp \"camino al millón\" y quiero el link de mi grupo 🙌"
+  },
   "vip": {
     "mostrar": true,
     "_nota": "llamada Hugo–Rodrigo del 2026-12-10: Pase VIP de US$ 10, mismo precio en las 3 kasas, lo que incluye cambia por kasa. Se vende hasta que empieza la noche 1. No se agenda nada todavía: los datos para agendar se dan en el bootcamp. Los US$ 10 se descuentan de la membresía. El cobro de cada kasa va en Dokploy (VIP_WHOP_AHORRADOR, _EMPRENDEDOR, _INVERSIONISTA: plan_… o el link de Whop). Una kasa sin «incluye» o sin cobro no muestra el bloque. Qué incluye cada kasa: lo pasó Darío el 2026-12-10.",

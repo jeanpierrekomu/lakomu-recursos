@@ -62,6 +62,21 @@ export function ics(cfg, ahora = new Date()) {
   ].map(plegar).join("\r\n") + "\r\n";
 }
 
+/** Botón del bot de WhatsApp en gracias (12-dic): solo con el bot prendido y un número. Sin nombre, el mensaje dice «hola 👋 me acabo…». */
+export function botWhatsapp(cfg, env) {
+  const b = cfg.whatsappBot || {};
+  const numero = String(b.numero || "").replace(/\D/g, "");
+  if (String(env.WHATSAPP_BOT || "").trim().toLowerCase() !== "prendido" || !/^\d{8,15}$/.test(numero) || !b.mensaje) return { botWaHref: "", botWaNumero: "", botWaMensaje: "", botWaBoton: "", botWaAyuda: "" };
+  return {
+    botWaHref: `https://wa.me/${numero}?text=` + encodeURIComponent(mensajeBot(b.mensaje, "")),
+    botWaNumero: numero, botWaMensaje: b.mensaje, botWaBoton: b.boton || "Recibe el link de tu grupo por WhatsApp", botWaAyuda: b.ayuda || "",
+  };
+}
+export function mensajeBot(plantilla, nombre) {
+  const n = String(nombre || "").trim();
+  return n ? plantilla.replace("{nombre}", n) : plantilla.replace(/,? ?soy \{nombre\} ?/, " ");
+}
+
 export function contexto(cfg, env, css) {
   const siteUrl = (env.SITE_URL || "http://localhost:3000").replace(/\/$/, "");
   const produccion = env.MODO === "produccion";
@@ -145,6 +160,7 @@ export function contexto(cfg, env, css) {
     nochesGraciasHtml: cfg.noches.map((n, i) => `<li><span class="gn-n">Noche ${i + 1} · ${esc(n.dia)}</span><b>${esc(n.titulo || n.tema)}</b></li>`).join(""),
     googleCalUrl: googleCalUrl(cfg),
     compartirUrl: "https://wa.me/?text=" + encodeURIComponent(compartirTxt),
+    ...botWhatsapp(cfg, env),
     borradoTexto: new Intl.DateTimeFormat("es-PE", { day: "numeric", month: "long", year: "numeric", timeZone: "America/Lima" }).format(borrado),
     datosJson: JSON.stringify({ noches: noches.map((n) => ({ inicio: n.inicio, dia: n.dia, fecha: n.fecha })), duracionMin: cfg.duracionMin, desfaseMs: cfg.desfaseUTC * 3600000, horaTexto: cfg.horaTexto, cierre: cfg.sala.cierreRegistro || "", cerradoTexto: cfg.sala.cerradoTexto || "cupos cerrados", cerradoDetalle: cfg.sala.cerradoDetalle || "", waObligatorio: cfg.formulario.whatsappObligatorio }).replace(/</g, "\\u003c"),
     jsonld: JSON.stringify({

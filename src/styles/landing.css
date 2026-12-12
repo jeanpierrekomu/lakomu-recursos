@@ -474,6 +474,10 @@ h1 .oro,h2 .oro{color:var(--oro)}
 .g-wa{display:flex;justify-content:center;width:100%;margin-top:20px}
 .g-parar{display:block;margin:14px auto 0;background:none;border:0;color:var(--lav);font:inherit;font-size:14px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .g-nota{margin-top:10px;color:var(--lav);font-size:14px}
+.g-bot{display:flex;justify-content:center;width:100%;margin-top:12px;white-space:normal;text-align:center}
+.btn.linea.g-bot{color:var(--crema)}
+.btn.linea.g-bot:hover{color:var(--noche)}
+.g-bot-ayuda{margin:8px 0 0;color:var(--lav);font-size:14px;text-align:center}
 /* casas: «descubre tu casa» y la revelación */
 .g-wa[hidden]{display:none}
 .g-casa{margin-top:22px;padding:22px 20px;border-radius:var(--radio);background:rgba(16,17,48,.55);border:1px dashed var(--oro);text-align:center;animation:entra-arriba .45s ease}
