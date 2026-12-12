@@ -321,8 +321,8 @@ export async function crearApp(env = process.env, opciones = {}) {
       return json(res, 410, { ok: false, cerrado: true, error: cfg.sala.cerradoDetalle || "el registro ya cerró" });
     }
     const origen = req.headers.origin;
-    if (origen && origenPermitido && produccion && origen !== origenPermitido) return json(res, 403, { ok: false, error: "origen no permitido" });
-    if (!pasaLimite(ipDe(req), "registro")) return json(res, 429, { ok: false, error: "muchos intentos seguidos. espera un minuto e intenta de nuevo" });
+    if (origen && origenPermitido && produccion && origen !== origenPermitido) return json(res, 403, { ok: false, error: "Origen no permitido" });
+    if (!pasaLimite(ipDe(req), "registro")) return json(res, 429, { ok: false, error: "Muchos intentos seguidos. Espera un minuto e intenta de nuevo" });
     const esForm = String(req.headers["content-type"] || "").includes("application/x-www-form-urlencoded");
     let body;
     try {
@@ -330,7 +330,7 @@ export async function crearApp(env = process.env, opciones = {}) {
       body = esForm ? Object.fromEntries(new URLSearchParams(raw)) : JSON.parse(raw || "{}");
     } catch (e) {
       if (e.status === 413) cortar(req, res);
-      return json(res, e.status || 400, { ok: false, error: "no pudimos leer tus datos. intenta de nuevo" });
+      return json(res, e.status || 400, { ok: false, error: "No pudimos leer tus datos. Intenta de nuevo" });
     }
     if (!body || typeof body !== "object" || Array.isArray(body)) body = {};
     const v = validarRegistro(body, { waObligatorio: cfg.formulario.whatsappObligatorio, preguntas: preguntasPerfil });
@@ -340,7 +340,7 @@ export async function crearApp(env = process.env, opciones = {}) {
     }
     if (!v.ok) {
       if (esForm) { res.writeHead(303, { location: "/#registro" }); return res.end(); }
-      return json(res, 422, { ok: false, error: "hay un dato por corregir: " + Object.values(v.errores)[0], errores: v.errores });
+      return json(res, 422, { ok: false, error: "Hay un dato por corregir: " + Object.values(v.errores)[0], errores: v.errores });
     }
     const d = v.datos;
     const casa = casaDe(cfgCasas, d.ocupacion, d.perfil);
@@ -354,7 +354,7 @@ export async function crearApp(env = process.env, opciones = {}) {
       });
     } catch (e) {
       log.error("no se pudo guardar el registro:", e);
-      return json(res, 503, { ok: false, error: "no pudimos registrarte. intenta de nuevo en un momento" });
+      return json(res, 503, { ok: false, error: "No pudimos registrarte. Intenta de nuevo en un momento" });
     }
     // El registro ya está en disco: lo que sigue es secundario y si falla no puede convertirse en un «no pudimos registrarte».
     await recordatorios.completar(d.correo).catch((e) => log.error("recordatorio:", e.message));
@@ -409,7 +409,7 @@ export async function crearApp(env = process.env, opciones = {}) {
   async function pagoVip(req, res) {
     const origen = req.headers.origin;
     if (origen && origenPermitido && produccion && origen !== origenPermitido) return json(res, 403, { ok: false });
-    if (!vipAbierto()) { req.resume(); return json(res, 410, { ok: false, error: "el Pase VIP ya no está a la venta" }); }
+    if (!vipAbierto()) { req.resume(); return json(res, 410, { ok: false, error: "El Pase VIP ya no está a la venta" }); }
     if (!pasaLimite(ipDe(req), "vip")) return json(res, 429, { ok: false });
     let body;
     try { body = JSON.parse((await leerCuerpo(req, 2048)) || "{}"); } catch (e) { if (e.status === 413) cortar(req, res); return json(res, e.status || 400, { ok: false }); }
@@ -628,7 +628,7 @@ export async function crearApp(env = process.env, opciones = {}) {
       const forzar = url.searchParams.has("refrescar");
       const [c, medias] = await Promise.all([contactos(forzar), contactosMedias(forzar)]);
       if (!c.contactos) return json(res, 502, { ok: false, error: c.error || "no se pudo leer Brevo" });
-      const cfgF = { attrNombre: cola.brevo.attrNombre, attrWhatsapp: cola.brevo.attrWhatsapp, attrFecha: metricasCfg.attrFecha };
+      const cfgF = { attrNombre: cola.brevo.attrNombre, attrWhatsapp: cola.brevo.attrWhatsapp, attrFecha: metricasCfg.attrFecha, preguntas: preguntasPerfil };
       const registrados = fichas(c.contactos, cfgF);
       await vip.refrescar();
       const conVip = vip.correos();
@@ -641,6 +641,9 @@ export async function crearApp(env = process.env, opciones = {}) {
         actualizado: new Date(c.t).toISOString(),
         registrados,
         vipSueltos,
+        // para armar el recorrido de cada persona y explicar por qué cayó en su kasa (11-dic, Rodrigo)
+        preguntas: preguntasPerfil.map((q) => ({ id: q.id, pregunta: q.pregunta, si: q.si || null, opciones: q.opciones || [] })),
+        reglas: { porDefecto: cfgCasas?.porDefecto || "", lista: (cfgCasas?.lista || []).map((c) => ({ id: c.id, cuando: c.cuando || [] })) },
         // null: no hay lista de incompletos configurada
         aMedias: cola.brevo.listIdIncompletos ? fichas(medias || [], { ...cfgF, attrFecha: null, aparte: ya }) : null,
       });
@@ -721,7 +724,7 @@ export async function crearApp(env = process.env, opciones = {}) {
     // en un Deploy, la respuesta de lo que venía en vuelo cierra la conexión: el cliente vuelve a conectar con el contenedor nuevo
     const escribir = res.writeHead.bind(res);
     res.writeHead = (...a) => { if (cerrando) res.setHeader("connection", "close"); return escribir(...a); };
-    manejar(req, res).catch((e) => { log.error(e); if (!res.headersSent) json(res, 500, { ok: false, error: "algo falló. intenta de nuevo" }); else res.end(); });
+    manejar(req, res).catch((e) => { log.error(e); if (!res.headersSent) json(res, 500, { ok: false, error: "Algo falló. Intenta de nuevo" }); else res.end(); });
   });
   server.keepAliveTimeout = 65000;
   server.headersTimeout = 66000;

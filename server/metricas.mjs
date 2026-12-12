@@ -280,7 +280,14 @@ export function resumen(contactos, dias, cfg) {
  * «aparte»: correos que no deben salir (los incompletos que ya terminaron y están en la lista principal).
  * Ordenada del más nuevo al más viejo.
  */
-export function fichas(contactos, { attrNombre = "FIRSTNAME", attrWhatsapp = "WHATSAPP", attrFecha, aparte } = {}) {
+/** {r: {idPregunta: valor}} con las preguntas que contestó (vacío si ninguna). */
+function respuestasDe(a, preguntas, txt) {
+  const r = {};
+  for (const q of preguntas) { const v = q.atributo ? txt(a[q.atributo]) : ""; if (v) r[q.id] = v; }
+  return Object.keys(r).length ? { r } : {};
+}
+
+export function fichas(contactos, { attrNombre = "FIRSTNAME", attrWhatsapp = "WHATSAPP", attrFecha, aparte, preguntas = [] } = {}) {
   const txt = (v) => (v === undefined || v === null ? "" : String(v).trim());
   const out = [];
   for (const c of contactos || []) {
@@ -304,6 +311,8 @@ export function fichas(contactos, { attrNombre = "FIRSTNAME", attrWhatsapp = "WH
       uc: txt(a.UTM_CONTENT),
       m: a.MARKETING_OK === true,
       ...(a.PASE_VIP === true ? { v: true } : {}),
+      // 11-dic (Rodrigo): lo que contestó en cada pregunta del registro, para ver su recorrido. La respuesta abierta no va (Legal: se guarda sin nombre).
+      ...respuestasDe(a, preguntas, txt),
     });
   }
   return out.sort((x, y) => (x.d === y.d ? (x.t < y.t ? 1 : x.t > y.t ? -1 : 0) : x.d < y.d ? 1 : -1));

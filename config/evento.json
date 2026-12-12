@@ -13,50 +13,50 @@
       "fecha": "2026-12-15",
       "dia": "martes 15",
       "diaCorto": "mar 15",
-      "tema": "a dónde se va tu plata cada mes y cómo hacer que te sobre, sin dejar de vivir",
-      "titulo": "controla tus gastos",
-      "dolor": "llega fin de mes y no sabes en qué se fue tu sueldo",
+      "tema": "A dónde se va tu plata cada mes y cómo hacer que te sobre, sin dejar de vivir",
+      "titulo": "Controla tus gastos",
+      "dolor": "Terminas el mes en 0 y no sabes en dónde se te va todo",
       "icono": "billetera"
     },
     {
       "fecha": "2026-12-16",
       "dia": "miércoles 16",
       "diaCorto": "mié 16",
-      "tema": "cómo ganar más con lo que ya sabes hacer: un aumento, un cachuelo o algo tuyo",
-      "titulo": "aumenta tus ingresos",
-      "dolor": "trabajas más horas, pero lo que ganas no se mueve",
+      "tema": "Cómo ganar más con lo que ya sabes hacer: un aumento, un cachuelo o algo tuyo",
+      "titulo": "Aumenta tus ingresos",
+      "dolor": "Sientes que la vida se te va entre trabajo y trabajo, y lo que ganas no se mueve",
       "icono": "tienda"
     },
     {
       "fecha": "2026-12-17",
       "dia": "jueves 17",
       "diaCorto": "jue 17",
-      "tema": "qué hacer con lo que ahorras para que crezca, y por dónde empezar a invertir",
-      "titulo": "multiplica tu capital",
-      "dolor": "lo que ahorras se queda quieto en el banco mientras todo sube",
+      "tema": "Qué hacer con lo que ahorras para que crezca, y por dónde empezar a invertir",
+      "titulo": "Multiplica tu capital",
+      "dolor": "Lo que pudiste ahorrar está estancado, como si lo tuvieras debajo del colchón",
       "icono": "grafico"
     }
   ],
   "fechasTexto": "martes 15, miércoles 16 y jueves 17 de diciembre",
   "fechasCorto": "15, 16 y 17 de diciembre",
-  "titular": "¿y si empiezas tu camino al millón antes de que termine el 2026?",
-  "bajada": "3 noches en vivo conmigo, con papel y lápiz, para que sepas por dónde empezar con tu plata aunque hoy sientas que no te alcanza",
+  "titular": "¿Y si empiezas tu camino al millón antes de que termine el 2026?",
+  "bajada": "3 noches en vivo conmigo, con papel y lápiz, para que sepas por dónde empezar con tu plata aunque hoy sientas que el sueldo no te alcanza",
   "sala": {
     "plataforma": "Zoom",
     "respaldo": "YouTube",
     "mostrarCupo": false,
     "cupo": "1.000",
-    "cuposTexto": "cupos limitados",
+    "cuposTexto": "Cupos limitados",
     "cierreRegistro": "2026-12-15T20:00:00-05:00",
-    "cerradoTexto": "cupos cerrados",
-    "cerradoDetalle": "el registro al bootcamp ya cerró. si te registraste, el link está en el grupo de tu kasa y en tu correo",
+    "cerradoTexto": "Cupos cerrados",
+    "cerradoDetalle": "El registro al bootcamp ya cerró. Si te registraste, el link está en el grupo de tu kasa y en tu correo",
     "_notaCierre": "reunión 9-dic (con Lucas): cuando empieza la noche 1 se cierran los cupos y la página se queda tal cual, sin precio ni oferta. cierreRegistro vacío = no cierra nunca"
   },
   "formulario": {
     "whatsappObligatorio": true,
-    "preguntaAbierta": "¿qué de diferente esperas obtener de este bootcamp?",
+    "preguntaAbierta": "¿Qué de diferente esperas obtener de este bootcamp?",
     "preguntaAyuda": "",
-    "casillaMarketing": "quiero recibir novedades y ofertas de La Komu y Pablo",
+    "casillaMarketing": "Quiero recibir novedades y ofertas de La Komu y Pablo",
     "casillaMarketingVersion": "casilla-marketing v2 · 8-dic-2026",
     "avisoCorto": "Tus datos (nombre, correo, WhatsApp, a qué te dedicas y, si la contestas, tu respuesta a «qué esperas obtener») los trata KOMU AI E.I.R.L., RUC 20616368185, para registrarte en el bootcamp «Camino al Millón» del 15, 16 y 17 de diciembre de 2026, mandarte la confirmación, el link, los recordatorios y la repetición, invitarte al grupo de WhatsApp del bootcamp, preparar las clases y atenderte. Los procesan Brevo (Francia), Google (Estados Unidos), Zoom (Estados Unidos), Meta por el grupo de WhatsApp y para medir los anuncios (Estados Unidos) y Hostinger, que aloja esta página; eso implica enviarlos fuera del Perú. Si no marcas la casilla de novedades, los borramos 30 días después del bootcamp. Solo si la marcas los usamos también para escribirte sobre La Komu y Pablo, incluido avisarte cuando abramos La Komu, y puedes darte de baja cuando quieras. Para pedir acceso, corrección o eliminación, escribe a team@lakomu.org.",
     "avisoVersion": "aviso-corto v2 · aprobado por Legal 7-dic-2026",
@@ -74,23 +74,23 @@
               "independiente"
             ]
           },
-          "pregunta": "¿en qué etapa está lo tuyo?",
+          "pregunta": "¿En qué etapa está lo tuyo?",
           "opciones": [
             [
               "idea",
-              "todavía es una idea"
+              "Todavía es una idea"
             ],
             [
               "menos_1",
-              "tiene menos de 1 año"
+              "Tiene menos de 1 año"
             ],
             [
               "1_3",
-              "tiene de 1 a 3 años"
+              "Tiene de 1 a 3 años"
             ],
             [
               "mas_3",
-              "tiene más de 3 años"
+              "Tiene más de 3 años"
             ]
           ]
         },
@@ -103,23 +103,23 @@
               "independiente"
             ]
           },
-          "pregunta": "¿qué es lo que más te frena hoy?",
+          "pregunta": "¿Qué es lo que más te frena hoy?",
           "opciones": [
             [
               "clientes",
-              "conseguir más clientes"
+              "Conseguir más clientes"
             ],
             [
               "ordenar",
-              "ordenar las finanzas del negocio"
+              "Ordenar las finanzas del negocio"
             ],
             [
               "separar",
-              "separar mi plata de la del negocio"
+              "Separar mi plata de la del negocio"
             ],
             [
               "crecer",
-              "crecer y contratar gente"
+              "Crecer y contratar gente"
             ]
           ]
         },
@@ -133,7 +133,7 @@
               "estudiante"
             ]
           },
-          "pregunta": "¿en qué rubro trabajas o estudias?",
+          "pregunta": "¿En qué rubro trabajas o estudias?",
           "opciones": [
             [
               "marketing",
@@ -165,7 +165,7 @@
             ],
             [
               "otro",
-              "otro"
+              "Otro"
             ]
           ]
         },
@@ -179,19 +179,19 @@
               "estudiante"
             ]
           },
-          "pregunta": "¿has pensado en tener algo propio?",
+          "pregunta": "¿Has pensado en tener algo propio?",
           "opciones": [
             [
               "idea",
-              "sí, ya tengo una idea"
+              "Sí, ya tengo una idea"
             ],
             [
               "sin_idea",
-              "me gustaría, pero no sé qué"
+              "Me gustaría, pero no sé por dónde empezar"
             ],
             [
               "no",
-              "no, quiero crecer donde estoy"
+              "No, quiero crecer donde estoy"
             ]
           ]
         },
@@ -203,31 +203,31 @@
               "sin_trabajo"
             ]
           },
-          "pregunta": "¿qué estás buscando ahora?",
+          "pregunta": "¿Qué estás buscando ahora?",
           "opciones": [
             [
               "trabajo",
-              "conseguir trabajo"
+              "Conseguir trabajo"
             ],
             [
               "propio",
-              "empezar algo propio"
+              "Empezar algo propio"
             ],
             [
               "ordenarme",
-              "ordenar mi plata mientras tanto"
+              "Ordenar mi plata mientras tanto"
             ]
           ]
         },
         {
           "id": "ahorroMes",
           "atributo": "AHORRO_MES",
-          "ayuda": "no hay respuesta correcta: nos sirve para armar las clases a tu medida",
-          "pregunta": "más o menos, ¿cuánto podrías ahorrar o invertir al mes?",
+          "ayuda": "No hay respuesta correcta: nos sirve para armar las clases a tu medida",
+          "pregunta": "Más o menos, ¿cuánto podrías ahorrar o invertir al mes?",
           "opciones": [
             [
               "menos_300",
-              "menos de S/ 300"
+              "Menos de S/ 300"
             ],
             [
               "300_800",
@@ -239,26 +239,26 @@
             ],
             [
               "mas_2000",
-              "más de S/ 2.000"
+              "Más de S/ 2.000"
             ]
           ]
         },
         {
           "id": "invertir",
           "atributo": "INVERTIR_AHORA",
-          "pregunta": "¿quieres empezar ya?",
+          "pregunta": "¿Quieres empezar ya?",
           "opciones": [
             [
               "ya",
-              "sí, quiero empezar ya"
+              "Sí, quiero empezar ya"
             ],
             [
               "pronto",
-              "sí, en los próximos meses"
+              "Sí, en los próximos meses"
             ],
             [
               "primero_ordenarme",
-              "primero quiero ordenar mi plata"
+              "Primero quiero ordenar mi plata"
             ]
           ]
         },
@@ -271,27 +271,27 @@
               "pronto"
             ]
           },
-          "pregunta": "¿ya invertiste alguna vez?",
+          "pregunta": "¿Ya invertiste alguna vez?",
           "opciones": [
             [
               "nunca",
-              "nunca"
+              "Nunca"
             ],
             [
               "ahorro",
-              "solo ahorro o depósitos a plazo"
+              "Solo ahorro o depósitos a plazo"
             ],
             [
               "fondos",
-              "fondos mutuos"
+              "Fondos mutuos"
             ],
             [
               "bolsa",
-              "bolsa, ETF o cripto"
+              "Bolsa, ETF o cripto"
             ],
             [
               "propio",
-              "sí, en mi propio proyecto"
+              "Sí, en mi propio proyecto"
             ]
           ]
         },
@@ -303,58 +303,58 @@
               "primero_ordenarme"
             ]
           },
-          "pregunta": "¿qué te pasa más con tu plata?",
+          "pregunta": "¿Qué te pasa más con tu plata?",
           "opciones": [
             [
               "no_se",
-              "no sé en qué se me va"
+              "No sé en dónde se me va todo"
             ],
             [
               "deudas",
-              "tengo deudas"
+              "Tengo deudas y no salgo del círculo"
             ],
             [
               "no_alcanza",
-              "no me alcanza para ahorrar"
+              "El sueldo no me alcanza para ahorrar"
             ],
             [
               "desorden",
-              "gano, pero no tengo un orden"
+              "Gano bien, pero no tengo la disciplina de ahorrar"
             ]
           ]
         },
         {
           "id": "meta",
           "atributo": "META",
-          "pregunta": "¿qué te gustaría lograr en los próximos 3 meses?",
+          "pregunta": "¿Qué te gustaría lograr en los próximos 3 meses?",
           "opciones": [
             [
               "networking",
-              "hacer networking y crear conexiones genuinas"
+              "Hacer networking y crear conexiones genuinas"
             ],
             [
               "ingresos",
-              "generar más ingresos o empezar un emprendimiento"
+              "Generar más ingresos o empezar un emprendimiento"
             ],
             [
               "ia",
-              "usar la IA para mi productividad y mis finanzas"
+              "Usar la IA para mi productividad y mis finanzas"
             ],
             [
               "dinero",
-              "administrar mi dinero y controlar gastos hormiga"
+              "Administrar mi dinero y controlar gastos hormiga"
             ],
             [
               "bolsa",
-              "invertir en la bolsa de manera segura"
+              "Invertir en la bolsa de manera segura"
             ]
           ]
         }
       ]
     },
-    "felicitaciones": "¡felicitaciones, ya estás registrado!",
-    "botonFinal": "descubre tu kasa",
-    "_ronda3": "8-dic: sin «saltar»: todas las preguntas del onboarding son obligatorias menos la abierta del final. El registro se manda al pasar al último paso (por eso ahí ya dice «ya estás registrado»); el último paso manda de nuevo la respuesta abierta y la casilla, que actualizan el mismo contacto en Brevo.",
+    "felicitaciones": "¡Felicitaciones, ya estás registrado!",
+    "botonFinal": "Descubre tu kasa",
+    "_ronda3": "8-dic: sin «saltar»: todas las preguntas del onboarding son obligatorias. 11-dic (Rodrigo): la abierta del final también (mínimo 3 letras). El registro se manda al pasar al último paso (por eso ahí ya dice «ya estás registrado»); el último paso manda de nuevo la respuesta abierta y la casilla, que actualizan el mismo contacto en Brevo.",
     "kasa": {
       "mostrar": true,
       "aprobado": true,
@@ -495,28 +495,28 @@
       "analisis": {
         "titulo": "Pablo está analizando tus respuestas",
         "pasos": [
-          "leyendo cómo manejas tu plata",
-          "viendo qué quieres lograr",
-          "eligiendo tu kasa"
+          "Leyendo cómo manejas tu plata",
+          "Viendo qué quieres lograr",
+          "Eligiendo tu kasa"
         ],
         "ms": 3600
       },
       "detalle": {
         "ahorrador": {
           "icono": "chancho",
-          "grupo": "en tu grupo te vamos a mandar todo para que controles tus gastos y empieces a ahorrar"
+          "grupo": "En tu grupo te vamos a mandar todo para que controles tus gastos y empieces a ahorrar"
         },
         "emprendedor": {
           "icono": "tienda",
-          "grupo": "en tu grupo te vamos a mandar todo para que tus ingresos o tu negocio crezcan"
+          "grupo": "En tu grupo te vamos a mandar todo para que tus ingresos o tu negocio crezcan"
         },
         "inversionista": {
           "icono": "grafico",
-          "grupo": "en tu grupo te vamos a mandar todo para que tu plata empiece a trabajar por ti"
+          "grupo": "En tu grupo te vamos a mandar todo para que tu plata empiece a trabajar por ti"
         }
       },
       "elegida": {
-        "texto": "Pablo ya eligió tu kasa. mira el video de Rodrigo y toca el botón para descubrirla",
+        "texto": "Pablo ya eligió tu kasa. Mira el video de Rodrigo y toca el botón para descubrirla",
         "video": "/assets/video/rodrigo-kasa.mp4",
         "poster": "/assets/img/rodrigo-kasa-poster.webp",
         "falta": ""
@@ -531,14 +531,14 @@
       "_nota": "7-dic, audio de Rodrigo: los registrados se dividen en 3 casas, cada una con sus grupos de WhatsApp (un grupo aguanta 1.024). Se revisan en orden y gana la primera casa con una condición que coincide; cada condición es {campo: [valores]} con los ids de las preguntas (u 'ocupacion'). Quien no coincide con ninguna va a 'porDefecto'. La casa va a Brevo en el atributo CASA. Regla propuesta por Hugo: Rodrigo la confirma (aprobado).",
       "aprobado": true,
       "porDefecto": "ahorrador",
-      "titulo": "último paso: descubre tu casa",
-      "bajada": "en La Komu nos dividimos en 3 casas. según lo que respondiste, ya tienes la tuya, y cada casa tiene su grupo privado de WhatsApp: por ahí salen los avisos y el link de cada noche",
-      "boton": "descubre tu casa",
+      "titulo": "Último paso: descubre tu casa",
+      "bajada": "En La Komu nos dividimos en 3 casas. Según lo que respondiste, ya tienes la tuya, y cada casa tiene su grupo privado de WhatsApp: por ahí salen los avisos y el link de cada noche",
+      "boton": "Descubre tu casa",
       "lista": [
         {
           "id": "emprendedor",
-          "nombre": "casa del emprendedor",
-          "linea": "para quienes tienen algo propio, o ya tienen la idea, y quieren hacerlo crecer",
+          "nombre": "Casa del emprendedor",
+          "linea": "Para quienes tienen algo propio, o ya tienen la idea, y quieren hacerlo crecer",
           "cuando": [
             {
               "ocupacion": [
@@ -560,8 +560,8 @@
         },
         {
           "id": "inversionista",
-          "nombre": "casa del inversionista",
-          "linea": "para quienes ya quieren poner su plata a trabajar",
+          "nombre": "Casa del inversionista",
+          "linea": "Para quienes ya quieren poner su plata a trabajar",
           "cuando": [
             {
               "invertir": [
@@ -573,8 +573,8 @@
         },
         {
           "id": "ahorrador",
-          "nombre": "casa del ahorrador",
-          "linea": "para ordenar tu plata, saber en qué se te va y empezar a ahorrar de verdad",
+          "nombre": "Casa del ahorrador",
+          "linea": "Para ordenar tu plata, saber en qué se te va y empezar a ahorrar de verdad",
           "cuando": [
             {
               "invertir": [
@@ -587,24 +587,24 @@
     }
   },
   "komu": {
-    "rodrigo": "soy Rodrigo y fundé La Komu. en estas 3 noches te cuento, con papel y lápiz, lo que haría si hoy empezara desde cero con mi plata",
-    "queEs": "una comunidad de jóvenes ambiciosos que están construyendo su carrera, su negocio o su patrimonio. nos juntamos en vivo cada semana, nos vemos en persona y nos ayudamos entre nosotros",
+    "rodrigo": "Soy Rodrigo y fundé La Komu. En estas 3 noches te cuento, con papel y lápiz, lo que haría si hoy empezara desde cero con mi plata",
+    "queEs": "Una comunidad de jóvenes ambiciosos que están construyendo su carrera, su negocio o su patrimonio. Nos juntamos en vivo cada semana, nos vemos en persona y nos ayudamos entre nosotros",
     "testimonios": [],
     "galeria": {
       "mostrar": false,
-      "titulo": "esto ya está pasando",
-      "apoyo": "no es un curso grabado. es gente que se conoce, se junta y se ayuda. toca una foto para ver qué pasó",
+      "titulo": "Esto ya está pasando",
+      "apoyo": "No es un curso grabado. Es gente que se conoce, se junta y se ayuda. Toca una foto para ver qué pasó",
       "fotos": [
         {
           "archivo": "komu-grupo-jardin.webp",
           "ancho": 1898,
           "alto": 1067,
-          "alt": "foto grupal en blanco y negro de más de cuarenta komunitarios en un jardín de noche, con una botarga de Pablo al centro",
-          "pie": "komunitarios encontrándose fuera de la pantalla",
+          "alt": "Foto grupal en blanco y negro de más de cuarenta komunitarios en un jardín de noche, con una botarga de Pablo al centro",
+          "pie": "Komunitarios encontrándose fuera de la pantalla",
           "permiso": false,
           "historia": {
-            "titulo": "una noche en el jardín",
-            "texto": "más de cuarenta komunitarios juntos, de noche, y Pablo en persona (bueno, su botarga).",
+            "titulo": "Una noche en el jardín",
+            "texto": "Más de cuarenta komunitarios juntos, de noche, y Pablo en persona (bueno, su botarga).",
             "falta": "qué evento fue, cuándo y qué hicieron",
             "mas": []
           }
@@ -613,12 +613,12 @@
           "archivo": "komu-terraza.jpg",
           "ancho": 520,
           "alto": 500,
-          "alt": "foto grupal de komunitarios de noche en una terraza, con edificios iluminados detrás",
-          "pie": "una comunidad que se conoce",
+          "alt": "Foto grupal de komunitarios de noche en una terraza, con edificios iluminados detrás",
+          "pie": "Una comunidad que se conoce",
           "permiso": false,
           "historia": {
-            "titulo": "la terraza",
-            "texto": "komunitarios que empezaron hablando por el grupo y terminaron viéndose en persona.",
+            "titulo": "La terraza",
+            "texto": "Komunitarios que empezaron hablando por el grupo y terminaron viéndose en persona.",
             "falta": "qué evento fue y cuándo",
             "mas": []
           }
@@ -627,12 +627,12 @@
           "archivo": "komu-local.jpg",
           "ancho": 520,
           "alto": 500,
-          "alt": "foto grupal de komunitarios de pie en un local, sonriendo a la cámara",
-          "pie": "y construye en compañía",
+          "alt": "Foto grupal de komunitarios de pie en un local, sonriendo a la cámara",
+          "pie": "Y construye en compañía",
           "permiso": false,
           "historia": {
-            "titulo": "en el local",
-            "texto": "una de las reuniones presenciales de La Komu.",
+            "titulo": "En el local",
+            "texto": "Una de las reuniones presenciales de La Komu.",
             "falta": "qué evento fue, cuándo y qué hicieron",
             "mas": []
           }
@@ -646,12 +646,12 @@
       "hitos": [
         [
           "Creó Pablo",
-          "la IA financiera que hoy viene incluida en La Komu",
+          "La IA financiera que hoy viene incluida en La Komu",
           "logo-pablo"
         ],
         [
           "Fundó La Komu",
-          "la comunidad de futuros millonarios del Perú",
+          "La comunidad de futuros millonarios del Perú",
           "logo-komu"
         ]
       ],
@@ -663,7 +663,7 @@
     "mostrarQueEs": false,
     "_ronda4": "9-dic: «sobre La Komu» (emblema, qué es y fotos de eventos) y «lo que encuentras» (membresía) pasan a la página oficial de La Komu. Acá quedan apagados con mostrar=false, listos por si vuelven.",
     "instagram": {
-      "titulo": "síguenos en Instagram",
+      "titulo": "Síguenos en Instagram",
       "cuentas": [],
       "_nota": "lista de [usuario, para qué]. ej. [\"lakomu.pe\", \"la comunidad\"]. vacía = el bloque no sale en producción",
       "mostrar": false
@@ -709,115 +709,115 @@
   "membresia": {
     "mostrar": false,
     "aprobado": true,
-    "titulo": "lo que tienes adentro",
-    "apoyo": "primero lo que más se usa: las clases en vivo. el resto está abajo, para cuando quieras verlo",
+    "titulo": "Lo que tienes adentro",
+    "apoyo": "Primero lo que más se usa: las clases en vivo. El resto está abajo, para cuando quieras verlo",
     "grupos": {
-      "vivo": "en vivo, cada semana",
-      "camino": "tu camino",
-      "abierto": "siempre abierto",
-      "persona": "en persona y desde el día uno"
+      "vivo": "En vivo, cada semana",
+      "camino": "Tu camino",
+      "abierto": "Siempre abierto",
+      "persona": "En persona y desde el día uno"
     },
     "portadas": [
       [
         "P07_deepdive",
         "vivo",
-        "un millonario, a fondo",
-        "la historia real de alguien que lo logró: cómo pensaba y qué decidió"
+        "Un millonario, a fondo",
+        "La historia real de alguien que lo logró: cómo pensaba y qué decidió"
       ],
       [
         "P08_exploraciones",
         "vivo",
-        "pregúntale a quien ya lo armó",
-        "conversaciones con emprendedores invitados"
+        "Pregúntale a quien ya lo armó",
+        "Conversaciones con emprendedores invitados"
       ],
       [
         "P11_talleres",
         "vivo",
-        "un tema puntual, bien práctico",
-        "talleres para resolver una cosa a la vez"
+        "Un tema puntual, bien práctico",
+        "Talleres para resolver una cosa a la vez"
       ],
       [
         "P10_masterclasses",
         "vivo",
-        "marketing, comunicación, IA y más",
-        "clases especiales con un tema por sesión"
+        "Marketing, comunicación, IA y más",
+        "Clases especiales con un tema por sesión"
       ],
       [
         "P05_emprendimiento",
         "camino",
-        "después, construye algo tuyo",
-        "la segunda parte del Camino al Millón"
+        "Después, construye algo tuyo",
+        "La segunda parte del Camino al Millón"
       ],
       [
         "P06_inversiones_fm",
         "camino",
-        "y aprende a hacerla crecer",
-        "la tercera parte del Camino al Millón"
+        "Y aprende a hacerla crecer",
+        "La tercera parte del Camino al Millón"
       ],
       [
         "P15_habilidades",
         "camino",
-        "habilidades de alto valor",
+        "Habilidades de alto valor",
         ""
       ],
       [
         "P03_biblioteca",
         "abierto",
-        "los libros de un futuro millonario",
-        "resúmenes de libros y las clases grabadas, para cuando tengas tiempo"
+        "Los libros de un futuro millonario",
+        "Resúmenes de libros y las clases grabadas, para cuando tengas tiempo"
       ],
       [
         "P02_toolkit",
         "abierto",
-        "nuestra caja de herramientas",
-        "herramientas financieras, tablas comparativas y prompts listos para usar"
+        "Nuestra caja de herramientas",
+        "Herramientas financieras, tablas comparativas y prompts listos para usar"
       ],
       [
         "P16_marketplace",
         "abierto",
-        "de komunitarios, para komunitarios",
-        "los negocios de la gente de La Komu"
+        "De komunitarios, para komunitarios",
+        "Los negocios de la gente de La Komu"
       ],
       [
         "P13_vip",
         "persona",
-        "también nos vemos en persona",
-        "retiros y reuniones para conocernos de verdad"
+        "También nos vemos en persona",
+        "Retiros y reuniones para conocernos de verdad"
       ],
       [
         "P01_onboarding",
         "persona",
-        "tus primeros días te acompaño yo",
-        "para que sepas por dónde empezar y a quién conocer"
+        "Tus primeros días te acompaño yo",
+        "Para que sepas por dónde empezar y a quién conocer"
       ]
     ],
     "destacadas": [
       {
         "img": "P12_chancho",
-        "nombre": "salvando al chancho",
-        "titulo": "clases de finanzas en vivo",
-        "linea": "tus finanzas de todos los días, explicadas en vivo y con tus preguntas. ya van 28 volúmenes",
+        "nombre": "Salvando al chancho",
+        "titulo": "Clases de finanzas en vivo",
+        "linea": "Tus finanzas de todos los días, explicadas en vivo y con tus preguntas. Ya van 28 volúmenes",
         "cuando": "en vivo"
       },
       {
         "img": "P09_inversiones_leo",
-        "nombre": "inversiones con Leo",
-        "titulo": "clases de inversiones en vivo",
+        "nombre": "Inversiones con Leo",
+        "titulo": "Clases de inversiones en vivo",
         "linea": "Leo lo baja a tierra y le puedes preguntar lo que quieras",
         "cuando": "cada miércoles"
       },
       {
         "img": "P04_finanzas",
-        "nombre": "camino al millón",
-        "titulo": "el camino completo, paso a paso",
-        "linea": "primero ordenas tu plata, después construyes algo tuyo y al final la haces crecer",
+        "nombre": "Camino al millón",
+        "titulo": "El camino completo, paso a paso",
+        "linea": "Primero ordenas tu plata, después construyes algo tuyo y al final la haces crecer",
         "cuando": "cada jueves"
       },
       {
         "img": "P14_tutorial_pablo",
         "nombre": "Pablo",
-        "titulo": "tu IA financiera, incluida",
-        "linea": "te ayuda con tus cuentas el resto de la semana",
+        "titulo": "Tu IA financiera, incluida",
+        "linea": "Te ayuda con tus cuentas el resto de la semana",
         "cuando": "siempre"
       }
     ]
@@ -828,38 +828,38 @@
     "filas": [
       [
         "martes",
-        "eventos komunitarios",
-        "cada semana toca algo distinto: salvando al chancho, deep dive millonario, un taller o una exploración emprendedora"
+        "Eventos komunitarios",
+        "Cada semana toca algo distinto: salvando al chancho, deep dive millonario, un taller o una exploración emprendedora"
       ],
       [
-        "miércoles",
-        "inversiones con Leo",
-        "una hora para entender las inversiones y preguntar lo que quieras"
+        "Miércoles",
+        "Inversiones con Leo",
+        "Una hora para entender las inversiones y preguntar lo que quieras"
       ],
       [
         "jueves",
-        "camino al millón",
-        "el recorrido completo: finanzas, emprendimiento e inversiones de un futuro millonario"
+        "Camino al millón",
+        "El recorrido completo: finanzas, emprendimiento e inversiones de un futuro millonario"
       ],
       [
-        "y el resto",
-        "de la semana",
-        "el grupo de WhatsApp sigue prendido, las clases quedan grabadas y Pablo te ayuda con tus cuentas"
+        "Y el resto",
+        "De la semana",
+        "El grupo de WhatsApp sigue prendido, las clases quedan grabadas y Pablo te ayuda con tus cuentas"
       ]
     ],
-    "nota": "¿no llegas a alguna? no pasa nada, queda grabada"
+    "nota": "¿No llegas a alguna? No pasa nada, queda grabada"
   },
   "textosFigma": {
     "aprobado": true,
     "fechaPromesa": "3 noches para dejar de postergar y empezar con claridad",
-    "registroMini": "3 noches. una decisión: empezar."
+    "registroMini": "3 noches. Una decisión: empezar."
   },
   "textosNuevos": {
     "aprobado": true,
     "_nota": "pasos y resultados de cada noche, historias de las fotos, perfil de Rodrigo y destacados de la membresía (7-dic). Rodrigo los aprueba o los cambia."
   },
   "registroFinal": {
-    "titular": "tu camino al millón empieza el martes 15",
+    "titular": "Tu camino al millón empieza el martes 15",
     "aprobado": true,
     "_nota": "ronda 2: el último llamado lleva un titular distinto al de la portada. lo aprueba Rodrigo"
   },
@@ -867,54 +867,54 @@
     "mostrar": true,
     "aprobado": true,
     "_nota": "reunión 9-dic: abrir el dolor antes de mostrar las 3 noches, como un pitch (dolor → lo que ya intentó → la oportunidad). Textos escritos por Claude: Rodrigo los aprueba o los cambia. 9-dic (2ª parte): más gráfico, con dibujitos; dos ángulos (al que no le alcanza y al que sí tiene pero no sabe dónde ponerla)",
-    "ceja": "antes de las 3 noches",
-    "titulo": "¿llegas a fin de mes sin saber a dónde se fue tu plata… o sin saber dónde invertirla?",
+    "ceja": "Antes de las 3 noches",
+    "titulo": "¿Llegas a fin de mes sin saber a dónde se fue tu plata… o sin saber dónde invertirla?",
     "puntos": [
       {
         "icono": "billetera",
-        "texto": "cobras, pagas lo de siempre y a la semana ya estás contando monedas"
+        "texto": "Cobras, pagas lo de siempre y los gastos hormiga siempre hacen que te pases de tu presupuesto"
       },
       {
         "icono": "tienda",
-        "texto": "trabajas más horas o tienes tu negocio, pero lo que ganas no crece"
+        "texto": "Mantienes un emprendimiento o tienes dos trabajos, y al final del mes no te sobra nada"
       },
       {
         "icono": "grafico",
-        "texto": "tienes algo ahorrado, pero no sabes dónde ponerlo y se queda quieto mientras todo sube"
+        "texto": "Tienes la plata para invertir, solo que no sabes cómo, y te da miedo arriesgarte y perderlo todo"
       }
     ],
-    "intentosTitulo": "y no es que no lo hayas intentado",
+    "intentosTitulo": "Y no es que no lo hayas intentado",
     "intentos": [
-      "el excel de gastos que dejaste en la segunda semana",
-      "el negocio que arrancaste con ganas y no llevó a nada",
-      "los miles de soles que metiste en algo que nadie te explicó bien"
+      "El Excel de gastos que empezaste motivado y a las dos semanas te olvidaste de anotar",
+      "Los meses buscando guías y cursos, y nada te convence",
+      "Los miles de soles que metiste en algo que nadie te explicó bien"
     ],
-    "siSigues": "si sigues igual, el próximo diciembre te vas a estar haciendo la misma pregunta",
-    "puente": "por eso armamos estas 3 noches: una para cada parte del problema"
+    "siSigues": "Si sigues igual, el próximo diciembre te vas a estar haciendo la misma pregunta",
+    "puente": "Por eso armamos estas 3 noches: una para cada parte del problema"
   },
   "vsl": {
     "mostrar": true,
     "_nota": "2026-12-11: video largo de Rodrigo (VSL, 2:20, subtítulos quemados) que Rodrigo le pasó a Hugo. Va en la 2ª sección de la landing, justo después de la portada (pedido de Hugo, 11-dic), enmarcado como el de komusoftware.com: arranca solo y sin sonido cuando se ve, y al tocarlo vuelve al inicio con sonido. El video corto (rodrigo-kasa) va en el último paso del registro: formulario.kasa.elegida.",
-    "ceja": "la historia de Rodrigo en 2 minutos",
-    "titulo": "de perder sus ahorros a los 18 a ir por su primer millón",
+    "ceja": "La historia de Rodrigo en 2 minutos",
+    "titulo": "De perder sus ahorros a los 18 a ir por su primer millón",
     "video": "/assets/video/rodrigo-vsl.mp4",
     "videoMovil": "/assets/video/rodrigo-vsl-movil.mp4",
     "poster": "/assets/img/rodrigo-vsl-poster.webp",
     "escuchar": "con sonido",
     "chip": "2 min 20 s · con subtítulos",
-    "boton": "regístrame gratis",
+    "boton": "Regístrame gratis",
     "datos": [
       {
         "cifra": "S/ 15.000",
-        "texto": "los ahorros que perdió a los 18, en cuestión de meses"
+        "texto": "Los ahorros que perdió a los 18, en cuestión de meses"
       },
       {
         "cifra": "6",
-        "texto": "empresas que intentó y no le funcionaron"
+        "texto": "Empresas que intentó y no le funcionaron"
       },
       {
         "cifra": "2034",
-        "texto": "el año que se puso de meta para su primer millón"
+        "texto": "El año que se puso de meta para su primer millón"
       }
     ]
   },
@@ -932,49 +932,49 @@
     "valor": 10,
     "moneda": "USD",
     "hasta": "2026-12-15T20:00:00-05:00",
-    "ceja": "pase VIP · solo hasta el martes 15",
-    "titulo": "pásate a VIP por US$ 10",
+    "ceja": "Pase VIP · solo hasta el martes 15",
+    "titulo": "Pásate a VIP por US$ 10",
     "texto": "",
     "kasas": {
       "ahorrador": {
-        "bajada": "una experiencia más personalizada para ordenar tus gastos y dejar de preguntarte en qué se fue tu plata.",
+        "bajada": "Una experiencia más personalizada para ordenar tus gastos y dejar de preguntarte en qué se fue tu plata.",
         "incluye": [
-          "acceso prioritario y espacio reservado durante el bootcamp",
-          "grabación privada de las 3 noches",
-          "sesión 1 a 1 de 30 minutos para revisar tu situación y crear un plan simple para controlar tus gastos"
+          "Acceso prioritario y espacio reservado durante el bootcamp",
+          "Grabación privada de las 3 noches",
+          "Sesión 1 a 1 de 30 minutos para revisar tu situación y crear un plan simple para controlar tus gastos"
         ]
       },
       "emprendedor": {
-        "bajada": "una experiencia más personalizada para convertir lo que sabes hacer en una oportunidad para aumentar tus ingresos.",
+        "bajada": "Una experiencia más personalizada para convertir lo que sabes hacer en una oportunidad para aumentar tus ingresos.",
         "incluye": [
-          "acceso prioritario y espacio reservado durante el bootcamp",
-          "grabación privada de las 3 noches",
-          "sesión 1 a 1 de 30 minutos para identificar una oferta y definir tu siguiente paso para construir más ingresos"
+          "Acceso prioritario y espacio reservado durante el bootcamp",
+          "Grabación privada de las 3 noches",
+          "Sesión 1 a 1 de 30 minutos para identificar una oferta y definir tu siguiente paso para construir más ingresos"
         ]
       },
       "inversionista": {
-        "bajada": "una experiencia más personalizada para entender cómo empezar a tomar mejores decisiones con el capital que estás construyendo.",
+        "bajada": "Una experiencia más personalizada para entender cómo empezar a tomar mejores decisiones con el capital que estás construyendo.",
         "incluye": [
-          "acceso prioritario y espacio reservado durante el bootcamp",
-          "grabación privada de las 3 noches",
-          "sesión 1 a 1 de 30 minutos para ordenar tus objetivos, entender el riesgo y definir por dónde empezar"
+          "Acceso prioritario y espacio reservado durante el bootcamp",
+          "Grabación privada de las 3 noches",
+          "Sesión 1 a 1 de 30 minutos para ordenar tus objetivos, entender el riesgo y definir por dónde empezar"
         ]
       }
     },
     "notas": [
-      "los datos para agendar tu sesión te los damos en el bootcamp",
-      "si después entras a La Komu, estos US$ 10 se descuentan de tu membresía"
+      "Los datos para agendar tu sesión te los damos en el bootcamp",
+      "Si después entras a La Komu, estos US$ 10 se descuentan de tu membresía"
     ],
-    "boton": "quiero mi pase VIP · US$ 10",
-    "pago": "pago seguro con Whop, con tarjeta de crédito o débito",
+    "boton": "Quiero mi pase VIP · US$ 10",
+    "pago": "Pago seguro con Whop, con tarjeta de crédito o débito",
     "listo": {
-      "titulo": "¡ya eres VIP!",
-      "texto": "tu lugar en el bootcamp ahora es VIP. te va a llegar la confirmación del pago a tu correo.",
+      "titulo": "¡Ya eres VIP!",
+      "texto": "Tu lugar en el bootcamp ahora es VIP. Te va a llegar la confirmación del pago a tu correo.",
       "pasos": [
-        "no tienes que agendar nada todavía: en el bootcamp te damos los datos para agendar tu sesión 1 a 1",
-        "cualquier pregunta, hazla ahí en vivo o en el grupo de tu kasa"
+        "No tienes que agendar nada todavía: en el bootcamp te damos los datos para agendar tu sesión 1 a 1",
+        "Cualquier pregunta, hazla ahí en vivo o en el grupo de tu kasa"
       ],
-      "fallo": "el pago no se completó. puedes intentarlo de nuevo desde tu página de registro. si ves un cargo en tu tarjeta, escríbenos a team@lakomu.org"
+      "fallo": "El pago no se completó. Puedes intentarlo de nuevo desde tu página de registro. Si ves un cargo en tu tarjeta, escríbenos a team@lakomu.org"
     }
   }
 }

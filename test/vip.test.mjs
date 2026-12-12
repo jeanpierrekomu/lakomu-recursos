@@ -191,7 +191,7 @@ test("/vip/listo/: página sin indexar, con el texto de confirmación y el scrip
     assert.equal(r.status, 200);
     assert.equal(r.headers.get("x-robots-tag"), "noindex");
     const html = await r.text();
-    assert.match(html, /¡ya eres VIP!/);
+    assert.match(html, /¡Ya eres VIP!/);
     assert.match(html, /\/assets\/js\/vip\.js/);
     assert.equal((await fetch(base + "/vip/listo", { redirect: "manual" })).status, 301);
   } finally { app.server.close(); }

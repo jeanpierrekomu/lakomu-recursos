@@ -726,3 +726,80 @@ h1 .oro,h2 .oro{color:var(--oro)}
   .vsl-datos b{font-size:28px}.vsl-datos span{margin-top:8px;font-size:15px}
   .vsl-pie{margin-top:30px}
 }
+
+/* ---- 11-dic (Rodrigo): el Pase VIP como TICKET DORADO. Ticket azul noche (como el resto de la página) con borde de oro que brilla,
+   precio en oro, Pablo (pixel art) con su ticket, línea troquelada con muescas y botón dorado. Halo que respira y destello ---- */
+.g-vip{--oro2:#ffd56a;position:relative;isolation:isolate;margin-top:30px;padding:0;border:0;border-radius:22px;color:var(--crema);
+  background:linear-gradient(var(--noche),var(--noche)) padding-box,linear-gradient(135deg,#a8690c,#ffe08a 22%,#f2b530 45%,#fff3c4 60%,#d18f14 80%,#ffd56a) border-box;
+  border:3px solid transparent;box-shadow:0 0 34px rgba(251,169,32,.35),0 24px 50px rgba(0,0,0,.5);
+  animation:vip-entra .7s cubic-bezier(.2,1.3,.4,1) both,vip-halo 3.4s 1s ease-in-out infinite}
+.gv-cab{position:relative;overflow:hidden;display:flex;flex-wrap:wrap;align-items:flex-end;column-gap:12px;padding:26px 22px 0 28px;border-radius:19px 19px 0 0;
+  background:radial-gradient(120% 140% at 100% 100%,rgba(251,169,32,.32),transparent 60%),linear-gradient(160deg,#1d1f5c,#14154a 70%)}
+.gv-cab::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.6;
+  background-image:radial-gradient(1.5px 1.5px at 12% 20%,#fff7e6 99%,transparent),radial-gradient(1.5px 1.5px at 46% 12%,#ffd56a 99%,transparent),radial-gradient(2px 2px at 62% 70%,#fff7e6 99%,transparent),radial-gradient(1.5px 1.5px at 30% 82%,#ffd56a 99%,transparent),radial-gradient(1.5px 1.5px at 88% 14%,#fff7e6 99%,transparent)}
+.gv-cab-txt{position:relative;z-index:1;flex:1;padding-bottom:24px}
+.gv-pablo{position:relative;z-index:1;flex:none;width:156px;height:auto;margin-bottom:-6px;image-rendering:pixelated;filter:drop-shadow(0 10px 14px rgba(0,0,0,.45));animation:vip-pablo 2.6s ease-in-out infinite;transform-origin:50% 100%}
+.g-vip-brillo{position:absolute;top:-40%;bottom:-40%;left:-60%;width:30%;z-index:2;pointer-events:none;transform:skewX(-20deg);
+  background:linear-gradient(90deg,transparent,rgba(255,224,138,.22) 50%,transparent);animation:vip-destello 4s 1.2s ease-in-out infinite}
+.g-vip .g-vip-ceja{position:relative;z-index:1;flex:0 0 auto;margin:0 100% 0 0;align-self:flex-start;display:inline-block;padding:6px 12px;border-radius:999px;background:linear-gradient(135deg,#ffe08a,#f2b530);color:var(--noche);font:600 11px/1.2 var(--X);letter-spacing:.16em;text-transform:uppercase}
+.g-vip h2{margin-top:14px;font:800 clamp(30px,4.6vw,42px)/1.04 var(--H);letter-spacing:-.01em;color:var(--crema)}
+.g-vip h2 .gv-precio{display:inline-block;background:linear-gradient(180deg,#fff3c4,#ffd56a 45%,#e9a425);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 10px rgba(251,169,32,.35))}
+.g-vip-corte{position:relative;height:0;margin:0 22px;border-top:2px dashed rgba(255,213,106,.45)}
+.g-vip-corte::before,.g-vip-corte::after{content:"";position:absolute;top:-16px;width:30px;height:30px;border-radius:50%;background:var(--noche);box-shadow:inset 0 0 0 3px #e9a425}
+.g-vip-corte::before{left:-42px;clip-path:inset(0 0 0 50%)}.g-vip-corte::after{right:-42px;clip-path:inset(0 50% 0 0)}
+.gv-cuerpo{padding:22px 28px 22px}
+.g-vip .gv-texto{margin:0;color:var(--lav);font-size:16.5px;line-height:1.45}
+.g-vip-incluye{margin:18px 0 0;padding:0;list-style:none;border:0;background:none}
+.g-vip-incluye li{position:relative;padding:0 0 0 36px;color:var(--crema);font:600 16.5px/1.35 var(--H)}
+.g-vip-incluye li + li{margin-top:14px}
+.g-vip-incluye li::before{content:"";position:absolute;left:0;top:-1px;width:24px;height:24px;border-radius:50%;background:linear-gradient(135deg,#ffe08a,#e29a1a);box-shadow:0 0 12px rgba(251,169,32,.35)}
+.g-vip-incluye li::after{content:"";position:absolute;left:7px;top:5px;width:10px;height:6px;border:solid var(--noche);border-width:0 0 2.5px 2.5px;transform:rotate(-45deg)}
+.g-vip-notas{margin:18px 0 0;padding:14px 0 0;list-style:none;border-top:1px solid rgba(255,213,106,.18)}
+.g-vip-notas li{position:relative;margin-top:6px;padding-left:18px;color:var(--lav);font-size:14.5px;line-height:1.45}
+.g-vip-notas li::before{content:"";position:absolute;left:3px;top:.55em;width:6px;height:6px;border-radius:50%;background:var(--oro)}
+.g-vip .g-vip-btn{position:relative;overflow:hidden;z-index:3;display:flex;width:100%;margin-top:22px;border-radius:14px;font-weight:700;color:var(--noche);
+  background:linear-gradient(180deg,#ffe08a,#fba920 60%,#e9951a);box-shadow:0 6px 0 #a8690c,0 14px 28px rgba(251,169,32,.3);transition:transform .15s ease,box-shadow .15s ease}
+.g-vip .g-vip-btn::after{content:"→";font-weight:700;transition:transform .15s ease}
+.g-vip .g-vip-btn::before{content:"";position:absolute;top:0;bottom:0;left:-40%;width:30%;transform:skewX(-20deg);background:linear-gradient(90deg,transparent,rgba(255,255,255,.6),transparent);animation:vip-destello 3s 2s ease-in-out infinite}
+.g-vip .g-vip-btn:hover{background:linear-gradient(180deg,#fff0bd,#ffc248 60%,#f2a32a);transform:translateY(-2px);box-shadow:0 8px 0 #a8690c,0 18px 34px rgba(251,169,32,.4)}
+.g-vip .g-vip-btn:hover::after{transform:translateX(4px)}
+.g-vip .g-vip-btn:active{transform:translateY(4px);box-shadow:0 2px 0 #a8690c}
+.g-vip .g-vip-btn[aria-disabled="true"]::after,.g-vip .g-vip-btn[aria-disabled="true"]::before{content:none}
+.g-vip .g-vip-pago{margin:14px 0 0;text-align:center;color:var(--lav);font-size:13px;opacity:.85}
+@keyframes vip-entra{0%{opacity:0;transform:translateY(24px) scale(.96)}100%{opacity:1;transform:none}}
+@keyframes vip-halo{0%,100%{box-shadow:0 0 24px rgba(251,169,32,.25),0 24px 50px rgba(0,0,0,.5)}50%{box-shadow:0 0 56px rgba(251,169,32,.55),0 24px 50px rgba(0,0,0,.5)}}
+@keyframes vip-destello{0%{left:-60%}55%,100%{left:130%}}
+@keyframes vip-pablo{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-6px) rotate(2deg)}}
+@media (max-width:899px){.gv-cab{padding:20px 10px 0 18px;gap:4px}.gv-cab-txt{padding-bottom:18px}.g-vip h2{margin-top:10px}.gv-pablo{width:104px}.gv-cuerpo{padding:18px 18px 18px}.g-vip-corte{margin:0 16px}
+  .g-vip-corte::before{left:-36px}.g-vip-corte::after{right:-36px}
+  .g-vip h2{font-size:29px}.g-vip .g-vip-ceja{font-size:10px;letter-spacing:.1em;padding:5px 10px}.g-vip-incluye li{font-size:15.5px}
+  .g-vip .g-vip-btn{font-size:17px;padding-inline:12px;white-space:nowrap;gap:8px}}
+@media (prefers-reduced-motion:reduce){.g-vip,.g-vip-brillo,.gv-pablo,.g-vip .g-vip-btn::before{animation:none}.g-vip-brillo,.g-vip .g-vip-btn::before{display:none}}
+/* 11-dic: Pablo a la izquierda del título */
+.gv-pablo{order:1;margin-left:-6px}
+.gv-cab-txt{order:2}
+.gv-cab{padding-right:28px}
+@media (max-width:899px){.gv-cab{padding:20px 18px 0 12px}.gv-pablo{margin-left:-4px}.g-vip .g-vip-ceja{margin-left:6px}}
+/* 11-dic: Pablo animado (video sin fondo) y borde de oro más brillante y resplandeciente */
+.gv-pablo{width:152px;height:auto;aspect-ratio:304/360;object-fit:contain;animation:none;background:transparent}
+@media (max-width:899px){.gv-pablo{width:104px}}
+.g-vip{border-width:4px;background:linear-gradient(var(--noche),var(--noche)) padding-box,linear-gradient(115deg,#c47f0c,#ffe9a8 14%,#ffb21f 28%,#fff8dc 42%,#f5a91c 56%,#fff1b8 70%,#d9900f 84%,#ffe08a) border-box;
+  background-size:100% 100%,300% 300%;animation:vip-entra .7s cubic-bezier(.2,1.3,.4,1) both,vip-halo 2.6s .8s ease-in-out infinite,vip-borde 5s linear infinite}
+.g-vip::after{content:"";position:absolute;inset:-4px;z-index:-1;border-radius:24px;pointer-events:none;box-shadow:0 0 0 1px rgba(255,236,170,.9),0 0 14px 2px rgba(255,214,102,.85),0 0 36px 6px rgba(251,169,32,.45)}
+@keyframes vip-borde{0%{background-position:0 0,0% 50%}100%{background-position:0 0,300% 50%}}
+@keyframes vip-halo{0%,100%{box-shadow:0 0 30px rgba(251,169,32,.45),0 0 70px rgba(251,169,32,.18),0 24px 50px rgba(0,0,0,.5)}50%{box-shadow:0 0 50px rgba(255,200,80,.8),0 0 110px rgba(251,169,32,.38),0 24px 50px rgba(0,0,0,.5)}}
+@media (prefers-reduced-motion:reduce){.g-vip{animation:none}}
+/* 11-dic: título más grande y centrado a la altura de Pablo */
+.gv-cab{align-items:center}
+.gv-cab-txt{padding-bottom:0;align-self:center}
+.gv-pablo{align-self:flex-end}
+.g-vip h2{margin-top:0;font-size:clamp(38px,5.6vw,52px);line-height:1}
+@media (max-width:899px){.g-vip h2{margin-top:0;font-size:33px}}
+/* 11-dic: la etiqueta «pase VIP · solo hasta el martes 15» más grande y al centro del recuadro */
+.g-vip .g-vip-ceja{flex:0 1 auto;margin:0 auto 18px;align-self:center;padding:9px 20px;font-size:14px;letter-spacing:.16em;box-shadow:0 0 18px rgba(251,169,32,.45)}
+.gv-cab{justify-content:center}
+.gv-cab::after{content:"";flex-basis:100%;order:0;height:0}
+.g-vip .g-vip-ceja{order:-1}
+@media (max-width:899px){.g-vip .g-vip-ceja{margin:0 auto 14px;padding:7px 14px;font-size:11.5px;letter-spacing:.1em}}
+/* celulares chicos (320–380 px): el botón del pase y los de compartir bajan de línea en vez de cortarse o salirse */
+@media (max-width:380px){.g-vip .g-vip-btn{white-space:normal;text-align:center;font-size:14px;padding:15px 14px;gap:8px}.botones .btn{white-space:normal;text-align:center;max-width:100%}.gracias-pag .paso{flex-wrap:wrap}}

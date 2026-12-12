@@ -81,6 +81,7 @@ export function contexto(cfg, env, css) {
     komuWebTexto: (cfg.komu.web || "https://lakomu.org").replace(/^https?:\/\//, ""),
     bajada: cfg.bajada,
     fechasTexto: cfg.fechasTexto,
+    fechasTextoM: cfg.fechasTexto.charAt(0).toUpperCase() + cfg.fechasTexto.slice(1),
     fechasCorto: cfg.fechasCorto,
     horaTexto: cfg.horaTexto,
     primeraNoche: cfg.noches[0].dia,
@@ -88,20 +89,20 @@ export function contexto(cfg, env, css) {
     siteUrl,
     noindex: !produccion,
     css,
-    nochesHtml: cfg.noches.map((n, i) => `<li><span class="n"><small>noche ${i + 1}</small>${esc(n.dia)}</span><span>${esc(n.tema)}</span></li>`).join(""),
+    nochesHtml: cfg.noches.map((n, i) => `<li><span class="n"><small>Noche ${i + 1}</small>${esc(n.dia)}</span><span>${esc(n.tema)}</span></li>`).join(""),
     calendarioHtml: calendarioHtml(cfg),
     opcionesOcupacion: opciones("ocupacion", "f-ocup", OCUPACION_TEXTOS, true),
     pasosPerfilHtml: pasosPerfilHtml(cfg),
     rodrigoHtml: rodrigoHtml(cfg, produccion),
-    salaTexto: `el link de cada noche te llega al grupo de WhatsApp y a tu correo<br>la sala es ${esc(s.plataforma)}${esc(cupo)}; si se llena, lo ves en vivo por ${esc(s.respaldo)}`,
-    faqComoEntro: `te registras acá y entras al grupo de WhatsApp del bootcamp. por ahí, y por correo, te llega el link de ${esc(s.plataforma)} de cada noche. si la sala se llena${s.mostrarCupo ? ` (son ${esc(s.cupo)} lugares)` : ""}, lo ves en vivo por ${esc(s.respaldo)}`,
+    salaTexto: `El link de cada noche te llega al grupo de WhatsApp y a tu correo<br>La sala es ${esc(s.plataforma)}${esc(cupo)}; si se llena, lo ves en vivo por ${esc(s.respaldo)}`,
+    faqComoEntro: `Te registras acá y entras al grupo de WhatsApp del bootcamp. Por ahí, y por correo, te llega el link de ${esc(s.plataforma)} de cada noche. si la sala se llena${s.mostrarCupo ? ` (son ${esc(s.cupo)} lugares)` : ""}, lo ves en vivo por ${esc(s.respaldo)}`,
     komuRodrigo: cfg.komu.rodrigo,
     komuQueEs: cfg.komu.queEs,
     galeriaHtml: galeriaHtml(cfg, produccion),
     membresiaHtml: membresiaHtml(cfg),
     semanaHtml: semanaHtml(cfg),
     navTercero: cfg.membresia?.mostrar ? "adentro" : "preguntas",
-    navTerceroTexto: cfg.membresia?.mostrar ? "la membresía" : "preguntas",
+    navTerceroTexto: cfg.membresia?.mostrar ? "La membresía" : "Preguntas",
     fechaPromesaHtml: cfg.textosFigma?.fechaPromesa ? `<p class="fecha-promesa">${esc(cfg.textosFigma.fechaPromesa)}</p>` : "",
     registroMiniHtml: esc(cfg.textosFigma?.registroMini || "trae papel y lápiz"),
     testimoniosHtml: "", // oculto hasta que haya permisos escritos (brief §3.5)
@@ -141,7 +142,7 @@ export function contexto(cfg, env, css) {
     botonFinal: cfg.formulario.botonFinal || "empieza mi camino",
     festejoHtml: festejoSvg("f"),
     festejoGraciasHtml: festejoSvg("g"),
-    nochesGraciasHtml: cfg.noches.map((n, i) => `<li><span class="gn-n">noche ${i + 1} · ${esc(n.dia)}</span><b>${esc(n.titulo || n.tema)}</b></li>`).join(""),
+    nochesGraciasHtml: cfg.noches.map((n, i) => `<li><span class="gn-n">Noche ${i + 1} · ${esc(n.dia)}</span><b>${esc(n.titulo || n.tema)}</b></li>`).join(""),
     googleCalUrl: googleCalUrl(cfg),
     compartirUrl: "https://wa.me/?text=" + encodeURIComponent(compartirTxt),
     borradoTexto: new Intl.DateTimeFormat("es-PE", { day: "numeric", month: "long", year: "numeric", timeZone: "America/Lima" }).format(borrado),
@@ -176,7 +177,7 @@ function galeriaHtml(cfg, produccion) {
   const fig = (f, i) => {
     const h = f.historia || {};
     const n = 1 + (h.mas?.length || 0);
-    return `<figure class="foto"><button class="foto-abrir" type="button" data-h="${i}" aria-haspopup="dialog" aria-label="ver qué pasó: ${esc(h.titulo || f.pie)}"><img src="/assets/fotos/${esc(f.archivo)}" alt="${esc(f.alt)}" width="${f.ancho}" height="${f.alto}" loading="lazy" decoding="async"><span class="ver-mas" aria-hidden="true">ver qué pasó${n > 1 ? ` · ${n} fotos` : ""}</span></button><figcaption><span>${esc(f.pie)}</span><span>${String(i + 1).padStart(2, "0")} / ${total}</span></figcaption></figure>`;
+    return `<figure class="foto"><button class="foto-abrir" type="button" data-h="${i}" aria-haspopup="dialog" aria-label="Ver qué pasó: ${esc(h.titulo || f.pie)}"><img src="/assets/fotos/${esc(f.archivo)}" alt="${esc(f.alt)}" width="${f.ancho}" height="${f.alto}" loading="lazy" decoding="async"><span class="ver-mas" aria-hidden="true">Ver qué pasó${n > 1 ? ` · ${n} fotos` : ""}</span></button><figcaption><span>${esc(f.pie)}</span><span>${String(i + 1).padStart(2, "0")} / ${total}</span></figcaption></figure>`;
   };
   const [grande, ...resto] = fotos;
   const sinPermiso = fotos.some((f) => !f.permiso);
@@ -187,13 +188,13 @@ function galeriaHtml(cfg, produccion) {
     falta: produccion ? "" : f.historia?.falta || "",
     fotos: [{ src: "/assets/fotos/" + f.archivo, alt: f.alt, w: f.ancho, h: f.alto }, ...(f.historia?.mas || []).map((m) => ({ src: "/assets/fotos/" + m.archivo, alt: m.alt, w: m.ancho, h: m.alto }))],
   }));
-  return `<div class="centro revela"><span class="ceja">la komu</span><h2>${esc(g.titulo)}</h2><p class="apoyo">${esc(g.apoyo)}</p></div>
+  return `<div class="centro revela"><span class="ceja">La komu</span><h2>${esc(g.titulo)}</h2><p class="apoyo">${esc(g.apoyo)}</p></div>
     <div class="galeria revela"><div class="g-ancha">${fig(grande, 0)}</div>${resto.length ? `<div class="g-par">${resto.map((f, i) => fig(f, i + 1)).join("")}</div>` : ""}</div>
-    ${sinPermiso ? `<p class="nota-revision">vista de revisión: estas fotos no salen en la web pública hasta tener el permiso escrito de las personas${faltan ? ". falta contar qué pasó en cada una (se ve al abrirlas)" : ""}</p>` : ""}
+    ${sinPermiso ? `<p class="nota-revision">Vista de revisión: estas fotos no salen en la web pública hasta tener el permiso escrito de las personas${faltan ? ". falta contar qué pasó en cada una (se ve al abrirlas)" : ""}</p>` : ""}
     <dialog class="historia" id="historia" aria-labelledby="hi-titulo">
-      <button class="cerrar" type="button" data-cerrar aria-label="cerrar">×</button>
-      <div class="hi-visor"><img id="hi-img" alt="" width="1200" height="800"><button class="hi-flecha ant" type="button" data-paso="-1" aria-label="foto anterior">‹</button><button class="hi-flecha sig" type="button" data-paso="1" aria-label="foto siguiente">›</button><span class="hi-cuenta" id="hi-cuenta" aria-live="polite"></span></div>
-      <div class="cuerpo"><span class="ceja">esto ya pasó</span><h3 id="hi-titulo"></h3><p id="hi-texto"></p><p class="nota-revision" id="hi-falta" hidden></p></div>
+      <button class="cerrar" type="button" data-cerrar aria-label="Cerrar">×</button>
+      <div class="hi-visor"><img id="hi-img" alt="" width="1200" height="800"><button class="hi-flecha ant" type="button" data-paso="-1" aria-label="Foto anterior">‹</button><button class="hi-flecha sig" type="button" data-paso="1" aria-label="Foto siguiente">›</button><span class="hi-cuenta" id="hi-cuenta" aria-live="polite"></span></div>
+      <div class="cuerpo"><span class="ceja">Esto ya pasó</span><h3 id="hi-titulo"></h3><p id="hi-texto"></p><p class="nota-revision" id="hi-falta" hidden></p></div>
     </dialog>
     <script type="application/json" id="historias-datos">${JSON.stringify(datos).replace(/</g, "\\u003c")}</script>`;
 }
@@ -205,28 +206,28 @@ function logoHtml(nombre, alt, produccion, clase = "logo") {
   if (!nombre) return "";
   const ext = ["svg", "png", "webp"].find((e) => existsSync(new URL(`${nombre}.${e}`, IMG_DIR)));
   if (ext) return `<img class="${clase}" src="/assets/img/${nombre}.${ext}" alt="${esc(alt)}" height="44" loading="lazy" decoding="async">`;
-  return produccion ? "" : `<span class="${clase} logo-falta" role="img" aria-label="falta el logo de ${esc(alt)}">logo ${esc(alt)}</span>`;
+  return produccion ? "" : `<span class="${clase} logo-falta" role="img" aria-label="Falta el logo de ${esc(alt)}">logo ${esc(alt)}</span>`;
 }
 
 function rodrigoHtml(cfg, produccion) {
   const p = cfg.komu.perfil || {};
   const foto = p.foto
     ? `<picture>${p.fotoWeb ? `<source media="(min-width: 900px)" srcset="/assets/img/${esc(p.fotoWeb)}" width="640" height="800">` : ""}<img src="/assets/img/${esc(p.foto)}" alt="${esc(p.fotoAlt)}" width="${p.fotoAncho || 640}" height="${p.fotoAlto || 800}" loading="lazy" decoding="async"></picture>`
-    : produccion ? "" : `<div class="r-vacia" role="img" aria-label="acá va la foto de ${esc(cfg.anfitrion)}"><span>R</span><small>acá va la foto de ${esc(cfg.anfitrion)} en el escenario del retiro</small></div>`;
+    : produccion ? "" : `<div class="r-vacia" role="img" aria-label="Acá va la foto de ${esc(cfg.anfitrion)}"><span>R</span><small>acá va la foto de ${esc(cfg.anfitrion)} en el escenario del retiro</small></div>`;
   const hitos = (p.hitos || []).map(([t, d, logo], i) => `<li><span class="h-n">${String(i + 1).padStart(2, "0")}</span><div>${logoHtml(logo, t, produccion, "logo-h")}<b>${esc(t)}</b><span>${esc(d)}</span></div></li>`).join("");
   return `<div class="rodrigo${foto ? "" : " sin-foto"}">
       ${foto ? `<figure class="r-foto revela">${foto}</figure>` : ""}
       <div class="r-txt revela">
-        <span class="ceja">quién te lo cuenta</span>
+        <span class="ceja">Quién te lo cuenta</span>
         <h2 id="h-kom">${esc(cfg.anfitrion)}</h2>
         <p class="r-intro">${esc(cfg.komu.rodrigo)}</p>
         ${hitos ? `<ol class="hitos">${hitos}</ol>` : ""}
-        ${!produccion && p.falta ? `<p class="nota-revision izq">vista de revisión · falta: ${esc(p.falta)}</p>` : ""}
+        ${!produccion && p.falta ? `<p class="nota-revision izq">Vista de revisión · falta: ${esc(p.falta)}</p>` : ""}
       </div>
     </div>`;
 }
 
-export const OCUPACION_TEXTOS = [["dependiente", "trabajo en una empresa"], ["independiente", "trabajo por mi cuenta"], ["negocio", "tengo mi negocio"], ["estudiante", "estudio"], ["estudia_trabaja", "estudio y trabajo"], ["sin_trabajo", "ahora mismo no estoy trabajando"]];
+export const OCUPACION_TEXTOS = [["dependiente", "Trabajo en una empresa"], ["independiente", "Trabajo por mi cuenta"], ["negocio", "Tengo mi negocio"], ["estudiante", "Estudio"], ["estudia_trabaja", "Estudio y trabajo"], ["sin_trabajo", "Ahora mismo no estoy trabajando"]];
 
 /** Opciones grandes para tocar (radios). La primera lleva el id que usa la validación. */
 function opciones(nombre, id, lista, requerido) {
@@ -289,15 +290,15 @@ function vslHtml(cfg) {
       <div class="vsl-marco" data-vsl>
         <div class="vsl-luz" aria-hidden="true"></div>
         <div class="vsl-pantalla">
-          <video src="${esc(v.video)}"${v.poster ? ` poster="${esc(v.poster)}"` : ""} ${v.videoMovil ? ` data-movil="${esc(v.videoMovil)}"` : ""} playsinline muted preload="none" width="1280" height="720" aria-label="video de Rodrigo, con subtítulos"></video>
-          <button class="vsl-play" type="button" data-vsl-play><span class="vsl-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></span><span><span class="vsl-largo">escúchalo </span>${esc(v.escuchar || "con sonido")}</span></button>
+          <video src="${esc(v.video)}"${v.poster ? ` poster="${esc(v.poster)}"` : ""} ${v.videoMovil ? ` data-movil="${esc(v.videoMovil)}"` : ""} playsinline muted preload="none" width="1280" height="720" aria-label="Video de Rodrigo, con subtítulos"></video>
+          <button class="vsl-play" type="button" data-vsl-play><span class="vsl-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></span><span><span class="vsl-largo">Escúchalo </span>${esc(v.escuchar || "con sonido")}</span></button>
         </div>
         <div class="vsl-luz abajo" aria-hidden="true"></div>
       </div>
       <div class="vsl-avance" aria-hidden="true"><div class="vsl-bloques"><i data-vsl-barra></i></div><span class="vsl-tiempo" data-vsl-tiempo>${esc(v.chip || "")}</span></div>
     </div>
     ${datos ? `<ul class="vsl-datos revela">${datos}</ul>` : ""}
-    <div class="vsl-pie"><a class="btn" href="#registro" data-cta="video">${esc(v.boton || "regístrame gratis")}</a></div>
+    <div class="vsl-pie"><a class="btn" href="#registro" data-cta="video">${esc(v.boton || "Regístrame gratis")}</a></div>
   </div>
 </section>`;
 }
@@ -309,7 +310,7 @@ function kasaElegidaHtml(cfg, produccion) {
   const e = k.elegida;
   const video = e.video
     ? `<div class="kv"><video src="${esc(e.video)}"${e.poster ? ` poster="${esc(e.poster)}"` : ""} controls playsinline preload="none" width="640" height="360"></video></div>`
-    : !produccion ? `<div class="kv kv-vacio"><span>aquí va el video horizontal de Rodrigo (~1 min)</span></div><p class="nota-revision izq">vista de revisión · falta: ${esc(e.falta || "el video")}</p>` : "";
+    : !produccion ? `<div class="kv kv-vacio"><span>Aquí va el video horizontal de Rodrigo (~1 min)</span></div><p class="nota-revision izq">Vista de revisión · falta: ${esc(e.falta || "el video")}</p>` : "";
   return `<div class="kasa-elegida solo-pasos"><p class="ke-texto"><span class="ke-candado" aria-hidden="true">${icono("chancho")}</span>${esc(e.texto)}</p>${video}</div>`;
 }
 
@@ -324,14 +325,14 @@ function pasoKasaHtml(cfg, produccion) {
           <p class="a-titulo">${esc(a.titulo || "Pablo está analizando tus respuestas")}<span class="a-cursor" aria-hidden="true"></span></p>
           <div class="a-carga" aria-hidden="true"><span class="a-bloques">${"<i></i>".repeat(12)}</span><span class="a-pct">0%</span></div>
           <ol class="a-pasos">${(a.pasos || []).map((t) => `<li><span class="a-check" aria-hidden="true"></span>${esc(t)}</li>`).join("")}</ol>
-          ${!produccion && k.falta ? `<p class="nota-revision izq">vista de revisión · falta: ${esc(k.falta)}</p>` : ""}
+          ${!produccion && k.falta ? `<p class="nota-revision izq">Vista de revisión · falta: ${esc(k.falta)}</p>` : ""}
         </div>`;
   }
   return `<fieldset class="paso-f" data-paso="kasa" data-perfil aria-describedby="e-p-kasa">
           <legend class="p-preg">${esc(k.pregunta)}</legend>
           ${k.ayuda ? `<p class="p-ayuda">${esc(k.ayuda)}</p>` : ""}
           <div class="opciones">${opciones("kasa", "", k.opciones, true)}</div>
-          ${!produccion && k.falta ? `<p class="nota-revision izq">vista de revisión · falta: ${esc(k.falta)}</p>` : ""}
+          ${!produccion && k.falta ? `<p class="nota-revision izq">Vista de revisión · falta: ${esc(k.falta)}</p>` : ""}
           <span class="err" id="e-p-kasa"></span>
         </fieldset>`;
 }
@@ -341,7 +342,7 @@ function instagramHtml(cfg, produccion) {
   const ig = cfg.komu.instagram;
   if (!ig || ig.mostrar === false) return "";
   const cuentas = (ig.cuentas || []).filter(([u]) => u);
-  if (!cuentas.length) return produccion ? "" : `<div class="ig revela"><h3>${esc(ig.titulo)}</h3><p class="nota-revision izq">vista de revisión · faltan las cuentas de Instagram (komu.instagram.cuentas)</p></div>`;
+  if (!cuentas.length) return produccion ? "" : `<div class="ig revela"><h3>${esc(ig.titulo)}</h3><p class="nota-revision izq">Vista de revisión · faltan las cuentas de Instagram (komu.instagram.cuentas)</p></div>`;
   const icono = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.4" cy="6.6" r="1.3" fill="currentColor"/></svg>`;
   return `<div class="ig revela"><h3>${esc(ig.titulo)}</h3><ul>${cuentas.map(([u, d]) => `<li><a href="https://www.instagram.com/${encodeURIComponent(u.replace(/^@/, ""))}/" target="_blank" rel="noopener">${icono}<span><b>@${esc(u.replace(/^@/, ""))}</b>${d ? `<small>${esc(d)}</small>` : ""}</span></a></li>`).join("")}</ul></div>`;
 }
@@ -351,7 +352,7 @@ function instagramHtml(cfg, produccion) {
 function festejoSvg(id) {
   const conf = [[60, 40, 0], [120, 92, 1], [180, 30, 2], [250, 70, 0], [318, 28, 1], [380, 86, 2], [440, 44, 0], [96, 150, 2], [410, 150, 1], [30, 110, 1], [470, 112, 2]]
     .map(([x, y, k]) => k === 0 ? `<ellipse cx="${x}" cy="${y}" rx="9" ry="9" fill="#FBA920" stroke="#101130" stroke-width="1.6"/>` : k === 1 ? `<rect x="${x - 4}" y="${y - 9}" width="8" height="18" rx="2" fill="#FFF7E6" opacity=".8" transform="rotate(${(x * 7) % 60 - 30} ${x} ${y})"/>` : `<path d="M${x} ${y - 8}l2.4 5.6 5.6 2.4-5.6 2.4-2.4 5.6-2.4-5.6-5.6-2.4 5.6-2.4z" fill="#FBA920"/>`).join("");
-  return `<svg viewBox="0 0 500 200" preserveAspectRatio="xMidYMid slice" role="img" aria-label="festejo: monedas y estrellas sobre el cielo de noche" xmlns="http://www.w3.org/2000/svg">
+  return `<svg viewBox="0 0 500 200" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Festejo: monedas y estrellas sobre el cielo de noche" xmlns="http://www.w3.org/2000/svg">
     <defs><linearGradient id="fc${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#101130"/><stop offset="1" stop-color="#262A6B"/></linearGradient></defs>
     <rect width="500" height="200" fill="url(#fc${id})"/>${conf}
     <path d="M0 176 Q90 150 180 166 T340 160 T500 156 V200 H0z" fill="#0B0C24"/>
@@ -372,7 +373,7 @@ function portadaNoche(i) {
     // 3 · multiplica tu capital: un árbol que da monedas
     `<g transform="translate(250 196)"><path d="M0 0v-62M0 -40l-26 -22M0 -50l22 -20" stroke="#FFF7E6" stroke-width="6" stroke-linecap="round" fill="none"/>${[[0, -104, 20], [-40, -82, 16], [40, -86, 17], [-24, -128, 14], [26, -130, 15], [-62, -112, 12], [62, -118, 12], [0, -150, 12]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#FBA920" stroke="#101130" stroke-width="2"/><circle cx="${x}" cy="${y}" r="${r * .55}" fill="none" stroke="#101130" stroke-opacity=".35" stroke-width="1.5"/>`).join("")}</g>`,
   ][i] || "";
-  return `<svg viewBox="0 0 500 230" role="img" aria-label="portada de la noche ${i + 1}" xmlns="http://www.w3.org/2000/svg">
+  return `<svg viewBox="0 0 500 230" role="img" aria-label="Portada de la noche ${i + 1}" xmlns="http://www.w3.org/2000/svg">
     <defs><linearGradient id="cielo${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#101130"/><stop offset="1" stop-color="#262A6B"/></linearGradient></defs>
     <rect width="500" height="230" fill="url(#cielo${i})"/>${estrellas}
     <circle cx="440" cy="54" r="22" fill="#F5E6C8"/><circle cx="450" cy="48" r="20" fill="url(#cielo${i})"/>
@@ -393,27 +394,27 @@ function calendarioHtml(cfg) {
     const f = `${anio}-${String(mes).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
     celdas.push(i === undefined
       ? `<span class="c-d" data-f="${f}">${d}</span>`
-      : `<button class="c-d c-n" type="button" data-f="${f}" data-noche="${i}" aria-pressed="${i === 0}" aria-controls="cal-panel" aria-label="noche ${i + 1}, ${esc(cfg.noches[i].dia)}">${d}<small>noche ${i + 1}</small></button>`);
+      : `<button class="c-d c-n" type="button" data-f="${f}" data-noche="${i}" aria-pressed="${i === 0}" aria-controls="cal-panel" aria-label="Noche ${i + 1}, ${esc(cfg.noches[i].dia)}">${d}<small>Noche ${i + 1}</small></button>`);
   }
   const mesNombre = new Intl.DateTimeFormat("es", { month: "long", timeZone: "UTC" }).format(new Date(Date.UTC(anio, mes - 1, 1)));
   const paneles = cfg.noches.map((n, i) => `<div class="cal-noche" data-panel="${i}"${i ? " hidden" : ""}>
         <div class="c-portada">${portadaNoche(i)}</div>
-        <span class="ceja">noche ${i + 1} · ${esc(n.dia)} · ${esc(cfg.horaTexto)}</span>
-        ${n.dolor ? `<p class="c-dolor">${n.icono ? `<i class="c-ico">${icono(n.icono)}</i>` : ""}<span>el problema</span>${esc(n.dolor)}</p>` : ""}
+        <span class="ceja">Noche ${i + 1} · ${esc(n.dia)} · ${esc(cfg.horaTexto)}</span>
+        ${n.dolor ? `<p class="c-dolor">${n.icono ? `<i class="c-ico">${icono(n.icono)}</i>` : ""}<span>El problema</span>${esc(n.dolor)}</p>` : ""}
         <h3>${esc(n.titulo || "noche " + (i + 1))}</h3>
         <p class="c-tema">${esc(n.tema)}</p>
         <p class="c-falta" data-falta="${i}"></p>
       </div>`).join("");
   return `<div class="cal revela">
     <div class="cal-mes">
-      <div class="cal-cab"><b>${esc(mesNombre)}</b> ${anio}</div>
-      <div class="cal-sem" aria-hidden="true"><span>lu</span><span>ma</span><span>mi</span><span>ju</span><span>vi</span><span>sá</span><span>do</span></div>
+      <div class="cal-cab"><b>${esc(mesNombre.charAt(0).toUpperCase() + mesNombre.slice(1))}</b> ${anio}</div>
+      <div class="cal-sem" aria-hidden="true"><span>Lu</span><span>Ma</span><span>Mi</span><span>Ju</span><span>Vi</span><span>Sá</span><span>Do</span></div>
       <div class="cal-dias">${celdas.join("")}</div>
-      <p class="cal-ley"><span class="l-n"></span>noche del bootcamp <span class="l-h"></span>hoy</p>
+      <p class="cal-ley"><span class="l-n"></span>Noche del bootcamp <span class="l-h"></span>Hoy</p>
     </div>
     <div class="cal-det" id="cal-panel" aria-live="polite">
       ${paneles}
-      <p class="c-trae">las 3 noches · ${esc(cfg.horaTexto)} hora Lima · trae papel y lápiz</p>
+      <p class="c-trae">Las 3 noches · ${esc(cfg.horaTexto)} hora Lima · trae papel y lápiz</p>
     </div>
   </div>`;
 }
@@ -427,18 +428,18 @@ function membresiaHtml(cfg) {
   return `<!-- 4 · la membresía -->
 <section class="ben osc" id="adentro" aria-labelledby="h-ben">
   <div class="wrap">
-    <div class="cab ben-cab revela"><div><span class="ceja">la membresía</span><h2 id="h-ben">${esc(m.titulo)}</h2></div><p>${esc(m.apoyo)}</p></div>
+    <div class="cab ben-cab revela"><div><span class="ceja">La membresía</span><h2 id="h-ben">${esc(m.titulo)}</h2></div><p>${esc(m.apoyo)}</p></div>
     <ul class="destacadas">${destacadas}</ul>
     <div class="resto">
-      <button class="btn linea ver-todo" type="button" aria-expanded="false" aria-controls="resto-lista"><span class="cerrado">ver todo lo demás (${m.portadas.length})</span><span class="abierto">ocultar</span></button>
+      <button class="btn linea ver-todo" type="button" aria-expanded="false" aria-controls="resto-lista"><span class="cerrado">Ver todo lo demás (${m.portadas.length})</span><span class="abierto">ocultar</span></button>
       <ul class="rejilla" id="resto-lista" hidden>${tarjetas}</ul>
     </div>
-    <p class="ben-acc"><a class="btn" href="#registro" data-cta="membresia">regístrame gratis al bootcamp</a></p>
+    <p class="ben-acc"><a class="btn" href="#registro" data-cta="membresia">Regístrame gratis al bootcamp</a></p>
   </div>
   <dialog class="detalle" id="detalle" aria-labelledby="d-titulo">
-    <button class="cerrar" type="button" data-cerrar aria-label="cerrar">×</button>
+    <button class="cerrar" type="button" data-cerrar aria-label="Cerrar">×</button>
     <img id="d-img" alt="" width="1460" height="720">
-    <div class="cuerpo"><span class="ceja" id="d-grupo"></span><h3 id="d-titulo"></h3><p id="d-linea"></p><a class="btn chico" href="#registro" data-cerrar>regístrame gratis al bootcamp</a></div>
+    <div class="cuerpo"><span class="ceja" id="d-grupo"></span><h3 id="d-titulo"></h3><p id="d-linea"></p><a class="btn chico" href="#registro" data-cerrar>Regístrame gratis al bootcamp</a></div>
   </dialog>
 </section>`;
 }
@@ -449,7 +450,7 @@ function semanaHtml(cfg) {
   return `<!-- 5 · así se ve una semana -->
 <section class="semana cla" id="semana" aria-labelledby="h-sem">
   <div class="wrap cab">
-    <div><span class="ceja">la komu por dentro</span><h2 id="h-sem">así se ve una semana</h2></div>
+    <div><span class="ceja">La komu por dentro</span><h2 id="h-sem">Así se ve una semana</h2></div>
     <div><div class="filas">${w.filas.map(([dia, t, d]) => `<div class="fila"><span class="dia">${esc(dia)}</span><p><b>${esc(t)}</b>${esc(d)}</p></div>`).join("")}</div>
     <p class="semana-nota">${esc(w.nota)}</p></div>
   </div>
