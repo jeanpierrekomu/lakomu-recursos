@@ -179,7 +179,7 @@ test("ronda 2 y 4: cupos limitados, Rodrigo + Instagram, sin galería ni membres
   const app = await levantar({});
   try {
     const html = await (await fetch(app.url + "/")).text();
-    assert.equal((html.match(/<p class="cupos">El Zoom tiene 500 lugares: entran los primeros<\/p>/g) || []).length, 2, "debajo de los dos contadores");
+    assert.equal((html.match(/<p class="cupos">Cupos limitados<\/p>/g) || []).length, 2, "debajo de los dos contadores");
     assert.doesNotMatch(html, /\d+ cupos/, "sin número de cupos");
     assert.doesNotMatch(html, /\/assets\/fotos\//, "la galería de La Komu pasa a la página oficial");
     assert.doesNotMatch(html, /¿y qué es La Komu\?/);
