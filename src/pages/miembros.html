@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Miembros · La Komu</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#101130">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="{{@/assets/img/favicon.svg}}" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/assets/fonts/outfit-var.woff2" as="font" type="font/woff2" crossorigin>
+<style>{{{css}}}</style>
+<script src="{{@/assets/js/miembros.js}}" defer></script>
+</head>
+<body>
+<!-- la puerta: correo → link -->
+<main id="puerta" class="puerta" hidden>
+  <form id="f-entrar" class="puerta-caja" novalidate>
+    <img class="puerta-logo" src="{{@/assets/img/logo-komu.png}}" alt="La Komu" width="120" height="40">
+    <h1>Zona de miembros</h1>
+    <p class="puerta-bajada">Escribe el correo con el que pagaste tu membresía (o el de Skool). Te mandamos un link para entrar, sin contraseña.</p>
+    <p id="aviso-vencido" class="puerta-aviso" hidden>Ese link ya venció o no es válido. Pide uno nuevo aquí.</p>
+    <label class="campo"><span>Tu correo</span><input id="i-correo" type="email" autocomplete="email" inputmode="email" required placeholder="tu@correo.com"></label>
+    <button class="btn oro" type="submit" id="b-entrar">Mándame el link</button>
+    <p id="m-entrar" class="puerta-msg" role="status" aria-live="polite"></p>
+    <p class="puerta-pie">¿No eres miembro todavía? La membresía se abre en el bootcamp <a href="/bootcamp/">Camino al Millón</a>.</p>
+  </form>
+</main>
+
+<!-- la zona de miembros -->
+<div id="app" hidden>
+  <header class="barra">
+    <a class="barra-logo" href="#/"><img src="{{@/assets/img/logo-komu.png}}" alt="La Komu" width="96" height="32"></a>
+    <nav class="barra-nav" aria-label="Secciones">
+      <a href="#/" class="activo" data-nav="cursos">Cursos</a>
+    </nav>
+    <div class="barra-yo">
+      <span id="yo-nombre" class="yo-nombre"></span>
+      <span id="yo-nivel" class="chip"></span>
+      <button id="b-salir" class="btn linea sm" type="button">Salir</button>
+    </div>
+  </header>
+  <main id="vista" class="vista" tabindex="-1"></main>
+</div>
+
+<p id="cargando" class="cargando">Cargando…</p>
+<noscript><p class="cargando">La zona de miembros necesita JavaScript.</p></noscript>
+</body>
+</html>

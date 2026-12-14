@@ -60,6 +60,8 @@
       <button class="nv" data-v="vis"><svg class="ic"><use href="#i-ojo"/></svg><span>Visitas</span></button>
       <p class="nl">Respuestas</p>
       <button class="nv" data-v="esp"><svg class="ic"><use href="#i-chat"/></svg><span>Qué esperan</span><em id="n-esp" hidden></em></button>
+      <p class="nl">La Komu</p>
+      <button class="nv" data-v="mie"><svg class="ic"><use href="#i-gente"/></svg><span>Miembros</span><em id="n-mie" hidden></em></button>
     </nav>
     <div class="sf">
       <small id="upd"></small>
@@ -112,6 +114,31 @@
         <div class="r-mas"><button class="btn sm ghost" id="r-mas" type="button" hidden>Ver más</button></div>
       </div>
       <p class="note" id="r-nota"></p>
+    </section>
+
+    <!-- Miembros: la zona de miembros (lakomu.org/miembros) -->
+    <section class="stack" data-view="mie" hidden>
+      <div class="kpis" id="m-kpis"></div>
+      <div class="card">
+        <div class="ch"><h3>Agregar un miembro</h3></div>
+        <form class="fb" id="m-alta">
+          <input class="inp" id="m-correo" type="email" placeholder="correo@ejemplo.com" aria-label="Correo" required>
+          <input class="inp" id="m-nombre" type="text" placeholder="Nombre" aria-label="Nombre">
+          <select class="inp" id="m-nivel" aria-label="Nivel"><option value="premium">Premium</option><option value="vip">VIP</option><option value="basico">Básico</option></select>
+          <label class="m-chk"><input type="checkbox" id="m-enviar" checked> Mandarle el correo con su acceso</label>
+          <button class="btn acc" type="submit">Agregar</button>
+        </form>
+        <p class="note" id="m-msg" role="status"></p>
+      </div>
+      <div class="card">
+        <div class="fb">
+          <input class="inp" id="m-q" type="search" placeholder="Buscar por nombre o correo" aria-label="Buscar miembros">
+          <select class="inp" id="m-f" aria-label="Filtro"><option value="">Activos</option><option value="premium">Premium</option><option value="vip">VIP</option><option value="basico">Básico</option><option value="whop">Pagaron en Whop</option><option value="skool">Vienen de Skool</option><option value="baja">Dados de baja</option></select>
+          <span class="cnt" id="m-n"></span>
+        </div>
+        <div class="tw"><table class="tbl"><thead><tr><th>Persona</th><th>Nivel</th><th>Viene de</th><th>Desde</th><th>Último ingreso</th><th></th></tr></thead><tbody id="m-rows"></tbody></table></div>
+      </div>
+      <p class="note">«Link» copia un link para entrar (vale 7 días) para mandárselo por WhatsApp a quien no le llega el correo. Los cursos y los videos se suben con <span class="mono">scripts/miembros-subir.mjs</span>.</p>
     </section>
 
     <!-- Casas y grupos -->

@@ -18,6 +18,7 @@ import { Recordatorios } from "./recordatorio.mjs";
 import { BotWhatsapp } from "./whatsapp.mjs";
 import { Visitas, contactosDeLista, totalDeLista, resumen, diaLima, PERIODOS, fichas } from "./metricas.mjs";
 import { Vip, cobrosVip, verificarWhop, leerPago, marcarBrevo, crearCheckout } from "./vip.mjs";
+import { Miembros, NIVELES, nivelValido, normCorreo, archivoValido, mandarAcceso, cookieSesion } from "./miembros.mjs";
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const TIPOS = { ".jpeg": "image/jpeg", ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".json": "application/json", ".svg": "image/svg+xml", ".webp": "image/webp", ".jpg": "image/jpeg", ".png": "image/png", ".woff2": "font/woff2", ".ics": "text/calendar; charset=utf-8", ".txt": "text/plain; charset=utf-8", ".ico": "image/x-icon",
@@ -129,9 +130,12 @@ export async function crearApp(env = process.env, opciones = {}) {
   // Panel /admin: solo la cáscara (sin datos). Los números llegan por /api/admin/metricas con el ADMIN_TOKEN.
   const cssAdmin = minCss((await fsp.readFile(path.join(RAIZ, "src/styles/tokens.css"), "utf8")) + (await fsp.readFile(path.join(RAIZ, "src/styles/admin.css"), "utf8")));
   archivos.set("/admin/", empaquetar(render(await fsp.readFile(path.join(RAIZ, "src/pages/admin.html"), "utf8"), { ...ctx, css: cssAdmin }, asset), TIPOS[".html"], "no-cache"));
+  // Zona de miembros: solo la cáscara; cursos y videos llegan por /api/miembros/* con la sesión.
+  const cssMiembros = minCss((await fsp.readFile(path.join(RAIZ, "src/styles/tokens.css"), "utf8")) + (await fsp.readFile(path.join(RAIZ, "src/styles/miembros.css"), "utf8")));
+  archivos.set("/miembros/", empaquetar(render(await fsp.readFile(path.join(RAIZ, "src/pages/miembros.html"), "utf8"), { ...ctx, css: cssMiembros }, asset), TIPOS[".html"], "no-cache"));
   archivos.set("/calendario.ics", empaquetar(ics(cfg), TIPOS[".ics"], "public, max-age=3600"));
   const base = String(env.SITE_URL || "").replace(/\/+$/, "");
-  archivos.set("/robots.txt", empaquetar(produccion ? `User-agent: *\nAllow: /\nDisallow: /gracias/\nDisallow: /api/\nDisallow: /admin/\n${base ? `Sitemap: ${base}/sitemap.xml\n` : ""}` : "User-agent: *\nDisallow: /\n", TIPOS[".txt"], "public, max-age=3600"));
+  archivos.set("/robots.txt", empaquetar(produccion ? `User-agent: *\nAllow: /\nDisallow: /gracias/\nDisallow: /api/\nDisallow: /admin/\nDisallow: /miembros/\n${base ? `Sitemap: ${base}/sitemap.xml\n` : ""}` : "User-agent: *\nDisallow: /\n", TIPOS[".txt"], "public, max-age=3600"));
   // sitemap para que Google vuelva a leer el sitio (antes en lakomu.org estaba la calculadora de Lovable).
   // Solo la URL canónica: /bootcamp/ es la misma página (canonical a «/») y /privacidad/ lleva noindex, y un sitemap no debe listar ni duplicados ni noindex.
   if (produccion && base) archivos.set("/sitemap.xml", empaquetar(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${["/"].map((u) => `  <url><loc>${base}${u}</loc><lastmod>${new Date().toISOString().slice(0, 10)}</lastmod></url>`).join("\n")}\n</urlset>\n`, "application/xml; charset=utf-8", "public, max-age=3600"));
@@ -162,6 +166,9 @@ export async function crearApp(env = process.env, opciones = {}) {
   // Pase VIP: pagos que avisa Whop (webhook) y el cobro de cada kasa (VIP_WHOP_<KASA>).
   const vip = new Vip({ dir: env.DATA_DIR || path.join(RAIZ, "data"), log });
   await vip.iniciar();
+  // Zona de miembros (13-dic): lista de miembros, cursos y videos en /data/miembros. No entra en la purga del bootcamp.
+  const miembros = new Miembros({ dir: env.DATA_DIR || path.join(RAIZ, "data"), log, ahora: () => (opciones.ahora ? opciones.ahora() : Date.now()), secreto: env.MIEMBROS_SECRETO });
+  await miembros.iniciar();
   if (!opciones.sinWorker) cola.arrancar();
   // Correo «te falta un paso» para el registro a medias. Se apaga sin RECORDATORIO_REMITENTE.
   const remitente = String(env.RECORDATORIO_REMITENTE || "").trim();
@@ -450,6 +457,20 @@ export async function crearApp(env = process.env, opciones = {}) {
     const tipo = String(ev?.type || "");
     if (tipo === "payment.succeeded") {
       const x = leerPago(ev.data, cobros);
+      // Membresía de La Komu (US$ 300): alta en la zona de miembros y correo de bienvenida con su link.
+      if (membresiaWhop.has(x.producto) || membresiaWhop.has(x.plan)) {
+        await miembros.refrescar();
+        if (!x.correo) log.warn?.(`membresía ${x.pago}: el pago llegó sin correo; darlo de alta a mano en el panel`);
+        else if (!miembros.pagos.has(x.pago)) {
+          const u = ev.data?.user || {};
+          await miembros.anotar({ tipo: "alta", correo: x.correo, nombre: String(u.name || u.username || "").slice(0, 120), nivel: "premium", origen: "whop", pago: x.pago, monto: x.monto, moneda: x.moneda });
+          log.info?.(`membresía: alta por Whop (${x.pago}, ${x.monto ?? "?"} ${x.moneda})`);
+          const r = await enviarAcceso(miembros.get(x.correo), true);
+          if (r !== "ok") log.warn?.(`membresía ${x.pago}: no salió el correo de bienvenida (${r}); reenviarlo desde el panel`);
+        }
+        await vip.anotar({ tipo: "aviso", aviso });
+        return json(res, 200, { ok: true, membresia: true });
+      }
       // La cuenta de Whop de Komu AI también cobra Pablo y otras cosas: solo cuenta lo que es de un plan del Pase VIP (o trae su metadata).
       if (!x.pago || !x.kasa) {
         // queda en el log (sin datos personales) para poder revisar si un pago del pase no se reconoció
@@ -481,10 +502,203 @@ export async function crearApp(env = process.env, opciones = {}) {
       const dev = Number(typeof d.amount === "object" && d.amount ? d.amount.amount : d.amount);
       // no cuenta el reembolso que falló o se canceló, ni el parcial (devolvieron menos de lo que pagó)
       const noCuenta = estado === "failed" || estado === "canceled" || estado === "cancelled" || (tipo !== "payment.refunded" && p && Number.isFinite(dev) && Number.isFinite(p.monto) && dev > 0 && dev < p.monto - 0.005);
+      // membresía reembolsada: pierde el acceso (salvo que también venga de Skool o tenga otro pago)
+      if (pago && !noCuenta) {
+        await miembros.refrescar();
+        const m = miembros.lista().find((y) => y.pagos.includes(pago));
+        if (m) { await miembros.anotar({ tipo: "baja", correo: m.correo, pago, motivo: "reembolso" }); log.info?.(`membresía: reembolso ${pago}`); }
+      }
       // si el reembolso llega antes que su pago, queda anotado y se aplica cuando el pago llegue
       await vip.anotar(pago && !noCuenta ? { tipo: "reembolso", pago, aviso } : { tipo: "aviso", aviso });
     }
     return json(res, 200, { ok: true });
+  }
+
+  // ---- zona de miembros (13-dic) ----
+  const membresiaWhop = new Set(String(env.MEMBRESIA_WHOP || "").split(",").map((x) => x.trim()).filter((x) => /^(prod|plan)_[A-Za-z0-9]+$/.test(x)));
+  const remitenteMiembros = String(env.MIEMBROS_REMITENTE || env.RECORDATORIO_REMITENTE || "").trim();
+  const brevoMiembros = {
+    apiUrl: cola.brevo.apiUrl, apiKey: cola.brevo.apiKey, responder: cfg.legal?.contacto || "",
+    remitente: /^[^@\s]+@[^@\s]+$/.test(remitenteMiembros) ? { email: remitenteMiembros, name: env.MIEMBROS_REMITENTE_NOMBRE || "La Komu" } : null,
+  };
+  if (membresiaWhop.size && !brevoMiembros.remitente) log.warn?.("Miembros: falta MIEMBROS_REMITENTE (o RECORDATORIO_REMITENTE): nadie recibe el link para entrar");
+  const sitioMiembros = () => (env.SITE_URL || "http://localhost:" + (process.env.PORT || 3000)).replace(/\/+$/, "");
+  const linkEntrada = (correo, minutos) => `${sitioMiembros()}/miembros/entrar/?t=${miembros.enlace(correo, minutos)}`;
+  const BIENVENIDA_MIN = 7 * 1440; // el link del correo de bienvenida vale 7 días; el que se pide en la página, 30 minutos
+  const pedidosEnlace = new Map(); // correo → última vez que se pidió (un correo por minuto)
+  async function enviarAcceso(m, bienvenida) {
+    const minutos = bienvenida ? BIENVENIDA_MIN : 30;
+    const link = linkEntrada(m.correo, minutos);
+    if (!brevoMiembros.remitente || !brevoMiembros.apiKey) {
+      if (!produccion) log.info?.(`[modo prueba] link para entrar de ${m.correo}: ${link}`);
+      return "no";
+    }
+    return mandarAcceso({ correo: m.correo, nombre: m.nombre, link, bienvenida, minutos }, brevoMiembros, opciones.fetchImpl);
+  }
+  const miembroDe = (req) => miembros.verificar(cookieSesion(req), "sesion");
+  const cookie = (valor, maxAge) => `lk_m=${valor}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${produccion ? "; Secure" : ""}`;
+
+  /** Un archivo del volumen con Range (los videos), solo para quien tiene sesión y el nivel del curso. */
+  async function servirDisco(req, res, ruta, tipo) {
+    let st;
+    try { st = await fsp.stat(ruta); } catch { return json(res, 404, { ok: false }); }
+    if (!st.isFile()) return json(res, 404, { ok: false });
+    const etag = `"${st.size.toString(36)}-${Math.floor(st.mtimeMs).toString(36)}"`;
+    const h = { ...cabeceras, "content-type": tipo, "cache-control": "private, max-age=3600", etag, "accept-ranges": "bytes", "x-robots-tag": "noindex", "content-disposition": "inline" };
+    const inm = String(req.headers["if-none-match"] || "");
+    if (inm && inm.split(",").some((t) => t.trim().replace(/^W\//, "") === etag)) { res.writeHead(304, h); return res.end(); }
+    const rango = rangoPedido(req, { etag, buf: { length: st.size } });
+    if (rango === "invalido") { res.writeHead(416, { ...h, "content-range": `bytes */${st.size}`, "content-length": 0 }); return res.end(); }
+    const ini = rango ? rango.ini : 0, fin = rango ? rango.fin : st.size - 1;
+    res.writeHead(rango ? 206 : 200, { ...h, ...(rango ? { "content-range": `bytes ${ini}-${fin}/${st.size}` } : {}), "content-length": st.size ? fin - ini + 1 : 0 });
+    if (req.method === "HEAD" || !st.size) return res.end();
+    await new Promise((ok) => {
+      const s = fs.createReadStream(ruta, { start: ini, end: fin });
+      s.on("error", () => { res.destroy(); ok(); });
+      res.on("close", () => { s.destroy(); ok(); });
+      s.pipe(res);
+    });
+  }
+
+  async function rutaMiembros(req, res, p, url) {
+    await miembros.refrescar();
+    // el link del correo: deja la cookie y manda a la zona de miembros
+    if (/^\/miembros\/entrar\/?$/.test(p)) {
+      if (req.method !== "GET" && req.method !== "HEAD") return json(res, 405, { ok: false });
+      const m = miembros.verificar(url.searchParams.get("t"), "enlace");
+      if (!m) { res.writeHead(302, { location: "/miembros/?enlace=vencido", "cache-control": "no-store", "referrer-policy": "no-referrer" }); return res.end(); }
+      res.writeHead(302, { location: "/miembros/", "set-cookie": cookie(miembros.sesion(m.correo), 60 * 86400), "cache-control": "no-store", "referrer-policy": "no-referrer" });
+      res.end();
+      if (req.method === "GET") miembros.anotar({ tipo: "entro", correo: m.correo }).catch(() => {});
+      return;
+    }
+    if (p.startsWith("/miembros/archivo/")) {
+      if (req.method !== "GET" && req.method !== "HEAD") return json(res, 405, { ok: false });
+      let nombre = "";
+      try { nombre = decodeURIComponent(p.slice("/miembros/archivo/".length)); } catch {}
+      const m = miembroDe(req);
+      if (!m) return json(res, 401, { ok: false });
+      const nivel = miembros.nivelDe(nombre);
+      if (!archivoValido(nombre) || !nivel) return json(res, 404, { ok: false });
+      if (!miembros.puedeVer(m, nivel)) return json(res, 403, { ok: false });
+      return servirDisco(req, res, miembros.rutaArchivo(nombre), TIPOS[path.extname(nombre).toLowerCase()] || "application/octet-stream");
+    }
+    if (p === "/api/miembros/entrar") {
+      if (req.method !== "POST") return json(res, 405, { ok: false });
+      const origen = req.headers.origin;
+      if (origen && origenPermitido && produccion && origen !== origenPermitido) return json(res, 403, { ok: false });
+      if (!pasaLimite(ipDe(req), "miembros")) return json(res, 429, { ok: false, error: "Espera un minuto y vuelve a intentar" });
+      let body;
+      try { body = JSON.parse((await leerCuerpo(req, 2048)) || "{}"); } catch (e) { if (e.status === 413) cortar(req, res); return json(res, e.status || 400, { ok: false }); }
+      const correo = normCorreo(body?.correo);
+      if (!correo) return json(res, 400, { ok: false, error: "Escribe tu correo completo" });
+      const ahora = reloj();
+      // siempre la misma respuesta: no se dice si un correo es miembro o no
+      if ((pedidosEnlace.get(correo) || 0) > ahora - 60000) return json(res, 200, { ok: true });
+      pedidosEnlace.set(correo, ahora);
+      if (pedidosEnlace.size > 20000) pedidosEnlace.clear();
+      const m = miembros.get(correo);
+      if (m) {
+        const r = await enviarAcceso(m, false);
+        if (r === "reintentar") { pedidosEnlace.delete(correo); return json(res, 503, { ok: false, error: "No pudimos mandar el correo. Intenta de nuevo en un minuto" }); }
+      }
+      return json(res, 200, { ok: true });
+    }
+    if (p === "/api/miembros/salir") {
+      if (req.method !== "POST") return json(res, 405, { ok: false });
+      req.resume();
+      res.writeHead(200, { ...cabeceras, "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "set-cookie": cookie("", 0) });
+      return res.end('{"ok":true}');
+    }
+    if (p === "/api/miembros/yo" || p === "/api/miembros/cursos") {
+      if (req.method !== "GET") return json(res, 405, { ok: false });
+      const m = miembroDe(req);
+      if (!m) return json(res, 401, { ok: false });
+      const yo = { nombre: m.nombre, correo: m.correo, nivel: m.nivel };
+      if (p === "/api/miembros/yo") return json(res, 200, { ok: true, yo });
+      return jsonGzip(req, res, 200, { ok: true, yo, cursos: miembros.vistaPara(m) });
+    }
+    return json(res, 404, { ok: false });
+  }
+
+  async function adminMiembros(req, res, p, url) {
+    { const a = autorizado(req); if (a !== true) { req.resume(); return rechazoAdmin(res, a); } }
+    await miembros.refrescar();
+    const ficha = (m) => ({ correo: m.correo, nombre: m.nombre, nivel: m.nivel, origen: m.origen, activo: m.activo, desde: m.desde, ultimoAcceso: m.ultimoAcceso });
+    if (p === "/api/admin/miembros") {
+      if (req.method === "GET") {
+        const a = await miembros.archivos();
+        return jsonGzip(req, res, 200, { ok: true, miembros: miembros.lista().map(ficha), conteo: miembros.contar(), cursos: miembros.catalogo.cursos.length, archivos: a.archivos.length, faltan: a.faltan.length, correoActivo: Boolean(brevoMiembros.remitente && brevoMiembros.apiKey), whop: membresiaWhop.size > 0 });
+      }
+      if (req.method !== "POST") return json(res, 405, { ok: false });
+      let b;
+      try { b = JSON.parse((await leerCuerpo(req, 2 * 1024 * 1024)) || "{}"); } catch (e) { if (e.status === 413) cortar(req, res); return json(res, e.status || 400, { ok: false }); }
+      const accion = String(b?.accion || "");
+      if (accion === "importar") {
+        // la lista de Skool (u otra): correo, nombre, nivel. No manda correos: eso va aparte, con el ok de Hugo.
+        let nuevos = 0, ya = 0, malos = 0;
+        for (const x of Array.isArray(b.lista) ? b.lista.slice(0, 20000) : []) {
+          const correo = normCorreo(x?.correo);
+          if (!correo) { malos++; continue; }
+          if (miembros.get(correo)) ya++; else nuevos++;
+          await miembros.anotar({ tipo: "alta", correo, nombre: String(x.nombre || "").slice(0, 120), nivel: nivelValido(x.nivel), origen: String(x.origen || "import").replace(/[^a-z0-9-]/gi, "").slice(0, 20) || "import" });
+        }
+        return json(res, 200, { ok: true, nuevos, ya, malos, conteo: miembros.contar() });
+      }
+      const correo = normCorreo(b?.correo);
+      if (!correo) return json(res, 400, { ok: false, error: "Falta un correo válido" });
+      if (accion === "alta") {
+        await miembros.anotar({ tipo: "alta", correo, nombre: String(b.nombre || "").slice(0, 120), nivel: nivelValido(b.nivel), origen: "admin" });
+        if (b.nivel && NIVELES[b.nivel]) await miembros.anotar({ tipo: "nivel", correo, nivel: b.nivel }); // desde el panel el nivel se puede bajar
+        const enviado = b.enviar ? await enviarAcceso(miembros.get(correo), true) : null;
+        return json(res, 200, { ok: true, miembro: ficha(miembros.get(correo)), enviado });
+      }
+      const m = miembros.get(correo);
+      if (!m) return json(res, 404, { ok: false, error: "Ese correo no es miembro (o está dado de baja)" });
+      if (accion === "baja") { await miembros.anotar({ tipo: "baja", correo, motivo: "admin" }); return json(res, 200, { ok: true }); }
+      if (accion === "nivel") { await miembros.anotar({ tipo: "nivel", correo, nivel: nivelValido(b.nivel) }); return json(res, 200, { ok: true, miembro: ficha(miembros.get(correo)) }); }
+      if (accion === "enviar") return json(res, 200, { ok: true, enviado: await enviarAcceso(m, true) });
+      // un link para mandárselo por WhatsApp a quien no le llega el correo
+      if (accion === "enlace") return json(res, 200, { ok: true, link: linkEntrada(correo, Math.min(30, Math.max(1, Number(b.dias) || 7)) * 1440) });
+      return json(res, 400, { ok: false, error: "acción desconocida" });
+    }
+    if (p === "/api/admin/miembros/cursos") {
+      if (req.method === "GET") return jsonGzip(req, res, 200, { ok: true, ...miembros.catalogo });
+      if (req.method !== "PUT") return json(res, 405, { ok: false });
+      let b;
+      try { b = JSON.parse(await leerCuerpo(req, 8 * 1024 * 1024)); } catch (e) { if (e.status === 413) cortar(req, res); return json(res, e.status || 400, { ok: false, error: "no es JSON" }); }
+      try { const cat = await miembros.guardarCursos(b); const a = await miembros.archivos(); return json(res, 200, { ok: true, cursos: cat.cursos.length, faltan: a.faltan }); }
+      catch (e) { return json(res, 400, { ok: false, error: e.message }); }
+    }
+    if (p === "/api/admin/miembros/archivos") {
+      if (req.method !== "GET") return json(res, 405, { ok: false });
+      return json(res, 200, { ok: true, ...(await miembros.archivos()) });
+    }
+    if (p.startsWith("/api/admin/miembros/archivo/")) {
+      let nombre = "";
+      try { nombre = decodeURIComponent(p.slice("/api/admin/miembros/archivo/".length)); } catch {}
+      const ruta = miembros.rutaArchivo(nombre);
+      if (!ruta) { req.resume(); return json(res, 400, { ok: false, error: "nombre de archivo inválido (letras, números, . _ - y una extensión de video, imagen, pdf o audio)" }); }
+      if (req.method === "DELETE") { await fsp.rm(ruta, { force: true }); return json(res, 200, { ok: true }); }
+      if (req.method !== "PUT") { req.resume(); return json(res, 405, { ok: false }); }
+      // se escribe a un temporal y se renombra al final: un video a medio subir nunca se sirve
+      const max = (Number(env.MIEMBROS_MAX_MB) || 4096) * 1024 * 1024;
+      const tmp = ruta + ".subiendo-" + crypto.randomBytes(4).toString("hex");
+      let n = 0, demasiado = false;
+      try {
+        await new Promise((ok, mal) => {
+          const out = fs.createWriteStream(tmp);
+          req.on("data", (c) => { n += c.length; if (n > max) { demasiado = true; req.unpipe(out); out.destroy(); req.resume(); ok(); } });
+          req.on("error", mal); out.on("error", mal); out.on("finish", ok);
+          req.pipe(out);
+        });
+        if (demasiado) { await fsp.rm(tmp, { force: true }); cortar(req, res); return json(res, 413, { ok: false, error: "archivo demasiado grande (MIEMBROS_MAX_MB)" }); }
+        await fsp.rename(tmp, ruta);
+      } catch (e) { await fsp.rm(tmp, { force: true }); throw e; }
+      return json(res, 200, { ok: true, nombre, bytes: n, usado: Boolean(miembros.nivelDe(nombre)) });
+    }
+    req.resume();
+    return json(res, 404, { ok: false });
   }
 
   // Cada casa llena primero su grupo 1 y después el 2 (12-dic, Rodrigo); el mismo correo siempre cae en el mismo (también después de un reinicio: ver grupos.mjs).
@@ -601,8 +815,8 @@ export async function crearApp(env = process.env, opciones = {}) {
     return filas;
   }
 
-  const SIN_BARRA = ["/gracias", "/privacidad", "/admin", "/bootcamp", "/vip/listo"];
-  const NO_INDEXAR = ["/gracias/", "/admin/", "/privacidad/", "/vip/listo/"];
+  const SIN_BARRA = ["/gracias", "/privacidad", "/admin", "/bootcamp", "/vip/listo", "/miembros"];
+  const NO_INDEXAR = ["/gracias/", "/admin/", "/privacidad/", "/vip/listo/", "/miembros/"];
   let cerrando = false;
 
   async function manejar(req, res) {
@@ -625,6 +839,8 @@ export async function crearApp(env = process.env, opciones = {}) {
       if (req.method !== "POST") return json(res, 405, { ok: false });
       return avisoWhop(req, res);
     }
+    if (p.startsWith("/api/miembros/") || /^\/miembros\/(entrar|archivo)(\/|$)/.test(p)) return rutaMiembros(req, res, p, url);
+    if (p.startsWith("/api/admin/miembros")) return adminMiembros(req, res, p, url);
     if (p === "/healthz") return json(res, cerrando ? 503 : 200, { ok: true, ...(await cola.estado()), recordatorios: recordatorios.activo() ? recordatorios.estado() : "apagado", whatsappBot: bot.estado() });
     if (p === "/api/admin/metricas") {
       { const a = autorizado(req); if (a !== true) return rechazoAdmin(res, a); }
@@ -747,7 +963,7 @@ export async function crearApp(env = process.env, opciones = {}) {
   // cerrar(): el cierre inmediato de las pruebas. Corta también las conexiones keep-alive (si no, una que estaba en uso al cerrar
   // deja vivo el proceso de la prueba ~65 s, lo que dura keepAliveTimeout).
   const cerrar = () => { cola.parar(); visitas.parar(); recordatorios.parar(); bot.parar(); clearInterval(purga); clearInterval(limpieza); server.close(); server.closeAllConnections?.(); };
-  return { server, cola, ctx, visitas, recordatorios, reparto, bot, apagar, cerrar };
+  return { server, cola, ctx, visitas, recordatorios, reparto, bot, miembros, apagar, cerrar };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
