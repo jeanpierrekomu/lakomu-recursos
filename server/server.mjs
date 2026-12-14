@@ -120,7 +120,7 @@ export async function crearApp(env = process.env, opciones = {}) {
   const css = minCss((await fsp.readFile(path.join(RAIZ, "src/styles/tokens.css"), "utf8")) + (await fsp.readFile(path.join(RAIZ, "src/styles/landing.css"), "utf8")));
   const ctx = contexto(cfg, env, css);
   // /bootcamp/ es la misma landing: ahí apuntan los ads y las UTM desde el 2026-12-09, porque la raíz va a ser el inicio de La Komu.
-  const paginas = { "/": "index.html", "/bootcamp/": "index.html", "/gracias/": "gracias.html", "/privacidad/": "privacidad.html", "/vip/listo/": "vip.html" };
+  const paginas = { "/": "index.html", "/bootcamp/": "index.html", "/gracias/": "gracias.html", "/privacidad/": "privacidad.html", "/vip/listo/": "vip.html", "/vip/": "vip-venta.html" };
   for (const [ruta, archivo] of Object.entries(paginas)) {
     const html = render(await fsp.readFile(path.join(RAIZ, "src/pages", archivo), "utf8"), ctx, asset);
     const sinCodigo = html.replace(/<(script|style)[\s\S]*?<\/\1>/g, "");
@@ -902,8 +902,8 @@ export async function crearApp(env = process.env, opciones = {}) {
     return filas;
   }
 
-  const SIN_BARRA = ["/gracias", "/privacidad", "/admin", "/bootcamp", "/vip/listo", "/miembros"];
-  const NO_INDEXAR = ["/gracias/", "/admin/", "/privacidad/", "/vip/listo/", "/miembros/"];
+  const SIN_BARRA = ["/gracias", "/privacidad", "/admin", "/bootcamp", "/vip/listo", "/vip", "/miembros"];
+  const NO_INDEXAR = ["/gracias/", "/admin/", "/privacidad/", "/vip/listo/", "/vip/", "/miembros/"];
   let cerrando = false;
 
   async function manejar(req, res) {
