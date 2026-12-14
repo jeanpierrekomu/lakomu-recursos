@@ -17,35 +17,53 @@
 <body>
 <!-- la puerta: correo → link -->
 <main id="puerta" class="puerta" hidden>
+  <div class="puerta-cielo" aria-hidden="true"><img src="{{@/assets/img/hero-1536.webp}}" alt=""></div>
   <form id="f-entrar" class="puerta-caja" novalidate>
     <img class="puerta-logo" src="{{@/assets/img/logo-komu.png}}" alt="La Komu" width="120" height="40">
-    <h1>Zona de miembros</h1>
+    <p class="ceja">Zona de miembros</p>
+    <h1>Bienvenido a la aldea</h1>
     <p class="puerta-bajada">Escribe el correo con el que pagaste tu membresía (o el de Skool). Te mandamos un link para entrar, sin contraseña.</p>
     <p id="aviso-vencido" class="puerta-aviso" hidden>Ese link ya venció o no es válido. Pide uno nuevo aquí.</p>
     <label class="campo"><span>Tu correo</span><input id="i-correo" type="email" autocomplete="email" inputmode="email" required placeholder="tu@correo.com"></label>
-    <button class="btn oro" type="submit" id="b-entrar">Mándame el link</button>
+    <button class="btn oro grande" type="submit" id="b-entrar">Mándame el link</button>
     <p id="m-entrar" class="puerta-msg" role="status" aria-live="polite"></p>
     <p class="puerta-pie">¿No eres miembro todavía? La membresía se abre en el bootcamp <a href="/bootcamp/">Camino al Millón</a>.</p>
   </form>
 </main>
 
 <!-- la zona de miembros -->
-<div id="app" hidden>
-  <header class="barra">
-    <a class="barra-logo" href="#/"><img src="{{@/assets/img/logo-komu.png}}" alt="La Komu" width="96" height="32"></a>
-    <nav class="barra-nav" aria-label="Secciones">
-      <a href="#/" class="activo" data-nav="cursos">Cursos</a>
+<div id="app" class="app" hidden>
+  <aside class="lado" aria-label="Menú">
+    <a class="lado-logo" href="#/"><img src="{{@/assets/img/logo-komu.png}}" alt="La Komu" width="108" height="36"></a>
+    <nav class="menu">
+      <a href="#/" data-nav="inicio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M5.5 10v10h13V10"/><path d="M10 20v-5h4v5"/></svg><span>Inicio</span></a>
+      <a href="#/clases" data-nav="clases"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="13" rx="1"/><path d="m10 9 5 2.5-5 2.5z"/></svg><span>Clases</span></a>
+      <a href="#/reto" data-nav="reto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h11l-2 4 2 4H5"/></svg><span>Reto</span></a>
+      <a href="#/ranking" data-nav="ranking"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg><span>Ranking</span></a>
+      <a href="#/membresia" data-nav="membresia"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16v12H4zM2 8h20V5H2zM12 5v15"/><path d="M12 5c-2-3-6-3-6 0M12 5c2-3 6-3 6 0"/></svg><span>Tu membresía</span></a>
     </nav>
-    <div class="barra-yo">
-      <span id="yo-nombre" class="yo-nombre"></span>
-      <span id="yo-nivel" class="chip"></span>
-      <button id="b-salir" class="btn linea sm" type="button">Salir</button>
+    <div class="lado-pie">
+      <button id="b-salir" class="lnk" type="button">Cerrar sesión</button>
     </div>
-  </header>
-  <main id="vista" class="vista" tabindex="-1"></main>
+  </aside>
+  <div class="cuerpo">
+    <header class="tope">
+      <a class="tope-logo" href="#/"><img src="{{@/assets/img/logo-komu.png}}" alt="La Komu" width="90" height="30"></a>
+      <div class="tope-stats">
+        <a href="#/niveles" class="stat" id="t-nivel" title="Tu nivel"></a>
+        <span class="stat racha" id="t-racha" title="Días seguidos entrando"></span>
+        <span class="stat pts" id="t-pts" title="Tus puntos"></span>
+      </div>
+      <button class="avatar" id="t-yo" type="button" aria-label="Tu cuenta"><span id="t-ini"></span></button>
+    </header>
+    <main id="vista" class="vista" tabindex="-1"></main>
+  </div>
 </div>
 
-<p id="cargando" class="cargando">Cargando…</p>
+<div id="capa" class="capa" hidden></div>
+<div id="avisos" class="avisos" aria-live="polite"></div>
+<p id="cargando" class="cargando"><img src="{{@/assets/img/pablo-pensando.webp}}" alt="" width="96" height="96"><span>Abriendo la aldea…</span></p>
 <noscript><p class="cargando">La zona de miembros necesita JavaScript.</p></noscript>
+<template id="img-rutas" data-hero="{{@/assets/img/hero-1536.webp}}" data-hero-m="{{@/assets/img/hero-640.webp}}" data-pablo="{{@/assets/img/pablo-pensando.webp}}" data-pablo-vip="{{@/assets/img/pablo-ticket-vip.webp}}" data-moneda="{{@/assets/img/analiza-moneda.webp}}" data-escudo-ahorrador="{{@/assets/img/escudo-ahorrador.webp}}" data-escudo-emprendedor="{{@/assets/img/escudo-emprendedor.webp}}" data-escudo-inversionista="{{@/assets/img/escudo-inversionista.webp}}" data-logo-pablo="{{@/assets/img/logo-pablo.webp}}"></template>
 </body>
 </html>

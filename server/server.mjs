@@ -19,6 +19,7 @@ import { BotWhatsapp } from "./whatsapp.mjs";
 import { Visitas, contactosDeLista, totalDeLista, resumen, diaLima, PERIODOS, fichas } from "./metricas.mjs";
 import { Vip, cobrosVip, verificarWhop, leerPago, marcarBrevo, crearCheckout } from "./vip.mjs";
 import { Miembros, NIVELES, nivelValido, normCorreo, archivoValido, mandarAcceso, cookieSesion } from "./miembros.mjs";
+import { Juego, RANGOS, nombreCorto, KASAS } from "./juego.mjs";
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const TIPOS = { ".jpeg": "image/jpeg", ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".json": "application/json", ".svg": "image/svg+xml", ".webp": "image/webp", ".jpg": "image/jpeg", ".png": "image/png", ".woff2": "font/woff2", ".ics": "text/calendar; charset=utf-8", ".txt": "text/plain; charset=utf-8", ".ico": "image/x-icon",
@@ -169,6 +170,8 @@ export async function crearApp(env = process.env, opciones = {}) {
   // Zona de miembros (13-dic): lista de miembros, cursos y videos en /data/miembros. No entra en la purga del bootcamp.
   const miembros = new Miembros({ dir: env.DATA_DIR || path.join(RAIZ, "data"), log, ahora: () => (opciones.ahora ? opciones.ahora() : Date.now()), secreto: env.MIEMBROS_SECRETO });
   await miembros.iniciar();
+  const juego = new Juego({ dir: env.DATA_DIR || path.join(RAIZ, "data"), log, ahora: () => (opciones.ahora ? opciones.ahora() : Date.now()) });
+  await juego.iniciar();
   if (!opciones.sinWorker) cola.arrancar();
   // Correo «te falta un paso» para el registro a medias. Se apaga sin RECORDATORIO_REMITENTE.
   const remitente = String(env.RECORDATORIO_REMITENTE || "").trim();
@@ -560,6 +563,16 @@ export async function crearApp(env = process.env, opciones = {}) {
     });
   }
 
+  /** Lo que la página de miembros muestra además de los cursos: agenda de la semana, beneficios y links (con sesión). */
+  const clubMiembros = () => ({
+    ...(cfg.miembros || {}),
+    links: {
+      whatsapp: /^https:\/\//.test(env.MIEMBROS_LINK_WHATSAPP || "") ? env.MIEMBROS_LINK_WHATSAPP : "",
+      llamada: /^https:\/\//.test(env.MIEMBROS_LINK_LLAMADA || "") ? env.MIEMBROS_LINK_LLAMADA : "",
+      pablo: /^https:\/\//.test(env.MIEMBROS_LINK_PABLO || "") ? env.MIEMBROS_LINK_PABLO : "https://usapablo.com",
+    },
+  });
+
   async function rutaMiembros(req, res, p, url) {
     await miembros.refrescar();
     // el link del correo: deja la cookie y manda a la zona de miembros
@@ -614,9 +627,51 @@ export async function crearApp(env = process.env, opciones = {}) {
       if (req.method !== "GET") return json(res, 405, { ok: false });
       const m = miembroDe(req);
       if (!m) return json(res, 401, { ok: false });
-      const yo = { nombre: m.nombre, correo: m.correo, nivel: m.nivel };
-      if (p === "/api/miembros/yo") return json(res, 200, { ok: true, yo });
-      return jsonGzip(req, res, 200, { ok: true, yo, cursos: miembros.vistaPara(m) });
+      await juego.refrescar();
+      await juego.entrarHoy(m.correo);
+      const yo = { nombre: m.nombre, correo: m.correo, nivel: m.nivel, desde: m.desde };
+      if (p === "/api/miembros/yo") return json(res, 200, { ok: true, yo, juego: juego.estado(m.correo) });
+      return jsonGzip(req, res, 200, { ok: true, yo, juego: juego.estado(m.correo), rangos: RANGOS, club: clubMiembros(), cursos: miembros.vistaPara(m) });
+    }
+    if (p === "/api/miembros/juego") {
+      if (req.method !== "POST") return json(res, 405, { ok: false });
+      const origen = req.headers.origin;
+      if (origen && origenPermitido && produccion && origen !== origenPermitido) return json(res, 403, { ok: false });
+      const m = miembroDe(req);
+      if (!m) { req.resume(); return json(res, 401, { ok: false }); }
+      let b;
+      try { b = JSON.parse((await leerCuerpo(req, 2048)) || "{}"); } catch (e) { if (e.status === 413) cortar(req, res); return json(res, e.status || 400, { ok: false }); }
+      await juego.refrescar();
+      const antes = juego.estado(m.correo);
+      const accion = String(b?.accion || "");
+      if (accion === "vista") {
+        const curso = miembros.catalogo.cursos.find((c) => c.id === b.curso);
+        const lec = curso?.secciones?.some((s) => s.lecciones.some((l) => l.id === b.leccion));
+        if (!curso || !lec) return json(res, 404, { ok: false });
+        if (!miembros.puedeVer(m, curso.nivel)) return json(res, 403, { ok: false });
+        await juego.vista(m.correo, curso, String(b.leccion));
+      } else if (accion === "mision") {
+        // solo las que marca la persona (las «auto» se cumplen solas)
+        const id = String(b.id || "");
+        if (!["whatsapp", "pablo", "llamada"].includes(id)) return json(res, 400, { ok: false });
+        await juego.mision(m.correo, id);
+      } else if (accion === "perfil") {
+        if (!KASAS.includes(b.kasa)) return json(res, 400, { ok: false, error: "Elige una kasa" });
+        await juego.perfil(m.correo, b.kasa, b.meta);
+      } else return json(res, 400, { ok: false });
+      const despues = juego.estado(m.correo);
+      return json(res, 200, { ok: true, juego: despues, ganados: despues.pts - antes.pts, subio: despues.rango.n > antes.rango.n ? despues.rango : null });
+    }
+    if (p === "/api/miembros/ranking") {
+      if (req.method !== "GET") return json(res, 405, { ok: false });
+      const m = miembroDe(req);
+      if (!m) return json(res, 401, { ok: false });
+      await juego.refrescar();
+      const cual = url.searchParams.get("cual") === "siempre" ? "siempre" : "mes";
+      const filas = juego.ranking((c) => { const x = miembros.get(c); return x ? { nombre: nombreCorto(x.nombre, c) } : null; }, cual);
+      const limpia = (f) => ({ pos: f.pos, nombre: f.nombre, pts: f.pts, rango: f.rango, kasa: f.kasa, yo: f.correo === m.correo });
+      const yo = filas.find((f) => f.correo === m.correo);
+      return json(res, 200, { ok: true, cual, top: filas.slice(0, 10).map(limpia), yo: yo ? limpia(yo) : null, total: filas.length });
     }
     return json(res, 404, { ok: false });
   }
@@ -624,7 +679,8 @@ export async function crearApp(env = process.env, opciones = {}) {
   async function adminMiembros(req, res, p, url) {
     { const a = autorizado(req); if (a !== true) { req.resume(); return rechazoAdmin(res, a); } }
     await miembros.refrescar();
-    const ficha = (m) => ({ correo: m.correo, nombre: m.nombre, nivel: m.nivel, origen: m.origen, activo: m.activo, desde: m.desde, ultimoAcceso: m.ultimoAcceso });
+    await juego.refrescar();
+    const ficha = (m) => { const j = juego.estado(m.correo); return { correo: m.correo, nombre: m.nombre, nivel: m.nivel, origen: m.origen, activo: m.activo, desde: m.desde, ultimoAcceso: m.ultimoAcceso, pts: j.pts, rango: j.rango.n, racha: j.racha, vistas: j.vistas.length }; };
     if (p === "/api/admin/miembros") {
       if (req.method === "GET") {
         const a = await miembros.archivos();
@@ -642,6 +698,8 @@ export async function crearApp(env = process.env, opciones = {}) {
           if (!correo) { malos++; continue; }
           if (miembros.get(correo)) ya++; else nuevos++;
           await miembros.anotar({ tipo: "alta", correo, nombre: String(x.nombre || "").slice(0, 120), nivel: nivelValido(x.nivel), origen: String(x.origen || "import").replace(/[^a-z0-9-]/gi, "").slice(0, 20) || "import" });
+          // el nivel que ya tenía en Skool (puntos y nivel del ranking de allá)
+          if (x.skoolNivel || x.skoolPts) await juego.sembrar(correo, x.skoolPts, x.skoolNivel);
         }
         return json(res, 200, { ok: true, nuevos, ya, malos, conteo: miembros.contar() });
       }
@@ -658,6 +716,13 @@ export async function crearApp(env = process.env, opciones = {}) {
       if (accion === "baja") { await miembros.anotar({ tipo: "baja", correo, motivo: "admin" }); return json(res, 200, { ok: true }); }
       if (accion === "nivel") { await miembros.anotar({ tipo: "nivel", correo, nivel: nivelValido(b.nivel) }); return json(res, 200, { ok: true, miembro: ficha(miembros.get(correo)) }); }
       if (accion === "enviar") return json(res, 200, { ok: true, enviado: await enviarAcceso(m, true) });
+      // puntos a mano: asistió a una clase en vivo, ganó un reto, etc.
+      if (accion === "puntos") {
+        const pts = Math.round(Number(b.pts));
+        if (!Number.isFinite(pts) || !pts || Math.abs(pts) > 1000) return json(res, 400, { ok: false, error: "Puntos entre -1000 y 1000" });
+        await juego.anotar({ tipo: "puntos", correo, pts, motivo: String(b.motivo || "Puntos del equipo").slice(0, 120) });
+        return json(res, 200, { ok: true, miembro: ficha(m) });
+      }
       // un link para mandárselo por WhatsApp a quien no le llega el correo
       if (accion === "enlace") return json(res, 200, { ok: true, link: linkEntrada(correo, Math.min(30, Math.max(1, Number(b.dias) || 7)) * 1440) });
       return json(res, 400, { ok: false, error: "acción desconocida" });
@@ -963,7 +1028,7 @@ export async function crearApp(env = process.env, opciones = {}) {
   // cerrar(): el cierre inmediato de las pruebas. Corta también las conexiones keep-alive (si no, una que estaba en uso al cerrar
   // deja vivo el proceso de la prueba ~65 s, lo que dura keepAliveTimeout).
   const cerrar = () => { cola.parar(); visitas.parar(); recordatorios.parar(); bot.parar(); clearInterval(purga); clearInterval(limpieza); server.close(); server.closeAllConnections?.(); };
-  return { server, cola, ctx, visitas, recordatorios, reparto, bot, miembros, apagar, cerrar };
+  return { server, cola, ctx, visitas, recordatorios, reparto, bot, miembros, juego, apagar, cerrar };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

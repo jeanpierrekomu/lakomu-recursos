@@ -985,5 +985,122 @@
       ],
       "fallo": "El pago no se completó. Puedes intentarlo de nuevo desde tu página de registro. Si ves un cargo en tu tarjeta, escríbenos a team@lakomu.org"
     }
+  },
+  "miembros": {
+    "_leeme": "Zona de miembros (lakomu.org/miembros, 13-dic-2026). Textos de la oferta de la reunión del 9-dic; borrador de Hugo, falta que Rodrigo los vea. Los links de WhatsApp, llamada y Pablo van en Dokploy (MIEMBROS_LINK_*).",
+    "portadas": {
+      "onboarding": "P01_onboarding",
+      "toolkit-komunitario": "P02_toolkit",
+      "camino-al-millon": "P04_finanzas",
+      "deep-dive-millonario": "P07_deepdive",
+      "exploraciones-emprendedoras": "P08_exploraciones",
+      "biblioteca-komunitaria": "P03_biblioteca",
+      "inversiones-con-leo": "P09_inversiones_leo",
+      "masterclasses-especiales": "P10_masterclasses",
+      "talleres-komunitarios": "P11_talleres",
+      "salvando-al-chancho": "P12_chancho",
+      "sala-v-i-p": "P13_vip",
+      "tutorial-de-pablo": "P14_tutorial_pablo",
+      "habilidades-de-alto-valor": "P15_habilidades",
+      "marketplace-komunitario": "P16_marketplace"
+    },
+    "primeraClase": {
+      "curso": "onboarding"
+    },
+    "reto": {
+      "curso": "camino-al-millon",
+      "titulo": "Reto «Empieza tu camino al millón»",
+      "dias": 30,
+      "texto": "Tu primer mes en La Komu: una clase a la vez, a tu ritmo"
+    },
+    "agenda": [
+      {
+        "dia": 2,
+        "hora": "20:00",
+        "titulo": "Eventos komunitarios",
+        "texto": "Cada semana algo distinto: Salvando al chancho, Deep dive millonario, un taller o una exploración emprendedora"
+      },
+      {
+        "dia": 3,
+        "hora": "20:00",
+        "titulo": "Inversiones con Leo",
+        "texto": "Una hora para entender las inversiones y preguntar lo que quieras"
+      },
+      {
+        "dia": 4,
+        "hora": "20:00",
+        "titulo": "Camino al millón",
+        "texto": "Finanzas, emprendimiento e inversiones de un futuro millonario"
+      }
+    ],
+    "agendaNota": "El link de cada clase llega por el grupo de miembros. ¿No llegas? Queda grabada aquí",
+    "beneficios": [
+      {
+        "id": "pablo",
+        "icono": "pablo",
+        "titulo": "1 año de Pablo",
+        "texto": "Tu IA financiera, en plan Comunitario: te ayuda con tus cuentas toda la semana",
+        "mision": "pablo",
+        "link": "pablo",
+        "boton": "Activar Pablo"
+      },
+      {
+        "id": "vivo",
+        "icono": "vivo",
+        "titulo": "Clases en vivo cada semana",
+        "texto": "Finanzas e inversiones, martes, miércoles y jueves a las 8 p. m.",
+        "ir": "agenda",
+        "boton": "Ver la semana"
+      },
+      {
+        "id": "reto",
+        "icono": "reto",
+        "titulo": "Reto «Empieza tu camino al millón»",
+        "texto": "Tu primer mes, paso a paso",
+        "curso": "camino-al-millon",
+        "boton": "Ir al reto"
+      },
+      {
+        "id": "llamada",
+        "icono": "llamada",
+        "titulo": "Llamada 1 a 1",
+        "texto": "Con Rodrigo o alguien de su equipo, para ver tu caso",
+        "mision": "llamada",
+        "link": "llamada",
+        "boton": "Agendar"
+      },
+      {
+        "id": "chocolatada",
+        "icono": "chocolatada",
+        "titulo": "Chocolatada komunitaria",
+        "texto": "Tu entrada al próximo evento en persona. Te avisamos la fecha por el grupo",
+        "boton": ""
+      },
+      {
+        "id": "marketplace",
+        "icono": "marketplace",
+        "titulo": "Marketplace komunitario",
+        "texto": "Descuentos y negocios de komunitarios, para komunitarios",
+        "curso": "marketplace-komunitario",
+        "boton": "Ver el marketplace"
+      }
+    ],
+    "metas": [
+      {
+        "kasa": "ahorrador",
+        "titulo": "Ordenar mi plata",
+        "texto": "Saber a dónde se va, dejar de llegar con las justas y empezar a ahorrar"
+      },
+      {
+        "kasa": "emprendedor",
+        "titulo": "Construir algo propio",
+        "texto": "Un negocio o un ingreso extra que crezca"
+      },
+      {
+        "kasa": "inversionista",
+        "titulo": "Poner mi plata a trabajar",
+        "texto": "Empezar a invertir con cabeza y sin miedo"
+      }
+    ]
   }
 }

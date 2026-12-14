@@ -81,7 +81,7 @@ test("login por link: miembro recibe el correo, entra con cookie y ve según su 
     assert.equal(r.headers.get("location"), "/miembros/");
     assert.match(r.headers.get("set-cookie"), /HttpOnly; SameSite=Lax/);
     const yo = await (await fetch(base + "/api/miembros/yo", { headers: { cookie } })).json();
-    assert.deepEqual(yo.yo, { nombre: "Ana Pérez", correo: "ana@x.com", nivel: "premium" });
+    assert.deepEqual({ ...yo.yo, desde: undefined }, { nombre: "Ana Pérez", correo: "ana@x.com", nivel: "premium", desde: undefined });
     const cursos = (await (await fetch(base + "/api/miembros/cursos", { headers: { cookie } })).json()).cursos;
     assert.equal(cursos.every((c) => c.abierto), true);
     const p = cursos[1].secciones[0].lecciones;
@@ -169,4 +169,71 @@ test("un miembro de Skool que además paga no pierde el acceso si le reembolsan;
   assert.equal(otra.get("d@x.com").origen, "skool+whop");
   assert.equal(otra.verificar(m.sesion("d@x.com"), "sesion")?.correo, "d@x.com", "mismo secreto después de reiniciar");
   assert.equal(otra.verificar(m.enlace("d@x.com"), "sesion"), null, "un link no sirve como sesión");
+});
+
+test("juego: puntos por clase vista, curso terminado, día y misiones; sube de nivel, racha y ranking", async () => {
+  let ahora = Date.parse("2026-12-14T15:00:00Z");
+  const { base, admin, app } = await levantar();
+  app.juego.ahora = () => ahora;
+  try {
+    await subirTodo(admin);
+    await admin("/api/admin/miembros", { method: "POST", body: JSON.stringify({ accion: "importar", lista: [
+      { correo: "ana@x.com", nombre: "Ana Torres", nivel: "premium", origen: "skool", skoolNivel: 3, skoolPts: 40 },
+      { correo: "beto@x.com", nombre: "Beto", nivel: "basico", origen: "skool" },
+    ] }) });
+    const { cookie } = await entrar(base, "https://lakomu.test/miembros/entrar/?t=" + app.miembros.enlace("ana@x.com"));
+    const h = { cookie, "content-type": "application/json" };
+    // Skool: nivel 3 → arranca con 100 pts (el piso del nivel 3), y el primer día suma 5
+    let j = (await (await fetch(base + "/api/miembros/cursos", { headers: { cookie } })).json()).juego;
+    assert.equal(j.pts, 105);
+    assert.equal(j.rango.n, 3);
+    assert.equal(j.racha, 1);
+    assert.equal(j.deSkool, true);
+    // el mismo día no vuelve a sumar
+    j = (await (await fetch(base + "/api/miembros/yo", { headers: { cookie } })).json()).juego;
+    assert.equal(j.pts, 105);
+    // clase vista: +10 y la misión de la primera clase (+10); repetirla no suma
+    const vista = (curso, leccion) => fetch(base + "/api/miembros/juego", { method: "POST", headers: h, body: JSON.stringify({ accion: "vista", curso, leccion }) });
+    let r = await (await vista("onboarding", "l1")).json();
+    assert.equal(r.ganados, 10 + 10 + 50 + 30); // y como Onboarding tiene una sola clase: curso terminado (+50) y la misión del primer curso (+30)
+    assert.equal((await (await vista("onboarding", "l1")).json()).ganados, 0);
+    assert.equal((await vista("onboarding", "nada")).status, 404);
+    // perfil (kasa) y misiones que marca la persona; las automáticas no se pueden marcar a mano
+    r = await (await fetch(base + "/api/miembros/juego", { method: "POST", headers: h, body: JSON.stringify({ accion: "perfil", kasa: "inversionista", meta: "invertir" }) })).json();
+    assert.equal(r.ganados, 20);
+    assert.equal(r.juego.perfil.kasa, "inversionista");
+    assert.equal((await fetch(base + "/api/miembros/juego", { method: "POST", headers: h, body: JSON.stringify({ accion: "mision", id: "racha-3" }) })).status, 400);
+    r = await (await fetch(base + "/api/miembros/juego", { method: "POST", headers: h, body: JSON.stringify({ accion: "mision", id: "pablo" }) })).json();
+    assert.equal(r.ganados, 20);
+    assert.equal(r.juego.pts, 105 + 100 + 20 + 20); // 245
+    // tres días seguidos: racha 3 y su misión
+    ahora += 86400000; await fetch(base + "/api/miembros/yo", { headers: { cookie } });
+    ahora += 86400000;
+    j = (await (await fetch(base + "/api/miembros/yo", { headers: { cookie } })).json()).juego;
+    assert.equal(j.racha, 3);
+    assert.equal(j.misiones.find((m) => m.id === "racha-3").hecha, true);
+    assert.equal(j.pts, 245 + 5 + 5 + 15); // 270 → Komunitario
+    assert.equal(j.rango.titulo, "Komunitario");
+    // un día sin entrar corta la racha
+    ahora += 2 * 86400000;
+    j = (await (await fetch(base + "/api/miembros/yo", { headers: { cookie } })).json()).juego;
+    assert.equal(j.racha, 1);
+    // ranking: los puntos de Skool no cuentan para el mes; se ve el nombre corto y no el correo
+    await admin("/api/admin/miembros", { method: "POST", body: JSON.stringify({ accion: "puntos", correo: "beto@x.com", pts: 500, motivo: "Fue a la clase en vivo" }) });
+    const rk = await (await fetch(base + "/api/miembros/ranking?cual=mes", { headers: { cookie } })).json();
+    assert.deepEqual(rk.top.map((f) => f.nombre), ["Beto", "Ana T."]);
+    assert.equal(rk.yo.pos, 2);
+    assert.equal(rk.yo.pts, j.pts - 100);
+    assert.ok(!JSON.stringify(rk).includes("@"));
+    assert.equal((await fetch(base + "/api/miembros/ranking")).status, 401);
+    // el basico no puede marcar clases de un curso premium
+    const b = await entrar(base, "https://lakomu.test/miembros/entrar/?t=" + app.miembros.enlace("beto@x.com"));
+    assert.equal((await fetch(base + "/api/miembros/juego", { method: "POST", headers: { cookie: b.cookie, "content-type": "application/json" }, body: JSON.stringify({ accion: "vista", curso: "camino", leccion: "p1" }) })).status, 403);
+    // y todo sobrevive a un reinicio
+    await app.juego.leer();
+    assert.equal(app.juego.estado("ana@x.com").pts, j.pts);
+    // el panel ve los puntos
+    const lista = await (await admin("/api/admin/miembros")).json();
+    assert.equal(lista.miembros.find((m) => m.correo === "beto@x.com").pts, 500);
+  } finally { await app.cerrar(); }
 });

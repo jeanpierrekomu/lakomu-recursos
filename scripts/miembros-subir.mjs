@@ -1,7 +1,7 @@
 // Sube a la zona de miembros el catálogo, los archivos (videos, portadas, PDFs) y la lista de miembros.
 // La clave del panel va en la variable LAKOMU_ADMIN_TOKEN (nunca en el repo). Ejemplos:
 //   LAKOMU_ADMIN_TOKEN=… node scripts/miembros-subir.mjs --archivos ../contenido-miembros/archivos --cursos ../contenido-miembros/cursos.json
-//   LAKOMU_ADMIN_TOKEN=… node scripts/miembros-subir.mjs --miembros ../contenido-miembros/skool-miembros.json
+//   LAKOMU_ADMIN_TOKEN=… node scripts/miembros-subir.mjs --miembros ../contenido-miembros/skool-miembros.json --niveles ../contenido-miembros/skool-niveles.json
 // --sitio http://localhost:3000 para probar en local (por defecto https://lakomu.org). Los archivos que ya están (mismo tamaño) no se vuelven a subir.
 // Importar miembros NO les manda correo: el correo de bienvenida va aparte, con el ok de Hugo.
 import fs from "node:fs";
@@ -44,7 +44,12 @@ if (args.cursos) {
 if (args.miembros) {
   const src = JSON.parse(fs.readFileSync(args.miembros, "utf8"));
   // de Skool: los admins entran como premium (son el equipo); los demás con su nivel de Skool (premium, vip o básico)
-  const lista = (src.miembros || src).map((m) => ({ correo: m.correo, nombre: m.nombre, nivel: m.rol === "admin" && !["premium", "vip"].includes(m.nivel) ? "premium" : ["premium", "vip"].includes(m.nivel) ? m.nivel : "basico", origen: m.origen || "skool" }));
+  // --niveles skool-niveles.json: los puntos y el nivel del ranking de Skool, para que cada uno arranque donde estaba
+  const niveles = new Map(args.niveles ? JSON.parse(fs.readFileSync(args.niveles, "utf8")).puntos.map((x) => [String(x.correo).toLowerCase(), x]) : []);
+  const lista = (src.miembros || src).map((m) => {
+    const n = niveles.get(String(m.correo || "").toLowerCase());
+    return { correo: m.correo, nombre: m.nombre, nivel: m.rol === "admin" && !["premium", "vip"].includes(m.nivel) ? "premium" : ["premium", "vip"].includes(m.nivel) ? m.nivel : "basico", origen: m.origen || "skool", ...(n ? { skoolPts: n.pts, skoolNivel: n.lv } : {}) };
+  });
   const j = await pedir("POST", "/api/admin/miembros", JSON.stringify({ accion: "importar", lista }), { "content-type": "application/json" });
   console.log(`miembros: ${j.nuevos} nuevos, ${j.ya} ya estaban, ${j.malos} sin correo válido · total ${j.conteo.total} (premium ${j.conteo.premium}, vip ${j.conteo.vip}, básico ${j.conteo.basico})`);
 }
