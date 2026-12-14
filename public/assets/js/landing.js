@@ -52,7 +52,7 @@ function pintar(){
   var html = "";
   if (e.tipo === "antes" && e.i > 0) html = "<strong>La noche " + e.i + " ya pasó</strong> · " + (ahora() >= CIERRE ? "si te registraste, el link de la siguiente está en tu grupo y en tu correo" : "todavía llegas a las siguientes");
   if (e.tipo === "vivo") html = "<strong>en vivo ahora · noche " + (e.i+1) + "</strong> · si te registraste, el link está en el grupo y en tu correo";
-  if (e.tipo === "paso") html = "<strong>ya pasó</strong> · quienes se registraron reciben la repetición por correo";
+  if (e.tipo === "paso") html = "<strong>ya pasó</strong> · fue en vivo, sin repetición pública";
   $$("[data-cd-estado]").forEach(function(m){ m.innerHTML = html; });
 }
 /* ---------- cupos cerrados (reunión 9-dic): al empezar la noche 1 la página queda en pie, pero ya no registra ---------- */
@@ -108,7 +108,7 @@ if (cal){
   var celdaHoy = $('[data-f="' + hoy + '"]', cal); if (celdaHoy) celdaHoy.classList.add("hoy");
   var textoFalta = function(i){
     var t = ahora(), n = NOCHES[i];
-    if (t >= n.ini + DUR) return "Ya pasó · te llega la repetición por correo";
+    if (t >= n.ini + DUR) return "Ya pasó · fue en vivo, sin repetición pública";
     if (t >= n.ini) return "En vivo ahora";
     var dias = Math.round((Date.parse(D.noches[i].fecha) - Date.parse(hoy)) / 86400000);
     if (dias <= 0) return "Es hoy, a las " + D.horaTexto;
