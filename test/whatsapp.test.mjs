@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { BotWhatsapp, nombreCorregido, genero, esSi, linkGrupo, textoBienvenida, mensaje2, MARCA_BIENVENIDA, MARCA2 } from "../server/whatsapp.mjs";
+import { BotWhatsapp, nombreCorregido, genero, esSi, linkGrupo, textoBienvenida, textoRecuperado, mensaje2, MARCA_BIENVENIDA, MARCA_LINK, MARCA_RECUP, MARCA2 } from "../server/whatsapp.mjs";
 import { botWhatsapp, mensajeBot } from "../server/render.mjs";
 import { crearApp } from "../server/server.mjs";
 
@@ -122,6 +122,73 @@ test("bot de WhatsApp: responde a quien escribe, el «sí» una sola vez, y nunc
   assert.equal(b2.estado().bienvenidas, 2);
 });
 
+test("bot (13-dic): firma de Rodrigo, y el texto del recuperado es la bienvenida sin saludo ni «SÍ»", () => {
+  const b = textoBienvenida({ FIRSTNAME: "ana", GRUPO: "ahorrador 1" }, undefined, "Rodrigo de la komu");
+  assert.ok(b.startsWith("hola Ana 👋 qué bueno que me escribiste, soy Rodrigo de la komu,\nya estás dentro"));
+  assert.ok(!b.includes("Darío") && b.includes(MARCA_LINK));
+  assert.ok(textoBienvenida({ FIRSTNAME: "ana" }, undefined, "").includes("soy Darío, tu asistente de la komu,"), "firma vacía = Darío");
+  const r = textoRecuperado({ FIRSTNAME: "ana", GRUPO: "ahorrador 1" }, undefined, "Rodrigo de la komu");
+  assert.ok(r.startsWith("listo 🙌\n\n📅 martes 15"));
+  assert.ok(r.endsWith("ahí mandaremos el link de zoom: https://lakomu.org/grupo/ahorrador%201"));
+  assert.ok(r.includes("guárdame en tus contactos") && !r.includes("respóndeme") && !r.includes("hola"));
+  assert.ok(textoRecuperado({ FIRSTNAME: "ana" }, undefined, "").includes("guárdame como *La Komu*"));
+});
+
+test("bot (13-dic): no repite la bienvenida a quien ya la tiene firmada por Rodrigo ni a los recuperados; a ellos, solo el link y nunca la tarea", async () => {
+  const carla = { email: "carla@x.com", listIds: [45], attributes: { FIRSTNAME: "carla", GRUPO: "inversionista 1" } };
+  const dani = { email: "dani@x.com", listIds: [45], attributes: { FIRSTNAME: "dani", GRUPO: "ahorrador 1" } };
+  const eva = { email: "eva@x.com", listIds: [45], attributes: { FIRSTNAME: "eva", GRUPO: "emprendedor 2" } };
+  const f = falso({ registrados: { "51911111111": ana, "51922222222": beto, "51933333333": carla, "51944444444": dani, "51955555555": eva } });
+  const nuestro = (chat, body) => (f.chats[chat] ||= []).push({ id: "n" + chat + (f.chats[chat]?.length || 0), fromMe: true, body, timestamp: 1 });
+  // Ana: ya tiene la bienvenida firmada por Rodrigo (sin «tu asistente de la komu») y escribe otra cosa
+  nuestro("51911111111@c.us", textoBienvenida(ana.attributes, undefined, "Rodrigo de la komu"));
+  f.escribe("51911111111@c.us", "gracias!! a qué hora es?");
+  // Beto: recuperado (Rodrigo le escribió primero, sin link) y responde «sí»
+  nuestro("51922222222@c.us", 'hola Beto, soy rodrigo 👋\nte felicito, ya estás dentro del bootcamp "*camino al millón*" 🐷 nos vemos el martes 15 a las 8 p. m.\n\nrespóndeme con un "SÍ" y te paso el link de tu grupo');
+  f.escribe("51922222222@c.us", "Sí");
+  // Carla: recuperada que ya recibió su link (uno de los 48) y vuelve a decir «sí»
+  nuestro("51933333333@c.us", "hola carla, soy rodrigo 👋 ... respóndeme con un \"SÍ\" y te paso el link de tu grupo");
+  nuestro("51933333333@c.us", textoRecuperado(carla.attributes, undefined, "Rodrigo de la komu"));
+  f.escribe("51933333333@c.us", "sí, gracias");
+  // Dani: tiene la bienvenida vieja de Darío y dice «sí»: le toca el mensaje 2 como antes
+  nuestro("51944444444@c.us", textoBienvenida(dani.attributes, undefined, ""));
+  f.escribe("51944444444@c.us", "ok");
+  // Eva: nueva, escribe desde el botón
+  f.escribe("51955555555@c.us", "hola, quiero el link de mi grupo");
+
+  const b = await bot(f); // sin firma: va la de Rodrigo (número 989)
+  await b.vuelta();
+  const a = (chat) => f.enviados.filter((e) => e.chatId === chat).map((e) => e.text);
+  assert.deepEqual(a("51911111111@c.us"), [], "Ana ya tenía la bienvenida firmada por Rodrigo");
+  assert.equal(a("51922222222@c.us").length, 1);
+  assert.ok(a("51922222222@c.us")[0].startsWith("listo 🙌") && a("51922222222@c.us")[0].includes("/grupo/ahorrador%202"));
+  assert.deepEqual(a("51933333333@c.us"), [], "la recuperada con link no recibe la tarea");
+  assert.equal(a("51944444444@c.us").length, 1);
+  assert.ok(a("51944444444@c.us")[0].includes(MARCA2));
+  assert.equal(a("51955555555@c.us").length, 1);
+  assert.ok(a("51955555555@c.us")[0].includes("soy Rodrigo de la komu,"));
+  assert.deepEqual([b.estado().bienvenidas, b.estado().recuperados, b.estado().mensajes2], [1, 1, 1]);
+
+  f.escribe("51922222222@c.us", "sí");  // Beto ya tiene su link: nunca la tarea
+  f.escribe("51955555555@c.us", "Sí 🙌"); // Eva: la tarea, como siempre
+  await b.vuelta();
+  assert.equal(a("51922222222@c.us").length, 1);
+  assert.equal(a("51955555555@c.us").length, 2);
+  assert.ok(a("51955555555@c.us")[1].includes(MARCA2));
+});
+
+test("bot (13-dic): WHATSAPP_BOT_FIRMA vacía firma como Darío; sin la variable, como Rodrigo", async () => {
+  for (const [firma, espera] of [[undefined, "soy Rodrigo de la komu,"], ["", "soy Darío, tu asistente de la komu,"]]) {
+    const f = falso({ registrados: { "51911111111": ana } });
+    f.escribe("51911111111@c.us", "hola");
+    const b = await bot(f, firma === undefined ? {} : { firma });
+    await b.vuelta();
+    assert.ok(f.enviados[0].text.includes(espera), String(firma));
+  }
+  assert.equal(MARCA_BIENVENIDA, MARCA_LINK);
+  assert.ok(MARCA_RECUP.length > 0);
+});
+
 test("bot de WhatsApp: apagado, sin sesión, después del corte o con el candado de otro contenedor no responde", async () => {
   const mk = () => { const f = falso({ registrados: { "51911111111": ana } }); f.escribe("51911111111@c.us", "hola"); return f; };
   let f = mk();
@@ -183,6 +250,6 @@ test("gracias: el botón del bot sale solo con WHATSAPP_BOT=prendido, con el men
     const html = await (await fetch(`http://127.0.0.1:${app.server.address().port}/gracias/`)).text();
     app.cerrar();
     assert.equal(html.includes('id="g-bot"'), sale);
-    if (sale) assert.ok(html.includes("https://wa.me/51989246847?text="));
+    if (sale) assert.ok(html.includes("https://wa.me/51906021067?text="));
   }
 });
