@@ -15,9 +15,10 @@ const primero = (base, exts) => exts.map((e) => base + e).find((n) => hay.has(n)
 
 let videos = 0, pronto = 0, externos = 0, adjuntosSkool = 0;
 const leccion = (n) => {
-  const video = primero(n.id, [".mp4", ".m4v", ".webm"]);
+  // un video de Skool queda como <id>.mp4 aunque todavía no esté subido: el servidor lo muestra «pronto» hasta que llegue
+  const video = primero(n.id, [".mp4", ".m4v", ".webm"]) || (n.skoolVideo ? n.id + ".mp4" : null);
   const ext = n.videoLink && /^https:\/\//.test(n.videoLink) && !/skool\.com/.test(n.videoLink) ? n.videoLink : null;
-  if (video) videos++; else if (ext) externos++; else if (n.skoolVideo) pronto++;
+  if (video && hay.has(video)) videos++; else if (video) pronto++; else if (ext) externos++;
   const recursos = [];
   for (const r of n.recursos || []) {
     if (r.url && /^https?:\/\//.test(r.url)) recursos.push({ titulo: r.titulo || r.url, url: r.url });
