@@ -253,3 +253,62 @@ test("gracias: el botón del bot sale solo con WHATSAPP_BOT=prendido, con el men
     if (sale) assert.ok(html.includes("https://wa.me/51906021067?text="));
   }
 });
+
+test("bot (14-dic): contra el baneo, horario de Lima y tope por hora; cada número con su archivo", async () => {
+  // 1 a. m. de Lima: no responde; 9 a. m.: sí
+  let f = falso({ registrados: { "51911111111": ana } }); f.escribe("51911111111@c.us", "hola");
+  let reloj = Date.parse("2026-12-14T01:00:00-05:00");
+  let b = await bot(f, { horario: [9, 24], ahora: () => reloj });
+  assert.equal(b.enHorario(), false);
+  await b.vuelta();
+  assert.equal(f.enviados.length, 0, "de madrugada no responde");
+  reloj = Date.parse("2026-12-14T09:00:00-05:00");
+  await b.vuelta();
+  assert.equal(f.enviados.length, 1, "a las 9 a. m. sí");
+  reloj = Date.parse("2026-12-14T23:59:00-05:00");
+  assert.equal(b.enHorario(), true);
+
+  // tope de 2 por hora: el 3.º espera a la hora siguiente
+  const regs = {}; f = falso({ registrados: regs });
+  for (const n of ["51911111111", "51922222222", "51933333333"]) { regs[n] = { email: n + "@x.com", listIds: [45], attributes: { FIRSTNAME: "Ana" } }; f.escribe(n + "@c.us", "hola"); }
+  reloj = Date.parse("2026-12-14T10:00:00-05:00");
+  b = await bot(f, { porHora: 2, ahora: () => reloj });
+  await b.vuelta();
+  assert.equal(f.enviados.length, 2);
+  await b.vuelta();
+  assert.equal(f.enviados.length, 2, "tope de la hora");
+  assert.equal(b.estado().ultimaHora, 2);
+  reloj += 3600001;
+  await b.vuelta();
+  assert.equal(f.enviados.length, 3);
+
+  // el 2.º número guarda aparte (no pisa el archivo ni el candado del 989)
+  const dir = path.dirname(b.archivo);
+  const otro = new BotWhatsapp({ dir, log: silencio, sufijo: "LAKOMUOFI", wazend: { sesion: "LAKOMUOFI" } });
+  assert.equal(path.basename(otro.archivo), "whatsapp-bot-LAKOMUOFI.json");
+  assert.equal(path.basename(otro.candado), "whatsapp-bot-LAKOMUOFI.lock");
+  assert.equal(path.basename(b.archivo), "whatsapp-bot.json");
+});
+
+test("bot (14-dic): con WAZEND_SESSION_2 atiende 2 números, el 2.º firma «La Komu»", async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "bot-2-"));
+  const base = { DATA_DIR: dir, MODO: "prueba", WAZEND_APIKEY: "llave", BREVO_API_KEY: "k", BREVO_LIST_ID: "45", WHATSAPP_BOT: "prendido", WAZEND_SESSION: "LakomuBot" };
+  let app = await crearApp({ ...base, WAZEND_SESSION_2: "LAKOMUOFI" }, { log: silencio, sinWorker: true });
+  assert.equal(app.bots.length, 2);
+  assert.equal(app.bots[0].firma, "Rodrigo de la komu");
+  assert.equal(app.bots[1].firma, "La Komu");
+  assert.equal(app.bots[1].wz.sesion, "LAKOMUOFI");
+  assert.deepEqual(app.bots[0].pausa, [20000, 40000]);
+  assert.equal(app.bots[0].porHora, 40);
+  assert.equal(app.bots[1].porHora, 40);
+  assert.deepEqual(app.bots[1].pausa, [20000, 40000]);
+  assert.deepEqual(app.bots[1].horario, [9, 24]);
+  assert.ok(textoBienvenida(ana.attributes, "https://lakomu.org", app.bots[1].firma).startsWith("hola Ana 👋 qué bueno que me escribiste, soy La Komu,\nya estás dentro"));
+  app.cerrar();
+  app = await crearApp({ ...base, WHATSAPP_BOT_POR_HORA: "30", WHATSAPP_BOT_PAUSA: "30-60", WHATSAPP_BOT_HORARIO: "siempre" }, { log: silencio, sinWorker: true });
+  assert.equal(app.bots.length, 1);
+  assert.equal(app.bots[0].porHora, 30);
+  assert.deepEqual(app.bots[0].pausa, [30000, 60000]);
+  assert.equal(app.bots[0].horario, null);
+  app.cerrar();
+});

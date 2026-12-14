@@ -10,7 +10,9 @@
 // Cualquier otra cosa la contesta una persona del equipo. A quien escribe desde un número que no está en la lista 45
 // tampoco se le responde (lo atiende una persona).
 //
-// WhatsApp vive en Wazend (WAHA en la nube, sesión LakomuBot): aquí solo está el bucle que revisa los chats cada minuto.
+// WhatsApp vive en Wazend (WAHA en la nube): aquí solo está el bucle que revisa los chats cada minuto. Desde el 14-dic atiende
+// 2 números a la vez, cada uno con su bot: WAZEND_SESSION (LakomuBot, el 989 de Rodrigo) y WAZEND_SESSION_2 (LAKOMUOFI, el 906).
+// Contra el baneo (medidas de Darío): solo responde, «escribiendo…», pausa de 20 a 40 s, tope por hora y horario de Lima.
 // La verdad es el chat: antes de mandar se mira si ya tiene ese mensaje, así no se repite aunque se reinicie el servidor
 // o convivan dos contenedores en un Deploy (además, un candado en /data hace que responda uno solo).
 // Los textos los aprobó Darío (10, 11 y 12 de diciembre): NO cambiarlos sin su ok.
@@ -181,9 +183,12 @@ export class BotWhatsapp {
    * prendido: interruptor (WHATSAPP_BOT=prendido). excluir: correos del equipo que no reciben mensajes.
    */
   constructor({ dir, wazend = {}, brevo = {}, prendido = false, excluir = [], sitio, corte, firma = FIRMA_989, log = console, fetchImpl = fetch,
-    ahora = () => Date.now(), dormir = (ms) => new Promise((r) => setTimeout(r, ms)), pausa = [5000, 12000], timeoutMs = 30000 }) {
-    this.archivo = path.join(dir, "whatsapp-bot.json");
-    this.candado = path.join(dir, "whatsapp-bot.lock");
+    ahora = () => Date.now(), dormir = (ms) => new Promise((r) => setTimeout(r, ms)), pausa = [5000, 12000], timeoutMs = 30000,
+    porHora = Infinity, horario = null, sufijo = "" }) {
+    // Cada número (sesión de Wazend) tiene su propio archivo y su propio candado: el primero usa los nombres de siempre.
+    const suf = sufijo ? "-" + String(sufijo).replace(/[^\w-]/g, "_") : "";
+    this.archivo = path.join(dir, `whatsapp-bot${suf}.json`);
+    this.candado = path.join(dir, `whatsapp-bot${suf}.lock`);
     this.wz = { baseUrl: String(wazend.baseUrl || "").replace(/\/+$/, ""), apiKey: wazend.apiKey || "", sesion: wazend.sesion || "" };
     this.brevo = brevo;
     this.prendido = prendido;
@@ -197,6 +202,10 @@ export class BotWhatsapp {
     this.dormir = dormir;
     this.pausa = pausa;
     this.timeoutMs = timeoutMs;
+    // Para que WhatsApp no banee el número (medidas de Darío, 13-dic): tope de mensajes por hora y horario en Lima ([9, 24] = 9 a. m. a 11:59 p. m.).
+    this.porHora = porHora > 0 ? porHora : Infinity;
+    this.horario = Array.isArray(horario) && horario.length === 2 ? horario : null;
+    this.envios = [];              // fechas de los mensajes de la última hora
     this.id = crypto.randomBytes(6).toString("hex"); // este contenedor, para el candado
     this.datos = { bienvenidas: 0, segundos: 0, recuperados: 0, hechos: {} }; // hechos: hash(número) -> { b, s, r } (fechas), sin datos personales
     this.cacheLid = new Map();     // chat @lid -> número
@@ -207,6 +216,24 @@ export class BotWhatsapp {
     this.corriendo = false;
     this.ultima = null;            // { fecha, ok, detalle }
     this.sesionOk = null;
+  }
+
+  /** Hora de Lima (0-23) ahora. */
+  horaLima() {
+    return Number(new Intl.DateTimeFormat("en-GB", { timeZone: "America/Lima", hour: "2-digit", hourCycle: "h23" }).format(new Date(this.ahora())));
+  }
+
+  enHorario() {
+    if (!this.horario) return true;
+    const h = this.horaLima();
+    return h >= this.horario[0] && h < this.horario[1];
+  }
+
+  /** ¿Queda cupo en esta hora? */
+  conCupo() {
+    const desde = this.ahora() - 3600000;
+    this.envios = this.envios.filter((t) => t > desde);
+    return this.envios.length < this.porHora;
   }
 
   configurado() {
@@ -335,6 +362,7 @@ export class BotWhatsapp {
   }
 
   async _vuelta() {
+    if (!this.enHorario() || !this.conCupo()) return; // de madrugada o con el tope de la hora: se responde después
     if (!(await this.tomarCandado())) return; // el otro contenedor está respondiendo
     const s = encodeURIComponent(this.wz.sesion);
     const sesion = await this.waha("GET", `/api/sessions/${s}`).catch(() => null);
@@ -343,7 +371,7 @@ export class BotWhatsapp {
     if (!ok) return;
     const chats = await this.waha("GET", `/api/${s}/chats/overview?limit=300`);
     for (const c of Array.isArray(chats) ? chats : []) {
-      if (this.ahora() >= this.corte) return;
+      if (this.ahora() >= this.corte || !this.enHorario() || !this.conCupo()) return;
       const lm = c.lastMessage || {};
       if (lm.fromMe !== false) continue; // lo último lo mandamos nosotros: no hay nada nuevo que responder
       const chatId = String(c.id || "");
@@ -379,6 +407,7 @@ export class BotWhatsapp {
       if ((this.fallos.get(num) || 0) >= 5) { nada(); continue; }
       try {
         const r = await this.mandar(num, texto, marca);
+        if (r !== "ya_estaba") this.envios.push(this.ahora());
         this.fallos.delete(num);
         const hecho = this.datos.hechos[h] || (this.datos.hechos[h] = {});
         if (que === "bienvenida") { if (!hecho.b) this.datos.bienvenidas++; hecho.b = this.ahora(); }
@@ -415,6 +444,6 @@ export class BotWhatsapp {
   estado() {
     if (!this.configurado()) return "sin configurar";
     if (!this.prendido) return "apagado";
-    return { bienvenidas: this.datos.bienvenidas, recuperados: this.datos.recuperados, mensajes2: this.datos.segundos, sesion: this.sesionOk === null ? "sin revisar" : this.sesionOk ? "conectada" : "desconectada", ultimaVuelta: this.ultima, corte: this.ahora() >= this.corte };
+    return { numero: this.wz.sesion, bienvenidas: this.datos.bienvenidas, recuperados: this.datos.recuperados, mensajes2: this.datos.segundos, sesion: this.sesionOk === null ? "sin revisar" : this.sesionOk ? "conectada" : "desconectada", ultimaHora: this.envios.filter((t) => t > this.ahora() - 3600000).length, enHorario: this.enHorario(), ultimaVuelta: this.ultima, corte: this.ahora() >= this.corte };
   }
 }
