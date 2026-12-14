@@ -611,6 +611,17 @@ export async function crearApp(env = process.env, opciones = {}) {
 
   async function rutaMiembros(req, res, p, url) {
     await miembros.refrescar();
+    // el link corto (/m/abc…): lo mismo que el del correo, pero aguanta que lo copien, lo peguen en WhatsApp o lo dicten
+    const corto = p.match(/^\/m\/([A-Za-z0-9]{1,40})\/?$/);
+    if (corto) {
+      if (req.method !== "GET" && req.method !== "HEAD") return json(res, 405, { ok: false });
+      const m = miembros.porCodigo(corto[1]);
+      if (!m) { res.writeHead(302, { location: "/miembros/?enlace=vencido", "cache-control": "no-store", "referrer-policy": "no-referrer" }); return res.end(); }
+      res.writeHead(302, { location: "/miembros/", "set-cookie": cookie(miembros.sesion(m.correo), 60 * 86400), "cache-control": "no-store", "referrer-policy": "no-referrer" });
+      res.end();
+      if (req.method === "GET") miembros.anotar({ tipo: "entro", correo: m.correo }).catch(() => {});
+      return;
+    }
     // el link del correo: deja la cookie y manda a la zona de miembros
     if (/^\/miembros\/entrar\/?$/.test(p)) {
       if (req.method !== "GET" && req.method !== "HEAD") return json(res, 405, { ok: false });
@@ -786,7 +797,11 @@ export async function crearApp(env = process.env, opciones = {}) {
         return json(res, 200, { ok: true, miembro: ficha(m) });
       }
       // un link para mandárselo por WhatsApp a quien no le llega el correo
-      if (accion === "enlace") return json(res, 200, { ok: true, link: linkEntrada(correo, Math.min(30, Math.max(1, Number(b.dias) || 7)) * 1440) });
+      if (accion === "enlace") {
+        const minutos = Math.min(30, Math.max(1, Number(b.dias) || 7)) * 1440;
+        // «corto»: además, un link de pocas letras para pasarlo por WhatsApp (el largo se corta al copiarlo)
+        return json(res, 200, { ok: true, link: linkEntrada(correo, minutos), ...(b.corto ? { corto: `${sitioMiembros()}/m/${await miembros.codigo(correo, minutos)}` } : {}) });
+      }
       return json(res, 400, { ok: false, error: "acción desconocida" });
     }
     if (p === "/api/admin/miembros/cursos") {
@@ -995,7 +1010,7 @@ export async function crearApp(env = process.env, opciones = {}) {
       if (req.method !== "POST") return json(res, 405, { ok: false });
       return avisoWhop(req, res);
     }
-    if (p.startsWith("/api/miembros/") || /^\/miembros\/(entrar|archivo)(\/|$)/.test(p)) return rutaMiembros(req, res, p, url);
+    if (p.startsWith("/api/miembros/") || /^\/miembros\/(entrar|archivo)(\/|$)/.test(p) || /^\/m\/[A-Za-z0-9]{1,40}\/?$/.test(p)) return rutaMiembros(req, res, p, url);
     if (p.startsWith("/api/admin/miembros")) return adminMiembros(req, res, p, url);
     if (p === "/healthz") return json(res, cerrando ? 503 : 200, { ok: true, ...(await cola.estado()), recordatorios: recordatorios.activo() ? recordatorios.estado() : "apagado", whatsappBot: bot.estado() });
     if (p === "/api/admin/metricas") {

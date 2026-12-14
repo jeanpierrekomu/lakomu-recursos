@@ -384,3 +384,27 @@ test("membresía: un reembolso parcial o que falla no quita el acceso; el comple
     assert.equal(activo(), false, "el reembolso completo y hecho sí quita el acceso");
   } finally { app.cerrar(); }
 });
+
+test("link corto: entra igual que el largo, aguanta mayúsculas, vence, y no sirve después de una baja", async () => {
+  const { base, admin, app } = await levantar();
+  try {
+    await admin("/api/admin/miembros", { method: "POST", body: JSON.stringify({ accion: "alta", correo: "ana@x.com", nombre: "Ana", nivel: "premium" }) });
+    const r = await (await admin("/api/admin/miembros", { method: "POST", body: JSON.stringify({ accion: "enlace", correo: "ana@x.com", corto: true }) })).json();
+    assert.match(r.corto, /^https:\/\/lakomu\.test\/m\/[a-z2-9]{10}$/);
+    const a = await entrar(base, r.corto);
+    assert.deepEqual([a.r.status, a.r.headers.get("location")], [302, "/miembros/"]);
+    assert.equal((await fetch(base + "/api/miembros/yo", { headers: { cookie: a.cookie } })).status, 200);
+    // el teclado del celular lo pone en mayúsculas
+    assert.equal((await entrar(base, r.corto.replace(/[^/]+$/, (c) => c.toUpperCase()))).r.headers.get("location"), "/miembros/");
+    // uno cortado o inventado: a la puerta, sin cookie
+    const malo = await entrar(base, r.corto.slice(0, -3));
+    assert.deepEqual([malo.r.headers.get("location"), malo.cookie], ["/miembros/?enlace=vencido", ""]);
+    // sobrevive a un reinicio y muere con la baja
+    await app.miembros.leer();
+    assert.equal((await entrar(base, r.corto)).r.headers.get("location"), "/miembros/");
+    await admin("/api/admin/miembros", { method: "POST", body: JSON.stringify({ accion: "baja", correo: "ana@x.com" }) });
+    assert.equal((await entrar(base, r.corto)).r.headers.get("location"), "/miembros/?enlace=vencido");
+    // sin «corto» no se crea ninguno
+    assert.equal((await (await admin("/api/admin/miembros", { method: "POST", body: JSON.stringify({ accion: "enlace", correo: "ana@x.com" }) })).json()).corto, undefined);
+  } finally { app.cerrar(); }
+});

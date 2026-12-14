@@ -29,6 +29,7 @@ export function archivoValido(nombre) {
 const sinTildes = (x) => String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 /** En Skool los títulos venían como «💰 | Mira esto primero»: aquí va sin la barra. */
 export const tituloLimpio = (t) => String(t || "").replace(/^\s*([^\s|]{1,14})\s*\|\s*/u, "$1 ").trim();
+const CODIGO = /^[a-z2-9]{10}$/;
 const b64 = (x) => Buffer.from(x).toString("base64url");
 
 /** Revisa y ordena el catálogo de cursos antes de guardarlo. Lanza un Error con el motivo si algo no cuadra. */
@@ -82,6 +83,7 @@ export class Miembros {
     this.ahora = ahora;
     this.secretoEnv = String(secreto || "");
     this.mapa = new Map(); // correo → miembro
+    this.codigos = new Map(); // código corto de entrada → { correo, t, vence }
     this.pagos = new Set(); // pagos de Whop ya dados de alta
     this.tam = 0;
     this.catalogo = { cursos: [] }; // lo que ven los miembros (sin las lecciones vacías ni las ocultas)
@@ -118,7 +120,7 @@ export class Miembros {
   async leer() {
     let buf = Buffer.alloc(0);
     try { buf = await fsp.readFile(this.archivo); } catch (e) { if (e.code !== "ENOENT") throw e; }
-    this.mapa = new Map(); this.pagos = new Set();
+    this.mapa = new Map(); this.pagos = new Set(); this.codigos = new Map();
     for (const l of buf.toString("utf8").split("\n")) {
       if (!l.trim()) continue;
       let x; try { x = JSON.parse(l); } catch { continue; }
@@ -134,6 +136,7 @@ export class Miembros {
     const correo = normCorreo(x.correo);
     if (x.pago) this.pagos.add(x.pago);
     if (!correo) return;
+    if (x.tipo === "codigo") { if (CODIGO.test(x.codigo)) this.codigos.set(x.codigo, { correo, t: Date.parse(x.fecha) || 0, vence: Number(x.vence) || 0 }); return; }
     const m = this.mapa.get(correo);
     if (x.tipo === "alta") {
       const nivel = nivelValido(x.nivel);
@@ -188,6 +191,20 @@ export class Miembros {
   }
   /** Link para entrar (vale `minutos`; se puede usar más de una vez mientras dure: los filtros de correo abren los links antes que la persona). */
   enlace(correo, minutos = 30) { const t = this.ahora(); return this.firmar({ k: "enlace", c: normCorreo(correo), t, e: t + minutos * 60000 }); }
+  /** Link corto para pasar por WhatsApp o dictar (lakomu.org/m/abc…): el largo se corta al copiarlo y deja a la persona en la puerta. Este sí se guarda. */
+  async codigo(correo, minutos = 10080) {
+    const letras = "abcdefghjkmnpqrstuvwxyz23456789"; // sin las que se confunden (0 o, 1 l i)
+    let c = "";
+    for (const b of crypto.randomBytes(10)) c += letras[b % letras.length];
+    await this.anotar({ tipo: "codigo", correo: normCorreo(correo), codigo: c, vence: this.ahora() + minutos * 60000 });
+    return c;
+  }
+  porCodigo(codigo) {
+    const x = this.codigos.get(String(codigo || "").toLowerCase());
+    if (!x || !(x.vence > this.ahora())) return null;
+    const m = this.get(x.correo);
+    return m && !(m.corte && x.t < m.corte) ? m : null;
+  }
   sesion(correo, dias = 60) { const t = this.ahora(); return this.firmar({ k: "sesion", c: normCorreo(correo), t, e: t + dias * 86400000 }); }
 
   // ---- cursos ----
