@@ -250,6 +250,6 @@ test("gracias: el botón del bot sale solo con WHATSAPP_BOT=prendido, con el men
     const html = await (await fetch(`http://127.0.0.1:${app.server.address().port}/gracias/`)).text();
     app.cerrar();
     assert.equal(html.includes('id="g-bot"'), sale);
-    if (sale) assert.ok(html.includes("https://wa.me/51989246847?text="));
+    if (sale) assert.ok(html.includes("https://wa.me/51906021067?text="));
   }
 });
