@@ -170,6 +170,7 @@ export async function crearApp(env = process.env, opciones = {}) {
   // Zona de miembros (13-dic): lista de miembros, cursos y videos en /data/miembros. No entra en la purga del bootcamp.
   const miembros = new Miembros({ dir: env.DATA_DIR || path.join(RAIZ, "data"), log, ahora: () => (opciones.ahora ? opciones.ahora() : Date.now()), secreto: env.MIEMBROS_SECRETO });
   await miembros.iniciar();
+  miembros.ponerOcultas(cfg.miembros?.ocultar);
   const juego = new Juego({ dir: env.DATA_DIR || path.join(RAIZ, "data"), log, ahora: () => (opciones.ahora ? opciones.ahora() : Date.now()) });
   await juego.iniciar();
   if (!opciones.sinWorker) cola.arrancar();
@@ -236,8 +237,8 @@ export async function crearApp(env = process.env, opciones = {}) {
     "permissions-policy": "camera=(), microphone=(), geolocation=()",
     // Con META_PIXEL_ID se abre lo justo para el píxel de Meta (su script y a dónde manda los eventos).
     "content-security-policy": pixelMeta(env)
-      ? "default-src 'self'; img-src 'self' data: https://www.facebook.com; style-src 'self' 'unsafe-inline'; script-src 'self' https://connect.facebook.net; connect-src 'self' https://www.facebook.com https://connect.facebook.net; font-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
-      : "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; font-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
+      ? "default-src 'self'; img-src 'self' data: https://www.facebook.com; style-src 'self' 'unsafe-inline'; script-src 'self' https://connect.facebook.net; connect-src 'self' https://www.facebook.com https://connect.facebook.net; font-src 'self'; frame-src https://www.youtube-nocookie.com https://www.loom.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+      : "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; font-src 'self'; frame-src https://www.youtube-nocookie.com https://www.loom.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
     ...(produccion ? { "strict-transport-security": "max-age=31536000" } : {}),
   };
 
@@ -509,7 +510,15 @@ export async function crearApp(env = process.env, opciones = {}) {
       if (pago && !noCuenta) {
         await miembros.refrescar();
         const m = miembros.lista().find((y) => y.pagos.includes(pago));
-        if (m) { await miembros.anotar({ tipo: "baja", correo: m.correo, pago, motivo: "reembolso" }); log.info?.(`membresía: reembolso ${pago}`); }
+        if (m) {
+          // solo el reembolso completo y ya hecho: uno pendiente puede fallar, y uno parcial (los US$ 10 del Pase VIP que se descuentan) no saca a nadie
+          const pagado = m.montos?.[pago];
+          const devuelto = tipo === "payment.refunded" ? Number(d.refunded_amount ?? d.amount_refunded ?? NaN) : dev;
+          const parcial = Number.isFinite(devuelto) && Number.isFinite(pagado) && devuelto > 0 && devuelto < pagado - 0.005;
+          const firme = tipo === "payment.refunded" || estado === "succeeded" || estado === "";
+          if (firme && !parcial) { await miembros.anotar({ tipo: "baja", correo: m.correo, pago, motivo: "reembolso" }); log.info?.(`membresía: reembolso ${pago}`); }
+          else log.info?.(`membresía: reembolso ${pago} que no quita el acceso (${parcial ? "parcial" : "estado " + estado})`);
+        }
       }
       // si el reembolso llega antes que su pago, queda anotado y se aplica cuando el pago llegue
       await vip.anotar(pago && !noCuenta ? { tipo: "reembolso", pago, aviso } : { tipo: "aviso", aviso });
@@ -555,12 +564,39 @@ export async function crearApp(env = process.env, opciones = {}) {
     const ini = rango ? rango.ini : 0, fin = rango ? rango.fin : st.size - 1;
     res.writeHead(rango ? 206 : 200, { ...h, ...(rango ? { "content-range": `bytes ${ini}-${fin}/${st.size}` } : {}), "content-length": st.size ? fin - ini + 1 : 0 });
     if (req.method === "HEAD" || !st.size) return res.end();
+    res.setTimeout(600000, () => res.destroy()); // 10 min sin que el navegador lea: se suelta (al reanudar pide el pedazo que le falta)
     await new Promise((ok) => {
       const s = fs.createReadStream(ruta, { start: ini, end: fin });
       s.on("error", () => { res.destroy(); ok(); });
       res.on("close", () => { s.destroy(); ok(); });
       s.pipe(res);
     });
+  }
+
+  // Tope de clases marcadas como vistas (cada una da puntos) y de acciones del juego por minuto, por persona.
+  const VISTAS_HORA = Number(env.MIEMBROS_VISTAS_HORA) || 30, VISTAS_DIA = Number(env.MIEMBROS_VISTAS_DIA) || 80;
+  const ritmoJuego = new Map(); // correo → { t, n }
+  function pasaJuego(correo) {
+    const ahora = reloj(), r = ritmoJuego.get(correo);
+    if (!r || ahora - r.t > 60000) { if (ritmoJuego.size > 5000) ritmoJuego.clear(); ritmoJuego.set(correo, { t: ahora, n: 1 }); return true; }
+    return ++r.n <= 60;
+  }
+
+  /** La kasa que Pablo le puso en el bootcamp (atributo CASA de Brevo), para proponérsela en la bienvenida. "" si no tiene. */
+  const kasaBootcamp = new Map(); // correo → { kasa, t }
+  async function kasaDelBootcamp(correo) {
+    const ya = kasaBootcamp.get(correo);
+    if (ya && reloj() - ya.t < 6 * 3600000) return ya.kasa;
+    if (!cola.brevo.apiKey) return "";
+    let kasa = "";
+    try {
+      const r = await (opciones.fetchImpl || fetch)(String(cola.brevo.apiUrl).replace(/\/$/, "") + "/contacts/" + encodeURIComponent(correo), { headers: { "api-key": cola.brevo.apiKey, accept: "application/json" }, signal: AbortSignal.timeout(2500) });
+      if (r.status === 200) { const k = String((await r.json())?.attributes?.CASA || "").trim().toLowerCase(); if (KASAS.includes(k)) kasa = k; }
+      else if (r.status !== 404) return ""; // falla pasajera: no se guarda, se pregunta de nuevo la próxima vez
+    } catch { return ""; }
+    if (kasaBootcamp.size > 5000) kasaBootcamp.clear();
+    kasaBootcamp.set(correo, { kasa, t: reloj() });
+    return kasa;
   }
 
   /** Lo que la página de miembros muestra además de los cursos: agenda de la semana, beneficios y links (con sesión). */
@@ -611,15 +647,19 @@ export async function crearApp(env = process.env, opciones = {}) {
       pedidosEnlace.set(correo, ahora);
       if (pedidosEnlace.size > 20000) pedidosEnlace.clear();
       const m = miembros.get(correo);
-      if (m) {
-        const r = await enviarAcceso(m, false);
-        if (r === "reintentar") { pedidosEnlace.delete(correo); return json(res, 503, { ok: false, error: "No pudimos mandar el correo. Intenta de nuevo en un minuto" }); }
-      }
+      // el correo sale después de contestar: ni el tiempo de respuesta ni un fallo de Brevo dicen quién es miembro
+      if (m) enviarAcceso(m, false).then(async (r) => {
+        if (r !== "reintentar") return;
+        await new Promise((ok) => setTimeout(ok, opciones.sinWorker ? 0 : 4000));
+        if ((await enviarAcceso(m, false)) === "reintentar") { pedidosEnlace.delete(correo); log.warn?.("miembros: no salió el link de entrada (Brevo no responde)"); }
+      }).catch((e) => log.warn?.("miembros: link de entrada: " + e.message));
       return json(res, 200, { ok: true });
     }
     if (p === "/api/miembros/salir") {
       if (req.method !== "POST") return json(res, 405, { ok: false });
       req.resume();
+      const m = miembroDe(req);
+      if (m) await miembros.anotar({ tipo: "salir", correo: m.correo }); // esa cookie deja de valer en el servidor, no solo en este navegador
       res.writeHead(200, { ...cabeceras, "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "set-cookie": cookie("", 0) });
       return res.end('{"ok":true}');
     }
@@ -633,6 +673,12 @@ export async function crearApp(env = process.env, opciones = {}) {
       if (p === "/api/miembros/yo") return json(res, 200, { ok: true, yo, juego: juego.estado(m.correo) });
       return jsonGzip(req, res, 200, { ok: true, yo, juego: juego.estado(m.correo), rangos: RANGOS, club: clubMiembros(), cursos: miembros.vistaPara(m) });
     }
+    if (p === "/api/miembros/kasa") {
+      if (req.method !== "GET") return json(res, 405, { ok: false });
+      const m = miembroDe(req);
+      if (!m) return json(res, 401, { ok: false });
+      return json(res, 200, { ok: true, kasa: await kasaDelBootcamp(m.correo) });
+    }
     if (p === "/api/miembros/juego") {
       if (req.method !== "POST") return json(res, 405, { ok: false });
       const origen = req.headers.origin;
@@ -641,14 +687,21 @@ export async function crearApp(env = process.env, opciones = {}) {
       if (!m) { req.resume(); return json(res, 401, { ok: false }); }
       let b;
       try { b = JSON.parse((await leerCuerpo(req, 2048)) || "{}"); } catch (e) { if (e.status === 413) cortar(req, res); return json(res, e.status || 400, { ok: false }); }
+      if (!pasaJuego(m.correo)) return json(res, 429, { ok: false, error: "Vas muy rápido. Espera un minuto" });
       await juego.refrescar();
       const antes = juego.estado(m.correo);
       const accion = String(b?.accion || "");
       if (accion === "vista") {
         const curso = miembros.catalogo.cursos.find((c) => c.id === b.curso);
-        const lec = curso?.secciones?.some((s) => s.lecciones.some((l) => l.id === b.leccion));
+        const lec = curso?.secciones?.flatMap((s) => s.lecciones).find((l) => l.id === b.leccion);
         if (!curso || !lec) return json(res, 404, { ok: false });
         if (!miembros.puedeVer(m, curso.nivel)) return json(res, 403, { ok: false });
+        if (!antes.vistas.includes(lec.id)) {
+          // una clase cuyo video todavía no está no se puede haber visto; y hay un tope, para que el ranking no se gane a puro clic
+          if (lec.video && !miembros.existe(lec.video)) return json(res, 409, { ok: false, error: "Esta clase todavía no tiene su video" });
+          const ahora = reloj();
+          if (juego.vistasDesde(m.correo, ahora - 3600000) >= VISTAS_HORA || juego.vistasDesde(m.correo, ahora - 86400000) >= VISTAS_DIA) return json(res, 429, { ok: false, error: "Ya marcaste muchas clases por ahora. Sigue en un rato: los puntos no se van" });
+        }
         await juego.vista(m.correo, curso, String(b.leccion));
       } else if (accion === "mision") {
         // solo las que marca la persona (las «auto» se cumplen solas)
@@ -658,6 +711,12 @@ export async function crearApp(env = process.env, opciones = {}) {
       } else if (accion === "perfil") {
         if (!KASAS.includes(b.kasa)) return json(res, 400, { ok: false, error: "Elige una kasa" });
         await juego.perfil(m.correo, b.kasa, b.meta);
+      } else if (accion === "nombre") {
+        // el nombre con el que sale en el ranking: letras, espacios y poco más
+        const nombre = String(b.nombre || "").normalize("NFC").replace(/[^\p{L}\p{M}\p{N} .'’-]/gu, "").replace(/\s+/g, " ").trim().slice(0, 60);
+        if (nombre.length < 2) return json(res, 400, { ok: false, error: "Escribe tu nombre" });
+        if (nombre !== m.nombre) await miembros.anotar({ tipo: "nombre", correo: m.correo, nombre });
+        return json(res, 200, { ok: true, juego: antes, ganados: 0, subio: null, nombre });
       } else return json(res, 400, { ok: false });
       const despues = juego.estado(m.correo);
       return json(res, 200, { ok: true, juego: despues, ganados: despues.pts - antes.pts, subio: despues.rango.n > antes.rango.n ? despues.rango : null });
@@ -671,11 +730,12 @@ export async function crearApp(env = process.env, opciones = {}) {
       const filas = juego.ranking((c) => { const x = miembros.get(c); return x ? { nombre: nombreCorto(x.nombre, c) } : null; }, cual);
       const limpia = (f) => ({ pos: f.pos, nombre: f.nombre, pts: f.pts, rango: f.rango, kasa: f.kasa, yo: f.correo === m.correo });
       const yo = filas.find((f) => f.correo === m.correo);
-      return json(res, 200, { ok: true, cual, top: filas.slice(0, 10).map(limpia), yo: yo ? limpia(yo) : null, total: filas.length });
+      return json(res, 200, { ok: true, cual, top: filas.slice(0, 10).map(limpia), yo: yo ? limpia(yo) : null, total: filas.length, kasas: juego.copa((c) => Boolean(miembros.get(c)), cual) });
     }
     return json(res, 404, { ok: false });
   }
 
+  const subiendo = new Set(); // archivos con una parte llegando ahora mismo
   async function adminMiembros(req, res, p, url) {
     { const a = autorizado(req); if (a !== true) { req.resume(); return rechazoAdmin(res, a); } }
     await miembros.refrescar();
@@ -692,16 +752,18 @@ export async function crearApp(env = process.env, opciones = {}) {
       const accion = String(b?.accion || "");
       if (accion === "importar") {
         // la lista de Skool (u otra): correo, nombre, nivel. No manda correos: eso va aparte, con el ok de Hugo.
-        let nuevos = 0, ya = 0, malos = 0;
+        let nuevos = 0, ya = 0, malos = 0, bajas = 0;
         for (const x of Array.isArray(b.lista) ? b.lista.slice(0, 20000) : []) {
           const correo = normCorreo(x?.correo);
           if (!correo) { malos++; continue; }
+          // a quien se dio de baja (a mano o por un reembolso) una lista vieja no lo vuelve a meter: eso solo con «alta» desde el panel
+          if (miembros.mapa.get(correo) && !miembros.get(correo)) { bajas++; continue; }
           if (miembros.get(correo)) ya++; else nuevos++;
           await miembros.anotar({ tipo: "alta", correo, nombre: String(x.nombre || "").slice(0, 120), nivel: nivelValido(x.nivel), origen: String(x.origen || "import").replace(/[^a-z0-9-]/gi, "").slice(0, 20) || "import" });
           // el nivel que ya tenía en Skool (puntos y nivel del ranking de allá)
           if (x.skoolNivel || x.skoolPts) await juego.sembrar(correo, x.skoolPts, x.skoolNivel);
         }
-        return json(res, 200, { ok: true, nuevos, ya, malos, conteo: miembros.contar() });
+        return json(res, 200, { ok: true, nuevos, ya, malos, bajas, conteo: miembros.contar() });
       }
       const correo = normCorreo(b?.correo);
       if (!correo) return json(res, 400, { ok: false, error: "Falta un correo válido" });
@@ -728,7 +790,7 @@ export async function crearApp(env = process.env, opciones = {}) {
       return json(res, 400, { ok: false, error: "acción desconocida" });
     }
     if (p === "/api/admin/miembros/cursos") {
-      if (req.method === "GET") return jsonGzip(req, res, 200, { ok: true, ...miembros.catalogo });
+      if (req.method === "GET") return jsonGzip(req, res, 200, { ok: true, ...miembros.crudo });
       if (req.method !== "PUT") return json(res, 405, { ok: false });
       let b;
       try { b = JSON.parse(await leerCuerpo(req, 8 * 1024 * 1024)); } catch (e) { if (e.status === 413) cortar(req, res); return json(res, e.status || 400, { ok: false, error: "no es JSON" }); }
@@ -754,20 +816,26 @@ export async function crearApp(env = process.env, opciones = {}) {
         if (!Number.isSafeInteger(desde) || !Number.isSafeInteger(total) || desde < 0 || total <= 0 || desde >= total) { req.resume(); return json(res, 400, { ok: false, error: "desde y total tienen que ser bytes" }); }
         if (total > max) { req.resume(); return json(res, 413, { ok: false, error: "archivo demasiado grande (MIEMBROS_MAX_MB)" }); }
         const parcial = ruta + ".subiendo";
-        const tiene = desde === 0 ? 0 : await fsp.stat(parcial).then((x) => x.size, () => 0);
-        if (tiene !== desde) { req.resume(); return json(res, 409, { ok: false, tiene }); }
-        let n = 0, sobra = false;
-        await new Promise((ok, mal) => {
-          const out = fs.createWriteStream(parcial, { flags: desde === 0 ? "w" : "a" });
-          req.on("data", (c) => { n += c.length; if (desde + n > total) { sobra = true; req.unpipe(out); out.destroy(); req.resume(); ok(); } });
-          req.on("error", mal); out.on("error", mal); out.on("finish", ok);
-          req.pipe(out);
-        });
-        if (sobra) { await fsp.rm(parcial, { force: true }); return json(res, 400, { ok: false, error: "la parte pasa del total" }); }
-        const ahora = desde + n;
-        if (ahora < total) return json(res, 200, { ok: true, nombre, tiene: ahora, total });
-        await fsp.rename(parcial, ruta);
-        return json(res, 200, { ok: true, nombre, bytes: total, completo: true, usado: Boolean(miembros.nivelDe(nombre)) });
+        // una subida a la vez por archivo: dos partes juntas se pisaban y el video quedaba roto
+        if (subiendo.has(nombre)) { req.resume(); return json(res, 409, { ok: false, ocupado: true, error: "ese archivo ya se está subiendo" }); }
+        subiendo.add(nombre);
+        try {
+          const tiene = desde === 0 ? 0 : await fsp.stat(parcial).then((x) => x.size, () => 0);
+          if (tiene !== desde) { req.resume(); return json(res, 409, { ok: false, tiene }); }
+          let n = 0, sobra = false;
+          await new Promise((ok, mal) => {
+            const out = fs.createWriteStream(parcial, desde === 0 ? { flags: "w" } : { flags: "r+", start: desde });
+            const corta = (e) => { out.destroy(); mal(e instanceof Error ? e : new Error("se cortó la subida")); }; // sin esto el archivo quedaba abierto para siempre
+            req.on("data", (c) => { n += c.length; if (desde + n > total) { sobra = true; req.unpipe(out); out.destroy(); req.resume(); ok(); } });
+            req.on("error", corta); req.on("aborted", corta); out.on("error", mal); out.on("finish", ok);
+            req.pipe(out);
+          });
+          if (sobra) { await fsp.rm(parcial, { force: true }); return json(res, 400, { ok: false, error: "la parte pasa del total" }); }
+          const ahora = desde + n;
+          if (ahora < total) return json(res, 200, { ok: true, nombre, tiene: ahora, total });
+          await fsp.rename(parcial, ruta);
+          return json(res, 200, { ok: true, nombre, bytes: total, completo: true, usado: Boolean(miembros.nivelDe(nombre)) });
+        } finally { subiendo.delete(nombre); }
       }
       // se escribe a un temporal y se renombra al final: un video a medio subir nunca se sirve
       const tmp = ruta + ".subiendo-" + crypto.randomBytes(4).toString("hex");
@@ -775,8 +843,9 @@ export async function crearApp(env = process.env, opciones = {}) {
       try {
         await new Promise((ok, mal) => {
           const out = fs.createWriteStream(tmp);
+          const corta = (e) => { out.destroy(); mal(e instanceof Error ? e : new Error("se cortó la subida")); };
           req.on("data", (c) => { n += c.length; if (n > max) { demasiado = true; req.unpipe(out); out.destroy(); req.resume(); ok(); } });
-          req.on("error", mal); out.on("error", mal); out.on("finish", ok);
+          req.on("error", corta); req.on("aborted", corta); out.on("error", mal); out.on("finish", ok);
           req.pipe(out);
         });
         if (demasiado) { await fsp.rm(tmp, { force: true }); cortar(req, res); return json(res, 413, { ok: false, error: "archivo demasiado grande (MIEMBROS_MAX_MB)" }); }

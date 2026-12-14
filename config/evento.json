@@ -1004,6 +1004,7 @@
       "habilidades-de-alto-valor": "P15_habilidades",
       "marketplace-komunitario": "P16_marketplace"
     },
+    "ocultar": ["Cómo usar Skool"],
     "primeraClase": {
       "curso": "onboarding"
     },

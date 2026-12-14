@@ -65,7 +65,7 @@ export class Juego {
   de(correo) {
     let s = this.mapa.get(correo);
     if (!s) {
-      s = { pts: 0, vistas: new Set(), cursos: new Set(), misiones: new Set(), dias: new Set(), ultimoDia: "", racha: 0, mejorRacha: 0, perfil: null, mes: {}, semilla: null, historial: [] };
+      s = { marcas: [], pts: 0, vistas: new Set(), cursos: new Set(), misiones: new Set(), dias: new Set(), ultimoDia: "", racha: 0, mejorRacha: 0, perfil: null, mes: {}, semilla: null, historial: [] };
       this.mapa.set(correo, s);
     }
     return s;
@@ -97,6 +97,8 @@ export class Juego {
     } else if (x.tipo === "vista") {
       if (s.vistas.has(x.leccion)) return;
       s.vistas.add(x.leccion);
+      s.marcas.push(Date.parse(x.fecha) || 0);
+      if (s.marcas.length > 200) s.marcas.shift();
       this.sumar(s, PUNTOS.leccion, x.fecha, "Clase vista");
     } else if (x.tipo === "curso") {
       if (s.cursos.has(x.curso)) return;
@@ -115,9 +117,11 @@ export class Juego {
   }
   async anotar(x) {
     const linea = JSON.stringify({ ...x, fecha: x.fecha || new Date(this.ahora()).toISOString() });
+    // el tamaño se cuenta antes de escribir (ver Miembros.anotar): si no, con gente entrando a la vez se relee todo el archivo cada vez
+    const n = Buffer.byteLength(linea) + 1;
+    this.tam += n;
     this.aplicar(JSON.parse(linea));
-    await fsp.appendFile(this.archivo, linea + "\n");
-    this.tam += Buffer.byteLength(linea) + 1;
+    try { await fsp.appendFile(this.archivo, linea + "\n"); } catch (e) { this.tam -= n; throw e; }
   }
 
   /** Quien viene de Skool arranca con el nivel que tenía allá (y sus puntos, si eran más). Una sola vez por persona. */
@@ -143,20 +147,31 @@ export class Juego {
     return true;
   }
   async perfil(correo, kasa, meta) {
+    const k = KASAS.includes(kasa) ? kasa : null, mt = String(meta || "").slice(0, 200), ya = this.de(correo).perfil;
+    if (ya && ya.kasa === k && ya.meta === mt) return; // igual que antes: no se escribe otra línea
     await this.anotar({ tipo: "perfil", correo, kasa: KASAS.includes(kasa) ? kasa : null, meta: String(meta || "").slice(0, 200) });
     await this.mision(correo, "perfil");
   }
   /** Una clase vista. `curso` es el curso entero del catálogo, para saber si con esta lo terminó. */
   async vista(correo, curso, leccionId) {
     const s = this.de(correo);
-    if (s.vistas.has(leccionId)) return;
-    await this.anotar({ tipo: "vista", correo, curso: curso.id, leccion: leccionId });
-    await this.mision(correo, "primera-clase");
+    if (!s.vistas.has(leccionId)) {
+      await this.anotar({ tipo: "vista", correo, curso: curso.id, leccion: leccionId });
+      await this.mision(correo, "primera-clase");
+    }
+    // se revisa siempre: si al curso le quitaron la clase que le faltaba, se termina con la siguiente que abra
     const ids = (curso.secciones || []).flatMap((x) => x.lecciones.map((l) => l.id));
     if (ids.length && ids.every((id) => s.vistas.has(id)) && !s.cursos.has(curso.id)) {
       await this.anotar({ tipo: "curso", correo, curso: curso.id });
       await this.mision(correo, "primer-curso");
     }
+  }
+
+  /** Cuántas clases marcó como vistas desde `desdeMs` (tope contra inflar puntos). */
+  vistasDesde(correo, desdeMs) {
+    let n = 0;
+    for (const t of this.de(correo).marcas) if (t >= desdeMs) n++;
+    return n;
   }
 
   estado(correo) {
@@ -175,7 +190,7 @@ export class Juego {
       vistas: [...s.vistas], cursos: [...s.cursos],
       misiones: MISIONES.map((m) => ({ ...m, hecha: s.misiones.has(m.id) })),
       perfil: s.perfil, historial: s.historial.slice(-8).reverse(),
-      deSkool: Boolean(s.semilla),
+      deSkool: Boolean(s.semilla), skoolPts: s.semilla ? Math.max(0, Number(s.semilla.pts) || 0) : 0,
     };
   }
   /** Ranking: del mes (puntos ganados este mes) o de siempre. `nombreDe(correo)` da {nombre, activo}. */
@@ -191,11 +206,23 @@ export class Juego {
     filas.sort((a, b) => b.pts - a.pts || a.nombre.localeCompare(b.nombre));
     return filas.map((f, i) => ({ ...f, pos: i + 1 }));
   }
+  /** La copa de las kasas: los puntos (del mes o de siempre) de todos los miembros de cada kasa. */
+  copa(esMiembro, cual = "mes") {
+    const mes = diaLima(this.ahora()).slice(0, 7);
+    const t = Object.fromEntries(KASAS.map((k) => [k, { kasa: k, pts: 0, miembros: 0 }]));
+    for (const [correo, s] of this.mapa) {
+      const k = s.perfil?.kasa;
+      if (!k || !t[k] || !esMiembro(correo)) continue;
+      t[k].miembros++;
+      t[k].pts += cual === "mes" ? s.mes[mes] || 0 : s.pts;
+    }
+    return KASAS.map((k) => t[k]);
+  }
 }
 
 /** Nombre corto para el ranking: «Rodrigo M.». */
 export function nombreCorto(nombre, correo) {
   const p = String(nombre || "").trim().split(/\s+/).filter(Boolean);
-  if (!p.length) return String(correo || "").split("@")[0].slice(0, 12);
+  if (!p.length) return "Komunitario"; // sin nombre no se muestra nada del correo
   return p[0] + (p[1] ? " " + p[1][0].toUpperCase() + "." : "");
 }

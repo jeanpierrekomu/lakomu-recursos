@@ -17,7 +17,7 @@
 <body>
 <!-- la puerta: correo → link -->
 <main id="puerta" class="puerta" hidden>
-  <div class="puerta-cielo" aria-hidden="true"><img src="{{@/assets/img/hero-1536.webp}}" alt=""></div>
+  <div class="puerta-cielo" aria-hidden="true"><img alt=""></div>
   <form id="f-entrar" class="puerta-caja" novalidate>
     <img class="puerta-logo" src="{{@/assets/img/logo-komu.png}}" alt="La Komu" width="120" height="40">
     <p class="ceja">Zona de miembros</p>
@@ -29,6 +29,15 @@
     <p id="m-entrar" class="puerta-msg" role="status" aria-live="polite"></p>
     <p class="puerta-pie">¿No eres miembro todavía? La membresía se abre en el bootcamp <a href="/bootcamp/">Camino al Millón</a>.</p>
   </form>
+  <div id="puerta-listo" class="puerta-caja" hidden>
+    <img class="puerta-pablo" src="{{@/assets/img/pablo-pensando.webp}}" alt="" width="96" height="96">
+    <p class="ceja">Paso 2 de 2</p>
+    <h1>Revisa tu correo</h1>
+    <p class="puerta-bajada">Si <b id="pl-correo"></b> es de un miembro, en un minuto te llega el link para entrar. Mira también en spam y en promociones.</p>
+    <button class="btn linea" type="button" id="pl-reenviar" disabled>Reenviar el link</button>
+    <p id="pl-nota" class="puerta-msg" role="status" aria-live="polite"></p>
+    <p class="puerta-pie"><button class="lnk" type="button" id="pl-otro">Usar otro correo</button></p>
+  </div>
 </main>
 
 <!-- la zona de miembros -->

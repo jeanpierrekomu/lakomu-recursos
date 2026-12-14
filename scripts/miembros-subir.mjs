@@ -31,7 +31,9 @@ async function subirPorPartes(n, abs, total) {
     try {
       const r = await fetch(`${base}?desde=${desde}&total=${total}`, { method: "PUT", headers: { ...auth, "content-type": "application/octet-stream", "content-length": String(hasta - desde) }, body: Readable.toWeb(fs.createReadStream(abs, { start: desde, end: hasta - 1 })), duplex: "half", signal: AbortSignal.timeout(10 * 60 * 1000) });
       const j = await r.json().catch(() => ({}));
-      if (r.status === 409 && Number.isSafeInteger(j.tiene)) { desde = j.tiene; continue; }
+      if (r.status === 409 && j.ocupado) { await new Promise((ok) => setTimeout(ok, 5000)); continue; } // otra subida del mismo archivo: se espera
+      // el servidor dice cuánto tiene; si dice «todo» sin haberlo dado por completo, ese parcial está mal: se empieza de nuevo
+      if (r.status === 409 && Number.isSafeInteger(j.tiene)) { desde = j.tiene >= total ? 0 : j.tiene; continue; }
       if (!r.ok) throw new Error(`${r.status} ${j.error || ""}`);
       desde = j.completo ? total : j.tiene;
       fallos = 0;

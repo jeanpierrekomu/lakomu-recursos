@@ -18,11 +18,13 @@ const catalogo = {
   ],
 };
 
-async function levantar(env = {}) {
+async function levantar(env = {}, otroFetch = null) {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), "lk-miembros-"));
   const correos = [];
   const fetchImpl = async (url, init) => {
     if (String(url).endsWith("/smtp/email")) { correos.push(JSON.parse(init.body)); return new Response('{"messageId":"x"}', { status: 201 }); }
+    const otra = otroFetch?.(String(url), init);
+    if (otra) return otra;
     return new Response("{}", { status: 200 });
   };
   const app = await crearApp({ DATA_DIR: dir, ADMIN_TOKEN: TOKEN, SITE_URL: "https://lakomu.test", WHATSAPP_GRUPOS_AHORRADOR: "https://chat.whatsapp.com/AH1", WHATSAPP_GRUPOS_EMPRENDEDOR: "https://chat.whatsapp.com/EM1", WHATSAPP_GRUPOS_INVERSIONISTA: "https://chat.whatsapp.com/IN1", BREVO_API_KEY: "k", BREVO_LIST_ID: "45", MIEMBROS_REMITENTE: "rodrigo@usapablo.com", WHOP_WEBHOOK_SECRET: SECRETO, MEMBRESIA_WHOP: "prod_MEMB", ...env }, { log: silencio, sinWorker: true, fetchImpl });
@@ -257,4 +259,128 @@ test("archivos por partes: se agregan en orden, 409 dice dónde quedó, y recié
     r = await fetch(url(0, 4), { method: "PUT", headers: h, body: "123456" });
     assert.equal(r.status, 400);
   } finally { app.server.close(); }
+});
+
+test("kasa: propone la del bootcamp (CASA en Brevo), la copa suma por kasa y el nombre se puede cambiar", async () => {
+  let consultas = 0;
+  const { base, admin } = await levantar({}, (url) => {
+    if (!url.includes("/contacts/")) return null;
+    consultas++;
+    if (url.includes("ana%40x.com")) return new Response(JSON.stringify({ attributes: { CASA: "inversionista" } }), { status: 200 });
+    if (url.includes("beto%40x.com")) return new Response(JSON.stringify({ attributes: { CASA: "otra cosa" } }), { status: 200 });
+    return new Response('{"code":"document_not_found"}', { status: 404 });
+  });
+  await subirTodo(admin);
+  const sesion = async (correo, nombre) => {
+    await admin("/api/admin/miembros", { method: "POST", body: JSON.stringify({ accion: "alta", correo, nombre, nivel: "premium" }) });
+    const { link } = await (await admin("/api/admin/miembros", { method: "POST", body: JSON.stringify({ accion: "enlace", correo }) })).json();
+    return (await entrar(base, link)).cookie;
+  };
+  const ana = await sesion("ana@x.com", "Ana Torres"), beto = await sesion("beto@x.com", "Beto"), caro = await sesion("caro@x.com", "");
+  const pedir = (ruta, cookie, cuerpo) => fetch(base + ruta, { headers: { cookie, "content-type": "application/json" }, ...(cuerpo ? { method: "POST", body: JSON.stringify(cuerpo) } : {}) });
+
+  assert.equal((await fetch(base + "/api/miembros/kasa")).status, 401, "sin sesión no se pregunta por nadie");
+  assert.equal((await (await pedir("/api/miembros/kasa", ana)).json()).kasa, "inversionista");
+  assert.equal((await (await pedir("/api/miembros/kasa", ana)).json()).kasa, "inversionista");
+  assert.equal(consultas, 1, "la segunda vez sale de memoria");
+  assert.equal((await (await pedir("/api/miembros/kasa", beto)).json()).kasa, "", "un valor que no es una kasa no se propone");
+  assert.equal((await (await pedir("/api/miembros/kasa", caro)).json()).kasa, "", "quien no estuvo en el bootcamp no tiene kasa");
+
+  // la copa: cada kasa suma los puntos de los suyos
+  await pedir("/api/miembros/cursos", ana); await pedir("/api/miembros/cursos", beto); await pedir("/api/miembros/cursos", caro); // el día: +5 cada uno
+  await pedir("/api/miembros/juego", ana, { accion: "perfil", kasa: "inversionista", meta: "x" }); // +20
+  await pedir("/api/miembros/juego", beto, { accion: "perfil", kasa: "inversionista", meta: "x" }); // +20
+  await pedir("/api/miembros/juego", caro, { accion: "perfil", kasa: "ahorrador", meta: "x" }); // +20
+  await pedir("/api/miembros/juego", caro, { accion: "vista", curso: "onboarding", leccion: "l1" }); // +10 clase, +10 misión, +50 curso, +30 misión
+  const rk = await (await pedir("/api/miembros/ranking?cual=mes", ana)).json();
+  const copa = Object.fromEntries(rk.kasas.map((k) => [k.kasa, k]));
+  assert.deepEqual(copa.inversionista, { kasa: "inversionista", pts: 50, miembros: 2 });
+  assert.deepEqual(copa.ahorrador, { kasa: "ahorrador", pts: 125, miembros: 1 });
+  assert.deepEqual(copa.emprendedor, { kasa: "emprendedor", pts: 0, miembros: 0 });
+  assert.equal(rk.top.find((f) => f.yo).kasa, "inversionista");
+
+  // el nombre: se limpia, y es el que sale en el ranking
+  assert.equal((await pedir("/api/miembros/juego", caro, { accion: "nombre", nombre: " " })).status, 400);
+  const n = await (await pedir("/api/miembros/juego", caro, { accion: "nombre", nombre: "  <b>Carolina</b>   Díaz-Ñahui 🚀 " })).json();
+  assert.equal(n.nombre, "bCarolinab Díaz-Ñahui");
+  await pedir("/api/miembros/juego", caro, { accion: "nombre", nombre: "Carolina Díaz" });
+  const yo = await (await pedir("/api/miembros/yo", caro)).json();
+  assert.equal(yo.yo.nombre, "Carolina Díaz");
+  assert.equal((await (await pedir("/api/miembros/ranking?cual=mes", caro)).json()).top[0].nombre, "Carolina D.");
+});
+
+test("lo que el miembro no debe ver: lecciones vacías u ocultas no salen ni cuentan para terminar el curso; el título va sin la barra de Skool", async () => {
+  const { base, admin, app } = await levantar();
+  try {
+    await admin("/api/admin/miembros/archivo/a.mp4", { method: "PUT", body: "video" });
+    const cat = { cursos: [
+      { id: "uno", titulo: "Uno", nivel: "basico", secciones: [{ titulo: "A", lecciones: [{ id: "a", titulo: "💰 | Mira esto primero", video: "a.mp4" }, { id: "b", titulo: "Cómo usár Skool", texto: "ya no" }, { id: "c", titulo: "Solo un adjunto que falta" }] }, { titulo: "Vacía", lecciones: [{ id: "d", titulo: "Nueva página" }] }] },
+      { id: "dos", titulo: "Marketplace", nivel: "basico", secciones: [{ titulo: null, lecciones: [{ id: "e", titulo: "Nueva página" }] }] },
+      { id: "tres", titulo: "Tres", nivel: "basico", secciones: [{ titulo: null, lecciones: [{ id: "f", titulo: "Falta el video", video: "f.mp4" }] }] },
+    ] };
+    assert.equal((await admin("/api/admin/miembros/cursos", { method: "PUT", body: JSON.stringify(cat) })).status, 200);
+    app.miembros.ponerOcultas(["Cómo usar Skool"]);
+    await admin("/api/admin/miembros", { method: "POST", body: JSON.stringify({ accion: "alta", correo: "ana@x.com", nombre: "Ana", nivel: "premium" }) });
+    const { link } = await (await admin("/api/admin/miembros", { method: "POST", body: JSON.stringify({ accion: "enlace", correo: "ana@x.com" }) })).json();
+    const { cookie } = await entrar(base, link);
+    const cursos = (await (await fetch(base + "/api/miembros/cursos", { headers: { cookie } })).json()).cursos;
+    assert.deepEqual(cursos.map((c) => c.lecciones), [1, 0, 1]);
+    assert.deepEqual(cursos[0].secciones.map((s) => s.lecciones.map((l) => l.titulo)), [["💰 Mira esto primero"]]);
+    // el panel sigue viendo el catálogo completo
+    assert.equal((await (await admin("/api/admin/miembros/cursos")).json()).cursos[0].secciones.length, 2);
+    const jugar = (cuerpo) => fetch(base + "/api/miembros/juego", { method: "POST", headers: { cookie, "content-type": "application/json" }, body: JSON.stringify(cuerpo) });
+    assert.equal((await jugar({ accion: "vista", curso: "uno", leccion: "c" })).status, 404, "una lección que no se ve no da puntos");
+    assert.equal((await jugar({ accion: "vista", curso: "tres", leccion: "f" })).status, 409, "ni una cuyo video todavía no está");
+    const r = await (await jugar({ accion: "vista", curso: "uno", leccion: "a" })).json();
+    assert.deepEqual(r.juego.cursos, ["uno"], "con su única clase visible, el curso queda terminado");
+  } finally { app.cerrar(); }
+});
+
+test("cerrar sesión corta esa cookie en el servidor; un link que no venció sigue sirviendo; reimportar no revive una baja", async () => {
+  const { base, admin, app } = await levantar();
+  try {
+    const lista = [{ correo: "ana@x.com", nombre: "Ana", nivel: "premium", origen: "skool" }, { correo: "beto@x.com", nombre: "", nivel: "premium", origen: "skool" }];
+    await admin("/api/admin/miembros", { method: "POST", body: JSON.stringify({ accion: "importar", lista }) });
+    const { link } = await (await admin("/api/admin/miembros", { method: "POST", body: JSON.stringify({ accion: "enlace", correo: "ana@x.com" }) })).json();
+    const { cookie } = await entrar(base, link);
+    assert.equal((await fetch(base + "/api/miembros/yo", { headers: { cookie } })).status, 200);
+    await new Promise((ok) => setTimeout(ok, 5));
+    assert.equal((await fetch(base + "/api/miembros/salir", { method: "POST", headers: { cookie } })).status, 200);
+    assert.equal((await fetch(base + "/api/miembros/yo", { headers: { cookie } })).status, 401, "la cookie copiada ya no entra");
+    await new Promise((ok) => setTimeout(ok, 5));
+    const otra = await entrar(base, link);
+    assert.equal((await fetch(base + "/api/miembros/yo", { headers: { cookie: otra.cookie } })).status, 200, "el link sigue valiendo hasta que venza");
+    // sin nombre, el ranking no muestra nada del correo
+    const b = await entrar(base, (await (await admin("/api/admin/miembros", { method: "POST", body: JSON.stringify({ accion: "enlace", correo: "beto@x.com" }) })).json()).link);
+    await fetch(base + "/api/miembros/yo", { headers: { cookie: b.cookie } }); // el día: +5, ya sale en el ranking
+    const rk = await (await fetch(base + "/api/miembros/ranking?cual=siempre", { headers: { cookie: b.cookie } })).json();
+    assert.equal(rk.top.find((f) => f.yo).nombre, "Komunitario");
+    // baja y reimportar
+    await admin("/api/admin/miembros", { method: "POST", body: JSON.stringify({ accion: "baja", correo: "beto@x.com" }) });
+    const imp = await (await admin("/api/admin/miembros", { method: "POST", body: JSON.stringify({ accion: "importar", lista }) })).json();
+    assert.deepEqual([imp.nuevos, imp.ya, imp.bajas], [0, 1, 1]);
+    assert.equal((await fetch(base + "/api/miembros/yo", { headers: { cookie: b.cookie } })).status, 401);
+  } finally { app.cerrar(); }
+});
+
+test("membresía: un reembolso parcial o que falla no quita el acceso; el completo sí", async () => {
+  const { base, app } = await levantar();
+  try {
+    const aviso = (tipo, data, id) => {
+      const cuerpo = JSON.stringify({ type: tipo, data });
+      const ts = String(Math.floor(Date.now() / 1000));
+      return fetch(base + "/api/whop", { method: "POST", headers: { "content-type": "application/json", "webhook-id": id, "webhook-timestamp": ts, "webhook-signature": "v1," + firmaWhop(SECRETO, id, ts, cuerpo) }, body: cuerpo });
+    };
+    assert.equal((await aviso("payment.succeeded", { id: "pay_M1", product_id: "prod_MEMB", customer_email: "caro@x.com", usd_total: 300, currency: "usd", user: { name: "Caro" } }, "m1")).status, 200);
+    const activo = () => Boolean(app.miembros.get("caro@x.com"));
+    assert.equal(activo(), true);
+    await aviso("refund.created", { id: "ref_1", payment_id: "pay_M1", status: "succeeded", amount: 10 }, "m2");
+    assert.equal(activo(), true, "le devolvieron los US$ 10 del Pase VIP: sigue adentro");
+    await aviso("refund.created", { id: "ref_2", payment_id: "pay_M1", status: "pending", amount: 300 }, "m3");
+    assert.equal(activo(), true, "pendiente todavía no es reembolso");
+    await aviso("refund.updated", { id: "ref_2", payment_id: "pay_M1", status: "failed", amount: 300 }, "m4");
+    assert.equal(activo(), true);
+    await aviso("refund.updated", { id: "ref_3", payment_id: "pay_M1", status: "succeeded", amount: 300 }, "m5");
+    assert.equal(activo(), false, "el reembolso completo y hecho sí quita el acceso");
+  } finally { app.cerrar(); }
 });

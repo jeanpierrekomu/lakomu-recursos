@@ -26,6 +26,9 @@ export function archivoValido(nombre) {
   return RE_ARCHIVO.test(n) && !n.includes("..") && EXT_ARCHIVO.has(path.extname(n).toLowerCase());
 }
 
+const sinTildes = (x) => String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+/** En Skool los títulos venían como «💰 | Mira esto primero»: aquí va sin la barra. */
+export const tituloLimpio = (t) => String(t || "").replace(/^\s*([^\s|]{1,14})\s*\|\s*/u, "$1 ").trim();
 const b64 = (x) => Buffer.from(x).toString("base64url");
 
 /** Revisa y ordena el catálogo de cursos antes de guardarlo. Lanza un Error con el motivo si algo no cuadra. */
@@ -40,13 +43,13 @@ export function validarCatalogo(obj) {
     if (url && !/^https?:\/\//i.test(url)) throw new Error("recurso con link inválido: " + url.slice(0, 80));
     return { titulo: texto(r?.titulo, 300) || url || archivo, ...(url ? { url } : {}), ...(archivo ? { archivo } : {}) };
   };
+  const lecIds = new Set(); // en todo el catálogo: las clases vistas se guardan por id de lección
   const cursos = obj.cursos.map((c, i) => {
     const id = String(c?.id || "");
     if (!/^[a-z0-9-]{1,80}$/.test(id)) throw new Error(`curso ${i + 1}: id inválido («${id}»; solo minúsculas, números y guiones)`);
     if (ids.has(id)) throw new Error("curso repetido: " + id);
     ids.add(id);
     if (c.portada && !archivoValido(c.portada)) throw new Error(`curso ${id}: portada inválida`);
-    const lecIds = new Set();
     const secciones = (c.secciones || []).map((s) => ({
       titulo: s?.titulo ? texto(s.titulo, 300) : null,
       lecciones: (s?.lecciones || []).map((l) => {
@@ -81,7 +84,9 @@ export class Miembros {
     this.mapa = new Map(); // correo → miembro
     this.pagos = new Set(); // pagos de Whop ya dados de alta
     this.tam = 0;
-    this.catalogo = { cursos: [] };
+    this.catalogo = { cursos: [] }; // lo que ven los miembros (sin las lecciones vacías ni las ocultas)
+    this.crudo = { cursos: [] }; // el catálogo tal como se subió
+    this.ocultar = []; // títulos de lecciones que no se muestran (config › miembros.ocultar), sin tildes y en minúsculas
     this.nivelArchivo = new Map(); // archivo → nivel mínimo que lo puede ver
   }
 
@@ -100,6 +105,13 @@ export class Miembros {
     }
     await this.leer();
     await this.leerCursos();
+    // subidas que se cortaron hace más de un día: no se van a retomar y ocupan disco
+    for (const n of await fsp.readdir(this.carpeta).catch(() => [])) {
+      if (!/\.subiendo(-[0-9a-f]+)?$/.test(n)) continue;
+      const r = path.join(this.carpeta, n);
+      const st = await fsp.stat(r).catch(() => null);
+      if (st && this.ahora() - st.mtimeMs > 86400000) await fsp.rm(r, { force: true }).catch(() => {});
+    }
   }
 
   // ---- lista de miembros (una línea por hecho: alta, baja, nivel, entró) ----
@@ -125,13 +137,14 @@ export class Miembros {
     const m = this.mapa.get(correo);
     if (x.tipo === "alta") {
       const nivel = nivelValido(x.nivel);
-      if (!m) this.mapa.set(correo, { correo, nombre: x.nombre || "", nivel, origen: x.origen || "", desde: x.fecha, activo: true, corte: 0, ultimoAcceso: null, pagos: x.pago ? [x.pago] : [] });
+      if (!m) this.mapa.set(correo, { correo, nombre: x.nombre || "", nivel, origen: x.origen || "", desde: x.fecha, activo: true, corte: 0, salio: 0, ultimoAcceso: null, pagos: x.pago ? [x.pago] : [], montos: x.pago && Number.isFinite(x.monto) ? { [x.pago]: x.monto } : {} });
       else {
         // una segunda alta (otro pago, o el import de Skool encima de un pago) nunca baja el nivel
         if (!m.activo) { m.activo = true; m.desde = x.fecha; }
         if (NIVELES[nivel] > NIVELES[m.nivel]) m.nivel = nivel;
         if (x.nombre && !m.nombre) m.nombre = x.nombre;
         if (x.pago && !m.pagos.includes(x.pago)) m.pagos.push(x.pago);
+        if (x.pago && Number.isFinite(x.monto)) m.montos[x.pago] = x.monto;
         if (x.origen && !m.origen.split("+").includes(x.origen)) m.origen = m.origen ? m.origen + "+" + x.origen : x.origen;
       }
     } else if (m && x.tipo === "nivel") m.nivel = nivelValido(x.nivel);
@@ -140,14 +153,16 @@ export class Miembros {
       // un reembolso solo da de baja si ese pago era lo único que lo hacía miembro
       if (x.pago) { m.pagos = m.pagos.filter((p) => p !== x.pago); if (m.pagos.length || m.origen.split("+").some((o) => o !== "whop")) return; }
       m.activo = false; m.corte = Date.parse(x.fecha) || this.ahora();
-    } else if (m && x.tipo === "salir") m.corte = Date.parse(x.fecha) || this.ahora();
+    } else if (m && x.tipo === "salir") m.salio = Date.parse(x.fecha) || this.ahora(); // cierra las sesiones abiertas (en todos sus aparatos), no los links que todavía no vencen
     else if (m && x.tipo === "entro") m.ultimoAcceso = x.fecha;
   }
   async anotar(x) {
     const linea = JSON.stringify({ ...x, fecha: x.fecha || new Date(this.ahora()).toISOString() });
+    // el tamaño se cuenta antes de escribir: si no, otra petición que llegue en medio cree que el archivo cambió por fuera y lo relee entero
+    const n = Buffer.byteLength(linea) + 1;
+    this.tam += n;
     this.aplicar(JSON.parse(linea));
-    await fsp.appendFile(this.archivo, linea + "\n");
-    this.tam += Buffer.byteLength(linea) + 1;
+    try { await fsp.appendFile(this.archivo, linea + "\n"); } catch (e) { this.tam -= n; throw e; }
   }
   get(correo) { const m = this.mapa.get(normCorreo(correo)); return m && m.activo ? m : null; }
   lista() { return [...this.mapa.values()].sort((a, b) => String(b.desde).localeCompare(String(a.desde))); }
@@ -167,7 +182,8 @@ export class Miembros {
     let d; try { d = JSON.parse(Buffer.from(cuerpo, "base64url").toString("utf8")); } catch { return null; }
     if (!d || d.k !== clase || !(d.e > this.ahora())) return null;
     const m = this.get(d.c);
-    if (!m || (m.corte && d.t < m.corte)) return null; // dado de baja, o cerró sesión después de que se firmó
+    if (!m || (m.corte && d.t < m.corte)) return null; // dado de baja después de que se firmó
+    if (clase === "sesion" && m.salio && d.t <= m.salio) return null; // cerró sesión: esa cookie ya no vale, aunque alguien la haya copiado
     return m;
   }
   /** Link para entrar (vale `minutos`; se puede usar más de una vez mientras dure: los filtros de correo abren los links antes que la persona). */
@@ -179,11 +195,23 @@ export class Miembros {
     try { this.ponerCatalogo(JSON.parse(await fsp.readFile(this.rutaCursos, "utf8"))); }
     catch (e) { if (e.code !== "ENOENT") this.log.error?.("miembros: cursos.json no se pudo leer: " + e.message); }
   }
+  /** Una lección que el miembro no debe ver: sin video, sin texto y sin recursos (en Skool era solo un adjunto que falta subir), o una de la lista de ocultas. */
+  oculta(l) {
+    const vacia = !l.pendiente && !l.video && !l.videoExterno && !String(l.texto || "").trim() && !(l.recursos || []).length; // «pendiente» = se anunció a propósito, sale como «pronto»
+    const t = sinTildes(l.titulo);
+    return vacia || this.ocultar.some((x) => x && t.includes(x));
+  }
+  ponerOcultas(lista) {
+    this.ocultar = (Array.isArray(lista) ? lista : []).map(sinTildes).filter(Boolean);
+    this.ponerCatalogo(this.crudo);
+  }
   ponerCatalogo(cat) {
-    this.catalogo = cat && Array.isArray(cat.cursos) ? cat : { cursos: [] };
+    this.crudo = cat && Array.isArray(cat.cursos) ? cat : { cursos: [] };
+    // lo que cuenta para los miembros (y para «curso terminado»): sin las lecciones ocultas ni las secciones que quedan vacías
+    this.catalogo = { ...this.crudo, cursos: this.crudo.cursos.map((c) => ({ ...c, secciones: (c.secciones || []).map((s) => ({ ...s, lecciones: (s.lecciones || []).filter((l) => !this.oculta(l)) })).filter((s) => s.lecciones.length) })) };
     const n = new Map();
     const marcar = (a, nivel) => { if (a && (!n.has(a) || NIVELES[nivel] < NIVELES[n.get(a)])) n.set(a, nivel); };
-    for (const c of this.catalogo.cursos) {
+    for (const c of this.crudo.cursos) {
       marcar(c.portada, "basico"); // las portadas se ven aunque el curso esté con candado
       for (const s of c.secciones || []) for (const l of s.lecciones || []) { marcar(l.video, c.nivel); for (const r of l.recursos || []) marcar(r.archivo, c.nivel); }
     }
@@ -211,6 +239,7 @@ export class Miembros {
           titulo: s.titulo,
           lecciones: s.lecciones.map((l) => ({
             ...l,
+            titulo: tituloLimpio(l.titulo),
             // sin el archivo en el servidor el video sale «pronto»
             video: l.video && this.existe(l.video) ? "/miembros/archivo/" + encodeURIComponent(l.video) : null,
             pendiente: l.pendiente || Boolean(l.video && !this.existe(l.video)),
