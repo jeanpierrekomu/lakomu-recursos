@@ -237,3 +237,24 @@ test("juego: puntos por clase vista, curso terminado, día y misiones; sube de n
     assert.equal(lista.miembros.find((m) => m.correo === "beto@x.com").pts, 500);
   } finally { await app.cerrar(); }
 });
+
+test("archivos por partes: se agregan en orden, 409 dice dónde quedó, y recién al completar se sirve", async () => {
+  const { app, base } = await levantar();
+  try {
+    const h = { authorization: "Bearer " + TOKEN, "content-type": "application/octet-stream" };
+    const url = (d, t) => `${base}/api/admin/miembros/archivo/partes.mp4?desde=${d}&total=${t}`;
+    let r = await fetch(url(0, 10), { method: "PUT", headers: h, body: "01234" });
+    assert.deepEqual(await r.json(), { ok: true, nombre: "partes.mp4", tiene: 5, total: 10 });
+    const lista = await (await fetch(base + "/api/admin/miembros/archivos", { headers: h })).json();
+    assert.ok(!lista.archivos.some((a) => a.nombre === "partes.mp4"), "a medias no aparece");
+    r = await fetch(url(1, 10), { method: "PUT", headers: h, body: "x" });
+    assert.equal(r.status, 409);
+    assert.equal((await r.json()).tiene, 5);
+    r = await fetch(url(5, 10), { method: "PUT", headers: h, body: "56789" });
+    assert.equal((await r.json()).completo, true);
+    const lista2 = await (await fetch(base + "/api/admin/miembros/archivos", { headers: h })).json();
+    assert.equal(lista2.archivos.find((a) => a.nombre === "partes.mp4").bytes, 10);
+    r = await fetch(url(0, 4), { method: "PUT", headers: h, body: "123456" });
+    assert.equal(r.status, 400);
+  } finally { app.server.close(); }
+});

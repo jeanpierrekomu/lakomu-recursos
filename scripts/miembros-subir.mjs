@@ -21,6 +21,29 @@ const pedir = async (metodo, ruta, cuerpo, extra = {}) => {
   return j;
 };
 const mb = (n) => (n / 1048576).toFixed(1) + " MB";
+// Por partes de 32 MB (cada petición corta, para que el proxy no la corte); si una falla, pregunta dónde quedó y sigue desde ahí.
+const PARTE = (Number(args.partemb) || 32) * 1048576;
+async function subirPorPartes(n, abs, total) {
+  const base = sitio + "/api/admin/miembros/archivo/" + encodeURIComponent(n);
+  let desde = 0, fallos = 0;
+  while (desde < total) {
+    const hasta = Math.min(total, desde + PARTE);
+    try {
+      const r = await fetch(`${base}?desde=${desde}&total=${total}`, { method: "PUT", headers: { ...auth, "content-type": "application/octet-stream", "content-length": String(hasta - desde) }, body: Readable.toWeb(fs.createReadStream(abs, { start: desde, end: hasta - 1 })), duplex: "half", signal: AbortSignal.timeout(10 * 60 * 1000) });
+      const j = await r.json().catch(() => ({}));
+      if (r.status === 409 && Number.isSafeInteger(j.tiene)) { desde = j.tiene; continue; }
+      if (!r.ok) throw new Error(`${r.status} ${j.error || ""}`);
+      desde = j.completo ? total : j.tiene;
+      fallos = 0;
+    } catch (e) {
+      if (++fallos > 8) throw new Error(`${n}: ${e.message}`);
+      process.stdout.write(`(reintento ${fallos}: ${e.message}) `);
+      await new Promise((ok) => setTimeout(ok, 3000 * fallos));
+      // no se sabe cuánto alcanzó a guardar: se pide desde el byte 1 y el servidor contesta 409 con lo que tiene (si tiene justo 1, sigue bien desde ahí)
+      if (desde > 0) desde = 1;
+    }
+  }
+}
 
 if (args.archivos) {
   const ya = new Map((await pedir("GET", "/api/admin/miembros/archivos")).archivos.map((a) => [a.nombre, a.bytes]));
@@ -31,7 +54,7 @@ if (args.archivos) {
     if (ya.get(n) === st.size) continue;
     process.stdout.write(`subiendo ${n} (${mb(st.size)})… `);
     const t = Date.now();
-    await pedir("PUT", "/api/admin/miembros/archivo/" + encodeURIComponent(n), Readable.toWeb(fs.createReadStream(abs)), { "content-type": "application/octet-stream", "content-length": String(st.size) });
+    await subirPorPartes(n, abs, st.size);
     console.log(`listo en ${Math.round((Date.now() - t) / 1000)} s`);
     subidos++;
   }

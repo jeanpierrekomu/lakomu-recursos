@@ -746,8 +746,30 @@ export async function crearApp(env = process.env, opciones = {}) {
       if (!ruta) { req.resume(); return json(res, 400, { ok: false, error: "nombre de archivo inválido (letras, números, . _ - y una extensión de video, imagen, pdf o audio)" }); }
       if (req.method === "DELETE") { await fsp.rm(ruta, { force: true }); return json(res, 200, { ok: true }); }
       if (req.method !== "PUT") { req.resume(); return json(res, 405, { ok: false }); }
-      // se escribe a un temporal y se renombra al final: un video a medio subir nunca se sirve
       const max = (Number(env.MIEMBROS_MAX_MB) || 4096) * 1024 * 1024;
+      // Por partes (14-dic): ?desde=<byte>&total=<bytes>. Cada parte se agrega a <nombre>.subiendo y al completar «total» se renombra.
+      // Así un video de 1 GB no depende de una sola petición larga (el proxy corta las que pasan de ~60 s) y se retoma donde quedó.
+      if (url.searchParams.has("desde")) {
+        const desde = Number(url.searchParams.get("desde")), total = Number(url.searchParams.get("total"));
+        if (!Number.isSafeInteger(desde) || !Number.isSafeInteger(total) || desde < 0 || total <= 0 || desde >= total) { req.resume(); return json(res, 400, { ok: false, error: "desde y total tienen que ser bytes" }); }
+        if (total > max) { req.resume(); return json(res, 413, { ok: false, error: "archivo demasiado grande (MIEMBROS_MAX_MB)" }); }
+        const parcial = ruta + ".subiendo";
+        const tiene = desde === 0 ? 0 : await fsp.stat(parcial).then((x) => x.size, () => 0);
+        if (tiene !== desde) { req.resume(); return json(res, 409, { ok: false, tiene }); }
+        let n = 0, sobra = false;
+        await new Promise((ok, mal) => {
+          const out = fs.createWriteStream(parcial, { flags: desde === 0 ? "w" : "a" });
+          req.on("data", (c) => { n += c.length; if (desde + n > total) { sobra = true; req.unpipe(out); out.destroy(); req.resume(); ok(); } });
+          req.on("error", mal); out.on("error", mal); out.on("finish", ok);
+          req.pipe(out);
+        });
+        if (sobra) { await fsp.rm(parcial, { force: true }); return json(res, 400, { ok: false, error: "la parte pasa del total" }); }
+        const ahora = desde + n;
+        if (ahora < total) return json(res, 200, { ok: true, nombre, tiene: ahora, total });
+        await fsp.rename(parcial, ruta);
+        return json(res, 200, { ok: true, nombre, bytes: total, completo: true, usado: Boolean(miembros.nivelDe(nombre)) });
+      }
+      // se escribe a un temporal y se renombra al final: un video a medio subir nunca se sirve
       const tmp = ruta + ".subiendo-" + crypto.randomBytes(4).toString("hex");
       let n = 0, demasiado = false;
       try {
