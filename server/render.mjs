@@ -62,11 +62,11 @@ export function ics(cfg, ahora = new Date()) {
   ].map(plegar).join("\r\n") + "\r\n";
 }
 
-/** Botón del bot de WhatsApp en gracias (12-dic): solo con el bot prendido y un número. Sin nombre, el mensaje dice «hola 👋 me acabo…». */
+/** Botón del bot de WhatsApp en gracias (12-dic): solo con el bot prendido y un número, y si config no lo apaga (whatsappBot.botonEnGracias: false). Sin nombre, el mensaje dice «hola 👋 me acabo…». */
 export function botWhatsapp(cfg, env) {
   const b = cfg.whatsappBot || {};
   const numero = String(b.numero || "").replace(/\D/g, "");
-  if (String(env.WHATSAPP_BOT || "").trim().toLowerCase() !== "prendido" || !/^\d{8,15}$/.test(numero) || !b.mensaje) return { botWaHref: "", botWaNumero: "", botWaMensaje: "", botWaBoton: "", botWaAyuda: "" };
+  if (b.botonEnGracias === false || String(env.WHATSAPP_BOT || "").trim().toLowerCase() !== "prendido" || !/^\d{8,15}$/.test(numero) || !b.mensaje) return { botWaHref: "", botWaNumero: "", botWaMensaje: "", botWaBoton: "", botWaAyuda: "" };
   return {
     botWaHref: `https://wa.me/${numero}?text=` + encodeURIComponent(mensajeBot(b.mensaje, "")),
     botWaNumero: numero, botWaMensaje: b.mensaje, botWaBoton: b.boton || "Recibe el link de tu grupo por WhatsApp", botWaAyuda: b.ayuda || "",
@@ -144,7 +144,7 @@ export function contexto(cfg, env, css) {
     registroTitularHtml: cfg.registroFinal?.titular ? esc(cfg.registroFinal.titular).replace("camino al millón", '<span class="oro">camino al millón</span>') : esc(cfg.titular).replace("camino al millón", '<span class="oro">camino al millón</span>'),
     pasoKasaHtml: pasoKasaHtml(cfg, produccion),
     kasaElegidaHtml: kasaElegidaHtml(cfg, produccion),
-    kasasJson: JSON.stringify((cfg.formulario.kasa?.mostrar ? cfg.formulario.kasa.opciones : []).map(([id, nombre, noche]) => ({ id, nombre, svg: icono(cfg.formulario.kasa.detalle?.[id]?.icono), grupo: cfg.formulario.kasa.detalle?.[id]?.grupo || "", grupos: gruposPorCasa(cfg.formulario.casas, env)[id]?.grupos || [], noche: cfg.noches[noche] ? { dia: cfg.noches[noche].dia, titulo: cfg.noches[noche].titulo, n: noche + 1 } : null }))).replace(/</g, "\\u003c"),
+    kasasJson: JSON.stringify((cfg.formulario.kasa?.mostrar ? cfg.formulario.kasa.opciones : []).map(([id, nombre, noche]) => ({ id, nombre, svg: icono(cfg.formulario.kasa.detalle?.[id]?.icono), escudo: escudoKasa(id), grupo: cfg.formulario.kasa.detalle?.[id]?.grupo || "", grupos: gruposPorCasa(cfg.formulario.casas, env)[id]?.grupos || [], noche: cfg.noches[noche] ? { dia: cfg.noches[noche].dia, titulo: cfg.noches[noche].titulo, n: noche + 1 } : null }))).replace(/</g, "\\u003c"),
     vipJson: JSON.stringify(vipGracias(cfg, env)).replace(/</g, "\\u003c"),
     vipListoTitulo: cfg.vip?.listo?.titulo || "¡listo!",
     vipListoTexto: cfg.vip?.listo?.texto || "",
@@ -218,6 +218,8 @@ function galeriaHtml(cfg, produccion) {
 /** Quién te lo cuenta: foto de Rodrigo (si hay) y su trayectoria como línea de tiempo. */
 /** Logo de /assets/img/<nombre>.svg|png|webp si existe; en revisión, un recuadro que dice qué falta. */
 const IMG_DIR = new URL("../public/assets/img/", import.meta.url);
+/** Escudo de la kasa: /assets/img/escudo-<id>.webp|png|svg si existe; si no, gracias usa el dibujo de siempre. */
+const escudoKasa = (id) => { const ext = ["webp", "png", "svg"].find((e) => existsSync(new URL(`escudo-${id}.${e}`, IMG_DIR))); return ext ? `/assets/img/escudo-${id}.${ext}` : ""; };
 function logoHtml(nombre, alt, produccion, clase = "logo") {
   if (!nombre) return "";
   const ext = ["svg", "png", "webp"].find((e) => existsSync(new URL(`${nombre}.${e}`, IMG_DIR)));
