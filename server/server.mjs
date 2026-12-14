@@ -182,6 +182,8 @@ export async function crearApp(env = process.env, opciones = {}) {
     excluir: String(env.WHATSAPP_BOT_EXCLUIR || "").split(","),
     sitio: env.SITE_URL || "https://lakomu.org",
     corte: env.WHATSAPP_BOT_CORTE ? Date.parse(env.WHATSAPP_BOT_CORTE) : undefined,
+    // Firma de la bienvenida: con el 989 va «Rodrigo de la komu» (Darío, 13-dic). WHATSAPP_BOT_FIRMA vacía = «soy Darío, tu asistente de la komu».
+    firma: env.WHATSAPP_BOT_FIRMA ?? undefined,
   });
   await bot.iniciar();
   if (!opciones.sinWorker && bot.activo()) bot.arrancar();
