@@ -74,6 +74,34 @@ function cuenta(){
   var t = setInterval(tic, 1000); tic(); $("of-cuenta").hidden = false;
 }
 
+/* ---- planes de pago: 1 pago, 2 cuotas o 3 cuotas. /unete/?plan=2 abre con ese plan elegido ---- */
+var planes = (d && d.planes) || [], plan = planes[0] || null;
+var principal = document.querySelector("[data-of-principal]");
+function elegirPlan(id){
+  for (var i = 0; i < planes.length; i++) if (planes[i].id === id) plan = planes[i];
+  if (!plan) return;
+  [].forEach.call(document.querySelectorAll(".of-plan"), function(l){ l.classList.toggle("on", l.getAttribute("data-plan") === plan.id); });
+  if (principal && planes.length > 1) { principal.textContent = plan.boton; textos[botones.indexOf(principal)] = plan.boton; }
+  var bp = document.querySelector("#of-barra p b"); if (bp && planes.length > 1) bp.textContent = plan.precio;
+}
+function pintarPlanes(){
+  if (planes.length < 2) return;
+  var caja = $("of-planes-l");
+  $("of-planes-t").textContent = d.planesTitulo || "Elige cómo pagar";
+  planes.forEach(function(p){
+    var l = document.createElement("label"); l.className = "of-plan"; l.setAttribute("data-plan", p.id);
+    var r = document.createElement("input"); r.type = "radio"; r.name = "of-plan"; r.value = p.id; r.checked = plan && p.id === plan.id;
+    r.addEventListener("change", function(){ if (r.checked) elegirPlan(p.id); });
+    var t = document.createElement("span"); t.className = "of-plan-t"; t.textContent = p.titulo;
+    var pr = document.createElement("b"); pr.textContent = p.precio;
+    var dt = document.createElement("small"); dt.textContent = p.detalle;
+    l.appendChild(r); l.appendChild(t); l.appendChild(pr); l.appendChild(dt);
+    if (p.etiqueta) { var e = document.createElement("em"); e.textContent = p.etiqueta; l.appendChild(e); }
+    caja.appendChild(l);
+  });
+  $("of-planes").hidden = false;
+}
+
 /* ---- pagar ---- */
 var botones = [].slice.call(document.querySelectorAll("[data-of-pagar]"));
 var yendo = false, cerro = false;
@@ -84,17 +112,17 @@ function pagar(e){
   e.preventDefault();
   if (cerro || yendo) return;
   if (estado() !== "abierta") { pintar(); return; }
-  try { if (window.fbq) window.fbq("track", "InitiateCheckout", { value: d.valor, currency: d.moneda, content_name: "membresia-komu" }); } catch(x){}
-  var listo = false;
+  try { if (window.fbq) window.fbq("track", "InitiateCheckout", { value: (plan && plan.valor) || d.valor, currency: d.moneda, content_name: "membresia-komu" + (plan && planes.length > 1 ? "-" + plan.id : "") }); } catch(x){}
+  var listo = false, fijo = plan ? plan.link : "";
   var ir = function(u){
     if (listo) return; listo = true;
-    if (u || d.link) location.assign(u || d.link);
+    if (u || fijo) location.assign(u || fijo);
     else { yendo = false; ocupar(false); apagar("El pago se abre en unos minutos"); cerro = true; }
   };
   yendo = true; ocupar(true);
   if (!window.fetch) return ir();
   setTimeout(function(){ ir(); }, 6000);
-  fetch("/api/oferta/pago", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" })
+  fetch("/api/oferta/pago", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ plan: plan ? plan.id : "" }) })
     .then(function(r){ if (r.status === 410){ cerro = true; listo = true; yendo = false; return r.json().catch(function(){ return {}; }).then(function(j){ forzada = j && j.estado === "antes" ? "antes" : "cerrada"; pintar(); return null; }); } return r.json().catch(function(){ return {}; }); })
     .then(function(j){ if (cerro) return; ir(j && j.ok && j.url); })
     .catch(function(){ ir(); });
@@ -122,6 +150,8 @@ function abrir(){
     $("of-cuotas-t").textContent = d.cuotas.texto; $("of-cuotas-b").textContent = d.cuotas.boton; $("of-cuotas-b").href = d.cuotas.url;
     $("of-cuotas").hidden = false;
   }
+  pintarPlanes();
+  var pedido = q.get("plan"); elegirPlan(pedido && planes.some(function(p){ return p.id === pedido; }) ? pedido : (plan ? plan.id : ""));
   cuenta(); barra(); pedirCupos();
   setInterval(pedirCupos, 30000);
   document.addEventListener("visibilitychange", function(){ if (!document.hidden) pedirCupos(); });

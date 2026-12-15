@@ -987,7 +987,7 @@
     }
   },
   "oferta": {
-    "_nota": "BORRADOR de Hugo (14-dic), con lo que Rodrigo dijo en la reunión del 9-dic: 50 cupos a US$ 300 por un año (La Komu va a costar US$ 600 al año), 3 cuotas sin comisiones por WhatsApp, cierra el lunes 21 sin falta. Falta que Rodrigo o Jean vean los textos. El cobro va en Dokploy: MEMBRESIA_WHOP (producto y plan de Whop) y, si se quiere otro link de pago, MEMBRESIA_LINK. OFERTA_WHATSAPP = número para las cuotas (sin él, el bloque de cuotas no sale). OFERTA_ABRE y OFERTA_CIERRA mueven las horas sin tocar este archivo. Los cupos se cuentan solos: pagos de Whop y altas del panel marcadas como venta.",
+    "_nota": "BORRADOR de Hugo (14-dic), con lo que Rodrigo dijo en la reunión del 9-dic: 50 cupos a US$ 300 por un año (La Komu va a costar US$ 600 al año), 3 cuotas sin comisiones por WhatsApp, cierra el lunes 21 sin falta. Falta que Rodrigo o Jean vean los textos. El cobro va en Dokploy: MEMBRESIA_WHOP (producto y plan de Whop) y, si se quiere otro link de pago, MEMBRESIA_LINK. OFERTA_WHATSAPP = número para dudas antes de pagar (sin él, ese bloque no sale). OFERTA_ABRE y OFERTA_CIERRA mueven las horas sin tocar este archivo. Los cupos se cuentan solos: pagos de Whop y altas del panel marcadas como venta.",
     "mostrar": true,
     "nombre": "La Komu · Membresía de 1 año",
     "precioTexto": "US$ 300",
@@ -1001,9 +1001,38 @@
     "ceja": "Oferta del bootcamp · hasta el lunes 21",
     "titulo": "Tu año para empezar el camino al millón",
     "bajada": "Ya viste el problema en el bootcamp. La Komu es donde lo resuelves, acompañado: un año de comunidad, clases y Pablo, a mitad de precio",
-    "precioNota": "Un solo pago por todo el año",
+    "precioNota": "Por todo el año, en 1 pago o en cuotas",
     "ahorro": "50 % menos",
     "boton": "Quiero entrar a La Komu",
+    "planesTitulo": "Elige cómo pagar",
+    "_notaPlanes": "pedido de Hugo (14-dic): 1 pago de US$ 300, 2 cuotas de US$ 150 o 3 cuotas de US$ 110. Cada plan lleva a su cobro de Whop: MEMBRESIA_LINK (1 pago), MEMBRESIA_LINK_2 y MEMBRESIA_LINK_3 (plan_… o link de Whop). Un plan sin cobro no sale. Falta confirmar con Rodrigo cada cuánto se cobra cada cuota (aquí dice una por mes)",
+    "planes": [
+      {
+        "id": "1",
+        "titulo": "1 pago",
+        "precio": "US$ 300",
+        "detalle": "Pagas hoy y listo",
+        "etiqueta": "Mejor precio",
+        "boton": "Pagar US$ 300",
+        "valor": 300
+      },
+      {
+        "id": "2",
+        "titulo": "2 cuotas",
+        "precio": "US$ 150",
+        "detalle": "Hoy US$ 150 y el otro mes US$ 150 · total US$ 300",
+        "boton": "Pagar la primera cuota · US$ 150",
+        "valor": 300
+      },
+      {
+        "id": "3",
+        "titulo": "3 cuotas",
+        "precio": "US$ 110",
+        "detalle": "Hoy US$ 110 y 2 cuotas más, una por mes · total US$ 330",
+        "boton": "Pagar la primera cuota · US$ 110",
+        "valor": 330
+      }
+    ],
     "pago": "Pago seguro con Whop, con tarjeta de crédito o débito",
     "llenos": "Los 50 cupos ya se llenaron. Abrimos unos pocos más, adelantados del próximo grupo",
     "incluyeTitulo": "Todo lo que te llevas",
@@ -1078,8 +1107,8 @@
       },
       {
         "p": "¿Puedo pagar en cuotas?",
-        "r": "Sí, en 3 cuotas sin comisiones. Escríbenos por WhatsApp con el botón de arriba y lo vemos contigo",
-        "si": "cuotas"
+        "r": "Sí. Puedes pagar en 2 cuotas de US$ 150 o en 3 cuotas de US$ 110, una por mes. Lo eliges arriba, antes de pagar, y entras desde la primera cuota",
+        "si": "planes"
       },
       {
         "p": "Compré el Pase VIP, ¿se descuenta?",
@@ -1090,14 +1119,14 @@
         "r": "Hasta el lunes 21 de diciembre o hasta que se acaben los cupos, lo que pase primero. Después La Komu vuelve a su precio normal de US$ 600 al año"
       },
       {
-        "p": "¿Es un solo pago?",
-        "r": "Sí. Pagas una vez y tienes un año completo. No es una suscripción y no se renueva sola"
+        "p": "¿Se renueva sola?",
+        "r": "No. Pagas una vez, o en tus 2 o 3 cuotas, y tienes un año completo. Al terminar el año no se te cobra nada más"
       }
     ],
     "cuotas": {
-      "texto": "¿Prefieres pagarlo en 3 cuotas sin comisiones?",
+      "texto": "¿Tienes una duda antes de pagar?",
       "boton": "Escríbenos por WhatsApp",
-      "mensaje": "Hola, quiero entrar a La Komu y pagar en cuotas"
+      "mensaje": "Hola, quiero entrar a La Komu y tengo una duda"
     },
     "antes": {
       "titulo": "La oferta se abre en vivo",

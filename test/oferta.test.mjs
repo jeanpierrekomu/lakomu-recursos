@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { crearApp } from "../server/server.mjs";
 import { firmaWhop } from "../server/vip.mjs";
-import { cobroOferta, horasOferta, estadoOferta, cuposTomados, whatsappOferta, ofertaPublica } from "../server/oferta.mjs";
+import { cobroOferta, planesOferta, horasOferta, estadoOferta, cuposTomados, whatsappOferta, ofertaPublica } from "../server/oferta.mjs";
 
 const silencio = { log() {}, info() {}, warn() {}, error() {} };
 const TOKEN = "clave-de-prueba-123";
@@ -18,6 +18,16 @@ test("oferta: el cobro sale de MEMBRESIA_LINK o del plan de MEMBRESIA_WHOP; un p
   assert.deepEqual(cobroOferta({ MEMBRESIA_WHOP: "prod_X, plan_Z9" }), { plan: "plan_Z9", link: "https://whop.com/checkout/plan_Z9/" });
   assert.equal(cobroOferta({ MEMBRESIA_WHOP: "prod_X" }), null);
   assert.equal(cobroOferta({ MEMBRESIA_LINK: "https://malo.com/pago" }), null);
+  // las cuotas: cada plan con su variable; no heredan el cobro del pago único
+  assert.deepEqual(cobroOferta({ MEMBRESIA_LINK: "plan_A", MEMBRESIA_LINK_2: "plan_B" }, "2"), { plan: "plan_B", link: "https://whop.com/checkout/plan_B/" });
+  assert.equal(cobroOferta({ MEMBRESIA_LINK: "plan_A" }, "3"), null);
+});
+
+test("oferta: salen solo los planes de pago que tienen cobro; sin ninguno (vista de prueba), todos", () => {
+  const cfg = { oferta: { mostrar: true, planes: [{ id: "1", titulo: "1 pago", valor: 300 }, { id: "2", titulo: "2 cuotas", valor: 300 }, { id: "3", titulo: "3 cuotas", valor: 330 }] } };
+  assert.deepEqual(planesOferta(cfg, {}).map((p) => [p.id, p.cobro]), [["1", null], ["2", null], ["3", null]]);
+  assert.deepEqual(planesOferta(cfg, { MEMBRESIA_LINK: "plan_A", MEMBRESIA_LINK_3: "plan_C" }).map((p) => [p.id, p.cobro.plan, p.valor]), [["1", "plan_A", 300], ["3", "plan_C", 330]]);
+  assert.deepEqual(ofertaPublica(cfg, { MEMBRESIA_LINK_2: "plan_B" }).planes.map((p) => [p.id, p.link]), [["2", "https://whop.com/checkout/plan_B/"]]);
 });
 
 test("oferta: antes, abierta y cerrada según la hora; las variables de Dokploy mandan sobre el archivo", () => {
@@ -86,7 +96,8 @@ test("/unete/: la página y su vuelta existen, no se indexan y traen los datos d
     const html = await r.text();
     assert.match(html, /US\$ 300/);
     const datos = JSON.parse(html.match(/<script id="of-datos" type="application\/json">([\s\S]*?)<\/script>/)[1]);
-    assert.deepEqual([datos.cupos, datos.abre, datos.cierra, datos.link, datos.cuotas], [50, ABRE, CIERRA, "https://whop.com/checkout/plan_MEMB/", null]);
+    assert.deepEqual([datos.cupos, datos.abre, datos.cierra, datos.cuotas], [50, ABRE, CIERRA, null]);
+    assert.deepEqual(datos.planes.map((p) => [p.id, p.link]), [["1", "https://whop.com/checkout/plan_MEMB/"]], "sin MEMBRESIA_LINK_2 ni _3, solo el pago único");
     assert.equal(/\[(PENDIENTE|CONFIRMAR|LINK|URL)/.test(html.replace(/<(script|style)[\s\S]*?<\/\1>/g, "")), false);
     const sin = await fetch(base + "/unete?utm_source=zoom", { redirect: "manual" });
     assert.deepEqual([sin.status, sin.headers.get("location")], [301, "/unete/?utm_source=zoom"]);
@@ -122,6 +133,33 @@ test("/api/oferta/pago: con WHOP_API_KEY crea el pago con la vuelta a /unete/lis
     assert.equal((await r.json()).url, "https://whop.com/checkout/cfg_1/");
     const p = pedidos.find((x) => x.url.includes("checkout_configurations"));
     assert.deepEqual([p.body.variant_id, p.body.redirect_url], ["plan_MEMB", "https://lakomu.test/unete/listo/"]);
+  } finally { app.cerrar(); }
+});
+
+test("/api/oferta/pago: cada plan lleva a su cobro; un plan que no existe o sin cobro no devuelve nada", async () => {
+  const { app, base } = await levantar({ MEMBRESIA_LINK_2: "plan_DOS", MEMBRESIA_LINK_3: "https://whop.com/usapablo/tres-cuotas" });
+  try {
+    const pagar = async (plan) => { const r = await fetch(base + "/api/oferta/pago", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(plan === undefined ? {} : { plan }) }); return [r.status, (await r.json()).url]; };
+    assert.deepEqual(await pagar(), [200, "https://whop.com/checkout/plan_MEMB/"]);
+    assert.deepEqual(await pagar("1"), [200, "https://whop.com/checkout/plan_MEMB/"]);
+    assert.deepEqual(await pagar("2"), [200, "https://whop.com/checkout/plan_DOS/"]);
+    assert.deepEqual(await pagar("3"), [200, "https://whop.com/usapablo/tres-cuotas"]);
+    assert.deepEqual(await pagar("9"), [404, undefined]);
+    const html = await (await fetch(base + "/unete/")).text();
+    assert.match(html, /¿Puedo pagar en cuotas\?/, "con más de un plan sale la pregunta de las cuotas");
+  } finally { app.cerrar(); }
+});
+
+test("membresía en cuotas: la primera cuota da el acceso y ocupa un cupo; las siguientes no ocupan otro", async () => {
+  const { app, base, aviso, pedidos } = await levantar();
+  try {
+    const cuota = (n) => aviso({ type: "payment.succeeded", data: { id: "pay_C" + n, product_id: "prod_MEMB", plan_id: "plan_TRES", customer_email: "dana@x.com", usd_total: 110 } });
+    await cuota(1); await cuota(2); await cuota(3);
+    assert.equal(pedidos.filter((p) => p.url.endsWith("/smtp/email")).length, 1, "la bienvenida sale una sola vez");
+    assert.equal((await (await fetch(base + "/api/oferta")).json()).tomados, 1);
+    // se devuelve una cuota: sigue siendo miembro por las otras dos
+    await aviso({ type: "refund.created", data: { payment_id: "pay_C2", status: "succeeded", amount: 110 } });
+    assert.equal((await (await fetch(base + "/api/oferta")).json()).tomados, 1);
   } finally { app.cerrar(); }
 });
 

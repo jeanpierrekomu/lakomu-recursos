@@ -483,7 +483,7 @@ export function ofertaCtx(cfg, env) {
   const o = cfg.oferta || {};
   const pub = ofertaPublica(cfg, env);
   const ico = (i) => (i === "pablo" ? `<img src="/assets/img/logo-pablo.webp" alt="" width="34" height="34" loading="lazy" decoding="async">` : `<span aria-hidden="true">${ICONO_OFERTA[i] || "⭐"}</span>`);
-  const preguntas = (o.preguntas || []).filter((q) => !q.si || (q.si === "cuotas" && pub?.cuotas));
+  const preguntas = (o.preguntas || []).filter((q) => !q.si || (q.si === "cuotas" && pub?.cuotas) || (q.si === "planes" && (pub?.planes || []).length > 1));
   return {
     ofertaJson: JSON.stringify(pub).replace(/</g, "\\u003c"),
     ofNombre: o.nombre || "La Komu",

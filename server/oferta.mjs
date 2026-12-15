@@ -7,13 +7,31 @@
 const RE_PLAN = /^plan_[A-Za-z0-9]+$/;
 const RE_LINK = /^https:\/\/(?:[a-z0-9-]+\.)?whop\.com\/[^\s]*$/i;
 
-/** A dónde se va a pagar: MEMBRESIA_LINK (plan_… o el link de Whop); si no está, el primer plan_… de MEMBRESIA_WHOP. null = todavía no hay cobro. */
-export function cobroOferta(env) {
-  const v = String(env.MEMBRESIA_LINK || "").trim();
+const cobroDe = (v) => {
+  v = String(v || "").trim();
   if (RE_PLAN.test(v)) return { plan: v, link: `https://whop.com/checkout/${v}/` };
   if (RE_LINK.test(v)) return { plan: (v.match(/plan_[A-Za-z0-9]+/) || [""])[0], link: v };
+  return null;
+};
+
+/** A dónde se va a pagar cada plan. El primero (1 pago): MEMBRESIA_LINK (plan_… o el link de Whop) o, si no está, el primer plan_… de MEMBRESIA_WHOP.
+ *  Los demás (cuotas): MEMBRESIA_LINK_<id>, por ejemplo MEMBRESIA_LINK_2 y MEMBRESIA_LINK_3. null = ese plan todavía no tiene cobro. */
+export function cobroOferta(env, id = "") {
+  id = String(id || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase();
+  if (id && id !== "1") return cobroDe(env["MEMBRESIA_LINK_" + id]);
+  const c = cobroDe(env.MEMBRESIA_LINK);
+  if (c) return c;
   const plan = String(env.MEMBRESIA_WHOP || "").split(",").map((x) => x.trim()).find((x) => RE_PLAN.test(x));
   return plan ? { plan, link: `https://whop.com/checkout/${plan}/` } : null;
+}
+
+/** Los planes de pago que se muestran: los que tienen cobro. Si ninguno lo tiene (vista de prueba), todos, sin link. */
+export function planesOferta(cfg, env = {}) {
+  const o = cfg.oferta || {};
+  const lista = (Array.isArray(o.planes) && o.planes.length ? o.planes : [{ id: "1", titulo: "1 pago", precio: o.precioTexto || "", boton: o.boton || "", valor: o.valor }])
+    .map((p) => ({ id: String(p.id), titulo: p.titulo || "", precio: p.precio || "", detalle: p.detalle || "", etiqueta: p.etiqueta || "", boton: p.boton || o.boton || "Pagar", valor: Number(p.valor) || Number(o.valor) || 0, cobro: cobroOferta(env, p.id) }));
+  const conCobro = lista.filter((p) => p.cobro);
+  return conCobro.length ? conCobro : lista;
 }
 
 /** Cuándo abre y cuándo cierra, en milisegundos. OFERTA_ABRE y OFERTA_CIERRA (en Dokploy) mandan sobre el archivo: sirven para mover la hora sin tocar el código. */
@@ -44,7 +62,7 @@ export function cuposTomados(lista, env = {}) {
   return n + extra;
 }
 
-/** El número de WhatsApp para las cuotas, solo dígitos con el código del país (51…). "" = no se muestra. */
+/** El número de WhatsApp para dudas antes de pagar, solo dígitos con el código del país (51…). "" = no se muestra. */
 export function whatsappOferta(env) {
   const n = String(env.OFERTA_WHATSAPP || "").replace(/\D/g, "");
   return n.length >= 9 && n.length <= 15 ? n : "";
@@ -54,7 +72,7 @@ export function whatsappOferta(env) {
 export function ofertaPublica(cfg, env = {}) {
   const o = cfg.oferta;
   if (!o || !o.mostrar) return null;
-  const cobro = cobroOferta(env);
+  const planes = planesOferta(cfg, env);
   const horas = horasOferta(cfg, env);
   const wa = whatsappOferta(env);
   return {
@@ -63,7 +81,8 @@ export function ofertaPublica(cfg, env = {}) {
     cupos: Math.max(1, Math.floor(Number(o.cupos) || 50)),
     abre: horas.abre, cierra: horas.cierra,
     boton: o.boton || "Quiero entrar", pago: o.pago || "",
-    link: cobro ? cobro.link : "",
+    planesTitulo: o.planesTitulo || "Elige cómo pagar",
+    planes: planes.map((p) => ({ id: p.id, titulo: p.titulo, precio: p.precio, detalle: p.detalle, etiqueta: p.etiqueta, boton: p.boton, valor: p.valor, link: p.cobro ? p.cobro.link : "" })),
     llenos: o.llenos || "",
     cuotas: wa && o.cuotas ? { texto: o.cuotas.texto || "", boton: o.cuotas.boton || "Escribir por WhatsApp", url: `https://wa.me/${wa}?text=${encodeURIComponent(o.cuotas.mensaje || "")}` } : null,
   };

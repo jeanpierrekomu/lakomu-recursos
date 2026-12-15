@@ -18,7 +18,7 @@ import { Recordatorios } from "./recordatorio.mjs";
 import { BotWhatsapp } from "./whatsapp.mjs";
 import { Visitas, contactosDeLista, totalDeLista, resumen, diaLima, PERIODOS, fichas } from "./metricas.mjs";
 import { Vip, cobrosVip, verificarWhop, leerPago, marcarBrevo, crearCheckout } from "./vip.mjs";
-import { cobroOferta, horasOferta, estadoOferta, cuposTomados } from "./oferta.mjs";
+import { planesOferta, horasOferta, estadoOferta, cuposTomados } from "./oferta.mjs";
 import { Miembros, NIVELES, nivelValido, normCorreo, archivoValido, mandarAcceso, cookieSesion } from "./miembros.mjs";
 import { Juego, RANGOS, nombreCorto, KASAS } from "./juego.mjs";
 
@@ -468,10 +468,14 @@ export async function crearApp(env = process.env, opciones = {}) {
         if (!x.correo) log.warn?.(`membresía ${x.pago}: el pago llegó sin correo; darlo de alta a mano en el panel`);
         else if (!miembros.pagos.has(x.pago)) {
           const u = ev.data?.user || {};
+          // pago en cuotas: la segunda y la tercera cuota se anotan, pero la bienvenida solo sale con la primera
+          const yaPagaba = Boolean(miembros.get(x.correo)?.pagos?.length);
           await miembros.anotar({ tipo: "alta", correo: x.correo, nombre: String(u.name || u.username || "").slice(0, 120), nivel: "premium", origen: "whop", pago: x.pago, monto: x.monto, moneda: x.moneda });
-          log.info?.(`membresía: alta por Whop (${x.pago}, ${x.monto ?? "?"} ${x.moneda})`);
-          const r = await enviarAcceso(miembros.get(x.correo), true);
-          if (r !== "ok") log.warn?.(`membresía ${x.pago}: no salió el correo de bienvenida (${r}); reenviarlo desde el panel`);
+          log.info?.(`membresía: ${yaPagaba ? "otra cuota" : "alta"} por Whop (${x.pago}, ${x.monto ?? "?"} ${x.moneda})`);
+          if (!yaPagaba) {
+            const r = await enviarAcceso(miembros.get(x.correo), true);
+            if (r !== "ok") log.warn?.(`membresía ${x.pago}: no salió el correo de bienvenida (${r}); reenviarlo desde el panel`);
+          }
         }
         await vip.anotar({ tipo: "aviso", aviso });
         return json(res, 200, { ok: true, membresia: true });
@@ -540,10 +544,11 @@ export async function crearApp(env = process.env, opciones = {}) {
   // ---- la oferta del bootcamp: 50 cupos a US$ 300 (reunión con Rodrigo, 2026-12-09) ----
   const ofertaCfg = cfg.oferta || {};
   const ofertaActiva = Boolean(ofertaCfg.mostrar);
-  const ofertaCobro = cobroOferta(env);
+  const ofertaPlanes = planesOferta(cfg, env);
+  const ofertaCobro = ofertaPlanes.some((p) => p.cobro);
   const ofertaHoras = horasOferta(cfg, env);
   const ofertaCupos = Math.max(1, Math.floor(Number(ofertaCfg.cupos) || 50));
-  if (ofertaActiva && !ofertaCobro) log.warn?.("Oferta: falta el cobro (MEMBRESIA_LINK, o un plan_… en MEMBRESIA_WHOP): el botón de /unete/ no lleva a ningún pago");
+  if (ofertaActiva && !ofertaCobro) log.warn?.("Oferta: falta el cobro (MEMBRESIA_LINK, o un plan_… en MEMBRESIA_WHOP; para las cuotas, MEMBRESIA_LINK_2 y MEMBRESIA_LINK_3): el botón de /unete/ no lleva a ningún pago");
   if (ofertaActiva && ofertaCobro && !membresiaWhop.size) log.warn?.("Oferta: se vende, pero falta MEMBRESIA_WHOP: quien pague NO entra solo a la zona de miembros ni cuenta como cupo");
   const ofertaResumen = () => { const tomados = cuposTomados(miembros.lista(), env); return { cupos: ofertaCupos, tomados, quedan: Math.max(0, ofertaCupos - tomados), estado: ofertaActiva ? estadoOferta(ofertaHoras, reloj()) : "antes" }; };
   /** Cuántos cupos quedan. Solo números: nunca sale quién compró. */
@@ -555,15 +560,20 @@ export async function crearApp(env = process.env, opciones = {}) {
   async function pagoOferta(req, res) {
     const origen = req.headers.origin;
     if (origen && origenPermitido && produccion && origen !== origenPermitido) return json(res, 403, { ok: false });
-    req.resume();
-    if (!ofertaActiva) return json(res, 404, { ok: false });
+    if (!ofertaActiva) { req.resume(); return json(res, 404, { ok: false }); }
     const estado = estadoOferta(ofertaHoras, reloj());
-    if (estado !== "abierta") return json(res, 410, { ok: false, estado, error: estado === "antes" ? "La oferta todavía no abre" : "La oferta ya cerró" });
-    if (!pasaLimite(ipDe(req), "oferta")) return json(res, 429, { ok: false });
-    if (!ofertaCobro) return json(res, 503, { ok: false, error: "El pago todavía no está listo" });
+    if (estado !== "abierta") { req.resume(); return json(res, 410, { ok: false, estado, error: estado === "antes" ? "La oferta todavía no abre" : "La oferta ya cerró" }); }
+    if (!pasaLimite(ipDe(req), "oferta")) { req.resume(); return json(res, 429, { ok: false }); }
+    let body;
+    try { body = JSON.parse((await leerCuerpo(req, 2048)) || "{}"); } catch (e) { if (e.status === 413) cortar(req, res); return json(res, e.status || 400, { ok: false }); }
+    // el plan elegido (1 pago, 2 cuotas, 3 cuotas); sin plan, el primero
+    const elegido = String(body?.plan || "");
+    const plan = elegido ? ofertaPlanes.find((x) => x.id === elegido) : ofertaPlanes[0];
+    if (!plan) return json(res, 404, { ok: false, error: "Ese plan de pago no existe" });
+    if (!plan.cobro) return json(res, 503, { ok: false, error: "El pago todavía no está listo" });
     const sitio = (env.SITE_URL || `http://${req.headers.host}`).replace(/\/+$/, "");
-    const url = ofertaCobro.plan ? await crearCheckout({ plan: ofertaCobro.plan, correo: "", kasa: "", volver: `${sitio}/unete/listo/` }, whop, opciones.fetchImpl) : null;
-    return json(res, 200, { ok: true, url: url || ofertaCobro.link });
+    const url = plan.cobro.plan ? await crearCheckout({ plan: plan.cobro.plan, correo: "", kasa: "", volver: `${sitio}/unete/listo/` }, whop, opciones.fetchImpl) : null;
+    return json(res, 200, { ok: true, url: url || plan.cobro.link });
   }
   const BIENVENIDA_MIN = 7 * 1440; // el link del correo de bienvenida vale 7 días; el que se pide en la página, 30 minutos
   const pedidosEnlace = new Map(); // correo → última vez que se pidió (un correo por minuto)
