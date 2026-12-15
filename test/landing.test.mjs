@@ -591,6 +591,11 @@ test("reunión 9-dic (2ª parte): la kasa no se dice antes de tocar el botón; s
     assert.match(html, /<h2 id="h-vsl">De perder mis ahorros[\s\S]*?<p class="vsl-firma">Rodrigo Solís, fundador de La Komu<\/p>/);
     assert.equal((html.match(/class="apr-lista">[\s\S]*?<\/ol>/)[0].match(/<li>/g) || []).length, 3, "«Qué aprenderás»: un punto por noche");
     assert.match(html, /<section class="rod osc" id="rodrigo"/, "la ficha de Rodrigo va en fondo azul");
+    assert.match(html, /<section class="kom cla" id="komunidad" aria-label="La Komu" hidden>\s*<div class="wrap">\s*<\/div>/, "la sección de La Komu, que quedó sin nada, no se muestra");
+    assert.equal((html.match(/<a href="#rodrigo">Con Rodrigo<\/a>/g) || []).length, 2, "«Con Rodrigo» (menú y pie) lleva a la ficha");
+    const D15 = JSON.parse(html.match(/<script id="datos" type="application\/json">([\s\S]*?)<\/script>/)[1]);
+    assert.deepEqual(D15.etapas.map((e) => [e.desde, e.cta]), [["2026-12-15T20:00:00-05:00", "Reservar mi lugar para mañana"], ["2026-12-16T00:00:00-05:00", "Reservar mi lugar para hoy"]], "desde la noche 1 invita a la noche 2: «mañana» el martes y «hoy» el miércoles");
+    assert.ok(Date.parse(D15.etapas.at(-1).desde) < Date.parse(D15.cierre), "la última etapa empieza antes de que cierre el registro");
     assert.ok(html.indexOf("Fundó La Komu") < html.indexOf("Creó Pablo"), "La Komu (abril 2025) va antes que Pablo (marzo 2026)");
     assert.match(html, /data-movil="\/assets\/video\/rodrigo-vsl-movil\.mp4"/, "la versión liviana para celular");
     for (const f of ["/assets/video/rodrigo-kasa.mp4", "/assets/video/rodrigo-vsl.mp4", "/assets/video/rodrigo-vsl-movil.mp4", "/assets/img/rodrigo-vsl-poster.webp"]) assert.equal((await fetch(app.url + f, { headers: { range: "bytes=0-99" } })).status, 206, f);

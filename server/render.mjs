@@ -87,7 +87,7 @@ export function contexto(cfg, env, css) {
   const compartirTxt = `del ${cfg.noches[0].dia} al ${cfg.noches.at(-1).dia} de diciembre a las ${cfg.horaTexto} (hora Lima) hay 3 clases gratis y en vivo de ${cfg.anfitrion} para empezar a ordenar la plata e invertir desde cero, yo ya me registré: ${siteUrl}/?utm_source=referido&utm_medium=whatsapp&utm_campaign=${cfg.utm.campaign}&utm_content=gracias-compartir`;
   const borrado = new Date(cfg.borradoDatos + "T12:00:00-05:00");
 
-  return {
+  const ctx = {
     nombre: cfg.nombre,
     anfitrion: cfg.anfitrion,
     titular: cfg.titular,
@@ -174,7 +174,7 @@ export function contexto(cfg, env, css) {
     ...botWhatsapp(cfg, env),
     ...ofertaCtx(cfg, env),
     borradoTexto: new Intl.DateTimeFormat("es-PE", { day: "numeric", month: "long", year: "numeric", timeZone: "America/Lima" }).format(borrado),
-    datosJson: JSON.stringify({ noches: noches.map((n) => ({ inicio: n.inicio, dia: n.dia, fecha: n.fecha })), duracionMin: cfg.duracionMin, desfaseMs: cfg.desfaseUTC * 3600000, horaTexto: cfg.horaTexto, cierre: cfg.sala.cierreRegistro || "", cerradoTexto: cfg.sala.cerradoTexto || "cupos cerrados", cerradoDetalle: cfg.sala.cerradoDetalle || "", waObligatorio: cfg.formulario.whatsappObligatorio }).replace(/</g, "\\u003c"),
+    datosJson: JSON.stringify({ noches: noches.map((n) => ({ inicio: n.inicio, dia: n.dia, fecha: n.fecha })), duracionMin: cfg.duracionMin, desfaseMs: cfg.desfaseUTC * 3600000, horaTexto: cfg.horaTexto, cierre: cfg.sala.cierreRegistro || "", cerradoTexto: cfg.sala.cerradoTexto || "cupos cerrados", cerradoDetalle: cfg.sala.cerradoDetalle || "", etapas: (cfg.etapas || []).map((e) => ({ desde: e.desde, titular: e.titular || "", bajada: e.bajada || "", cta: e.cta || "", registroTitular: e.registroTitular || "" })), waObligatorio: cfg.formulario.whatsappObligatorio }).replace(/</g, "\\u003c"),
     jsonld: JSON.stringify({
       "@context": "https://schema.org",
       "@type": "EventSeries",
@@ -188,6 +188,10 @@ export function contexto(cfg, env, css) {
       subEvent: noches.map((n, i) => ({ "@type": "Event", name: `${cfg.nombre} · noche ${i + 1}`, description: cfg.bajada, image: [siteUrl + "/assets/img/og-1200x630.jpg"], startDate: n.inicio, endDate: new Date(Date.parse(n.inicio) + cfg.duracionMin * 60000).toISOString(), eventStatus: "https://schema.org/EventScheduled", eventAttendanceMode: "https://schema.org/OnlineEventAttendanceMode", isAccessibleForFree: true, location: { "@type": "VirtualLocation", url: siteUrl + "/" }, organizer: { "@type": "Organization", name: "La Komu", url: siteUrl + "/" }, offers: { "@type": "Offer", price: 0, priceCurrency: "USD", availability: "https://schema.org/InStock", url: siteUrl + "/", validFrom: new Date().toISOString().slice(0, 10) } })),
     }).replace(/</g, "\\u003c"),
   };
+  // 15-dic: con la ficha de Rodrigo en su propia sección, la de La Komu puede quedar sin nada (sin galería, «qué es»,
+  // Instagram ni testimonios): ahí no se muestra (era una franja crema vacía) y «Con Rodrigo» lleva a la ficha
+  const komVacia = !(ctx.galeriaHtml || ctx.rodrigoHtml || ctx.mostrarQueEs || ctx.instagramHtml || ctx.testimoniosHtml);
+  return { ...ctx, komOculta: komVacia ? " hidden" : "", rodrigoAncla: ctx.rodrigoFichaHtml ? "rodrigo" : "komunidad" };
 }
 
 /** Fotos reales: en producción solo las que tienen permiso escrito; en la vista de revisión, todas con su aviso. */

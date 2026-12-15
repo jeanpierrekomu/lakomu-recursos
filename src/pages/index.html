@@ -38,7 +38,7 @@
   <div class="in">
     <nav aria-label="Principal"><ul>
       <li><a href="#webinar">El bootcamp</a></li>
-      <li><a href="#komunidad">Con Rodrigo</a></li>
+      <li><a href="#{{rodrigoAncla}}">Con Rodrigo</a></li>
       <li><a href="#{{navTercero}}">{{navTerceroTexto}}</a></li>
     </ul></nav>
     <a class="marca" href="#inicio" aria-label="La Komu, ir al inicio">LA KOMU</a>
@@ -96,7 +96,7 @@
 {{#if rodrigoFichaHtml}}<section class="rod osc" id="rodrigo" aria-labelledby="h-kom">
   <div class="wrap">{{{rodrigoFichaHtml}}}</div>
 </section>{{/if}}
-<section class="kom cla" id="komunidad" aria-label="La Komu">
+<section class="kom cla" id="komunidad" aria-label="La Komu"{{{komOculta}}}>
   <div class="wrap">
     {{{galeriaHtml}}}
     {{{rodrigoHtml}}}
@@ -270,7 +270,7 @@
   <div class="wrap">
     <div class="pie">
       <div><a class="marca" href="#inicio">LA KOMU</a><p>La comunidad de educación financiera para peruanos</p></div>
-      <ul><li><a href="#webinar">{{aprenderasTitulo}}</a></li><li><a href="#komunidad">Con Rodrigo</a></li><li><a href="#preguntas">Preguntas</a></li><li><a href="{{avisoUrl}}">Aviso de privacidad</a></li><li><a href="{{komuWeb}}">{{komuWebTexto}}</a></li><li><a href="mailto:{{contacto}}">{{contacto}}</a></li></ul>
+      <ul><li><a href="#webinar">{{aprenderasTitulo}}</a></li><li><a href="#{{rodrigoAncla}}">Con Rodrigo</a></li><li><a href="#preguntas">Preguntas</a></li><li><a href="{{avisoUrl}}">Aviso de privacidad</a></li><li><a href="{{komuWeb}}">{{komuWebTexto}}</a></li><li><a href="mailto:{{contacto}}">{{contacto}}</a></li></ul>
     </div>
     <p class="legal">Organiza {{organiza}} · RUC {{ruc}} · solo mayores de 18 · dudas a {{contacto}}</p>
   </div>

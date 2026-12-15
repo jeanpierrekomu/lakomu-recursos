@@ -53,6 +53,12 @@ function pintar(){
     cuandoTxt = (faltanD <= 0 ? "hoy" : faltanD === 1 ? "mañana" : "el " + D.noches[e.i].dia) + ", " + D.horaTexto;
   }
   $$("[data-aviso-cuando]").forEach(function(a){ if (a.textContent !== cuandoTxt) a.textContent = cuandoTxt; });
+  /* mientras una noche está en vivo la franja no repite «en vivo» («Bootcamp gratuito en vivo · en vivo ahora») */
+  $$("[data-aviso] > b").forEach(function(t){
+    if (!t.dataset.txt) t.dataset.txt = t.textContent;
+    var txt = e.tipo === "vivo" ? t.dataset.txt.replace(/\s+en vivo$/i, "") : t.dataset.txt;
+    if (t.textContent !== txt) t.textContent = txt;
+  });
   if (clave === previo) return;
   previo = clave;
   $$("[data-aviso]").forEach(function(a){ a.hidden = e.tipo === "paso"; });
@@ -81,7 +87,31 @@ function cerrar(){
   var rf = $(".reg-form"); if (rf) rf.hidden = true;
   if (window.__lkOnb && window.__lkOnb.open) window.__lkOnb.close();
 }
-pintar(); cerrar(); setInterval(function(){ pintar(); cerrar(); }, 1000);
+/* ---------- etapas (15-dic): después de cada noche la portada invita a la siguiente ---------- */
+var ETAPAS = (D.etapas || []).map(function(e){ return {t: Date.parse(e.desde), e: e}; }).filter(function(x){ return !isNaN(x.t); });
+var etapaHecha = -1;
+function conOro(el, txt){
+  el.textContent = "";
+  var i = txt.toLowerCase().indexOf("camino al millón");
+  if (i < 0){ el.textContent = txt; return; }
+  el.appendChild(document.createTextNode(txt.slice(0, i)));
+  var s = document.createElement("span"); s.className = "oro"; s.textContent = txt.slice(i, i + 16); el.appendChild(s);
+  el.appendChild(document.createTextNode(txt.slice(i + 16)));
+}
+function etapa(){
+  if (cerrado) return;
+  var t = ahora(), k = -1;
+  for (var i = 0; i < ETAPAS.length; i++) if (t >= ETAPAS[i].t) k = i;
+  if (k === etapaHecha || k < 0) return;
+  etapaHecha = k;
+  var e = ETAPAS[k].e;
+  var h = $("#h-hero"); if (h && e.titular) conOro(h, e.titular);
+  var b = $(".bajada"); if (b && e.bajada) b.textContent = e.bajada;
+  var r = $("#h-reg"); if (r && e.registroTitular) conOro(r, e.registroTitular);
+  /* los botones chicos (cabecera y barra del celular) se quedan con su texto corto: el largo no entra a 320 px */
+  if (e.cta) $$('a.btn[href="#registro"]').forEach(function(a){ if (!a.classList.contains("chico") && !a.closest(".barra-movil")) a.textContent = e.cta; });
+}
+pintar(); cerrar(); etapa(); setInterval(function(){ pintar(); cerrar(); etapa(); }, 1000);
 try {
   var zona = Intl.DateTimeFormat().resolvedOptions().timeZone;
   if (zona && zona !== "America/Lima" && zona !== "America/Bogota" && zona !== "America/Guayaquil"){

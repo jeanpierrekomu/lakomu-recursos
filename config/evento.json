@@ -607,6 +607,24 @@
       ]
     }
   },
+  "etapas": [
+    {
+      "_nota": "15-dic (Rodrigo, plan de la IA de Hormozi): desde que empieza la noche 1 la portada invita a la noche 2. El navegador cambia los textos solo a esta hora; si no hay JS se ve el texto de siempre.",
+      "desde": "2026-12-15T20:00:00-05:00",
+      "titular": "Todavía puedes entrar a camino al millón",
+      "bajada": "Mañana trabajamos cómo aumentar tus ingresos con lo que ya sabes hacer y usando IA",
+      "cta": "Reservar mi lugar para mañana",
+      "registroTitular": "Todavía puedes entrar a camino al millón"
+    },
+    {
+      "_nota": "desde la medianoche del miércoles 16 la noche 2 ya es «hoy», no «mañana»: mismos textos con el día corregido, hasta que cierra el registro (8:00 p. m.)",
+      "desde": "2026-12-16T00:00:00-05:00",
+      "titular": "Todavía puedes entrar a camino al millón",
+      "bajada": "Hoy trabajamos cómo aumentar tus ingresos con lo que ya sabes hacer y usando IA",
+      "cta": "Reservar mi lugar para hoy",
+      "registroTitular": "Todavía puedes entrar a camino al millón"
+    }
+  ],
   "komu": {
     "rodrigo": "Soy Rodrigo y fundé La Komu. En estas 3 noches te cuento, con papel y lápiz, lo que haría si hoy empezara desde cero con mi plata",
     "queEs": "Una comunidad de jóvenes ambiciosos que están construyendo su carrera, su negocio o su patrimonio. Nos juntamos en vivo cada semana, nos vemos en persona y nos ayudamos entre nosotros",
