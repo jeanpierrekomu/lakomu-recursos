@@ -18,7 +18,7 @@ const catalogo = {
   ],
 };
 
-async function levantar(env = {}, otroFetch = null) {
+async function levantar(env = {}, otroFetch = null, ahora = null) {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), "lk-miembros-"));
   const correos = [];
   const fetchImpl = async (url, init) => {
@@ -27,7 +27,7 @@ async function levantar(env = {}, otroFetch = null) {
     if (otra) return otra;
     return new Response("{}", { status: 200 });
   };
-  const app = await crearApp({ DATA_DIR: dir, ADMIN_TOKEN: TOKEN, SITE_URL: "https://lakomu.test", WHATSAPP_GRUPOS_AHORRADOR: "https://chat.whatsapp.com/AH1", WHATSAPP_GRUPOS_EMPRENDEDOR: "https://chat.whatsapp.com/EM1", WHATSAPP_GRUPOS_INVERSIONISTA: "https://chat.whatsapp.com/IN1", BREVO_API_KEY: "k", BREVO_LIST_ID: "45", MIEMBROS_REMITENTE: "rodrigo@usapablo.com", WHOP_WEBHOOK_SECRET: SECRETO, MEMBRESIA_WHOP: "prod_MEMB", ...env }, { log: silencio, sinWorker: true, fetchImpl });
+  const app = await crearApp({ DATA_DIR: dir, ADMIN_TOKEN: TOKEN, SITE_URL: "https://lakomu.test", WHATSAPP_GRUPOS_AHORRADOR: "https://chat.whatsapp.com/AH1", WHATSAPP_GRUPOS_EMPRENDEDOR: "https://chat.whatsapp.com/EM1", WHATSAPP_GRUPOS_INVERSIONISTA: "https://chat.whatsapp.com/IN1", BREVO_API_KEY: "k", BREVO_LIST_ID: "45", MIEMBROS_REMITENTE: "rodrigo@usapablo.com", WHOP_WEBHOOK_SECRET: SECRETO, MEMBRESIA_WHOP: "prod_MEMB", ...env }, { log: silencio, sinWorker: true, fetchImpl, ...(ahora ? { ahora } : {}) });
   await new Promise((ok) => app.server.listen(0, "127.0.0.1", ok));
   app.server.unref();
   const base = `http://127.0.0.1:${app.server.address().port}`;
@@ -505,4 +505,65 @@ test("reto por kasa: cada quien marca los pasos de su kasa (+5 la primera vez); 
     await app.juego.leer();
     assert.equal(app.juego.estado("ana@x.com").pasos.length, ids.length);
   } finally { await app.cerrar(); }
+});
+
+test("pago en cuotas: si la siguiente cuota no llega se corta el acceso; al pagarla vuelve a entrar; quien pagó todo o viene de Skool no se toca", async () => {
+  let ahora = Date.parse("2026-12-15T20:00:00-05:00");
+  const { base, admin, correos, app } = await levantar({ MEMBRESIA_WHOP: "prod_MEMB", MEMBRESIA_LINK: "plan_UNO", MEMBRESIA_LINK_2: "plan_DOS", MEMBRESIA_LINK_3: "plan_TRES" }, null, () => ahora);
+  try {
+    await subirTodo(admin);
+    let n = 0;
+    const aviso = async (ev) => {
+      const id = "msg_c" + ++n, ts = String(Math.floor(ahora / 1000)), cuerpo = JSON.stringify(ev);
+      return fetch(base + "/api/whop", { method: "POST", headers: { "webhook-id": id, "webhook-timestamp": ts, "webhook-signature": "v1," + firmaWhop(SECRETO, id, ts, cuerpo), "content-type": "application/json" }, body: cuerpo });
+    };
+    const paga = (id, plan, correo, usd) => aviso({ type: "payment.succeeded", data: { id, product_id: "prod_MEMB", plan_id: plan, customer_email: correo, usd_total: usd } });
+    await paga("pay_A1", "plan_TRES", "ana@y.com", 110); // 3 cuotas
+    await paga("pay_B1", "plan_DOS", "beto@y.com", 150); // 2 cuotas
+    await paga("pay_C1", "plan_UNO", "caro@y.com", 300); // 1 pago
+    await admin("/api/admin/miembros", { method: "POST", body: JSON.stringify({ accion: "importar", lista: [{ correo: "dani@y.com", nombre: "Dani", nivel: "premium", origen: "skool" }] }) });
+    await paga("pay_D1", "plan_TRES", "dani@y.com", 110); // viene de Skool y además paga en cuotas
+    assert.equal(correos.length, 4);
+    const { cookie: cAna } = await entrar(base, linkDe(correos.find((c) => c.to[0].email === "ana@y.com")));
+    const { cookie: cBeto } = await entrar(base, linkDe(correos.find((c) => c.to[0].email === "beto@y.com")));
+    const entra = async (cookie) => (await fetch(base + "/api/miembros/yo", { headers: { cookie } })).status;
+    const fichas = async () => Object.fromEntries((await (await admin("/api/admin/miembros")).json()).miembros.map((m) => [m.correo, m]));
+    let f = await fichas();
+    assert.deepEqual([f["ana@y.com"].cuotas.pagadas, f["ana@y.com"].cuotas.total], [1, 3]);
+    assert.equal(f["caro@y.com"].cuotas, null, "un solo pago no es en cuotas");
+    // al mes Ana paga la segunda; Beto no
+    ahora += 30 * 86400000;
+    await paga("pay_A2", "plan_TRES", "ana@y.com", 110);
+    assert.equal(correos.length, 4, "la segunda cuota no repite la bienvenida");
+    // día 36: todavía en los días de gracia
+    ahora += 6 * 86400000 - 60000;
+    assert.equal(await app.revisarCuotas(), 0);
+    assert.equal(await entra(cBeto), 200);
+    // pasó la gracia: se corta solo Beto (Ana pagó, Caro pagó todo, Dani viene de Skool)
+    ahora += 2 * 60000;
+    assert.equal(await app.revisarCuotas(), 1);
+    assert.equal(await entra(cBeto), 401);
+    assert.equal(await entra(cAna), 200);
+    f = await fichas();
+    assert.deepEqual([f["beto@y.com"].activo, f["beto@y.com"].baja], [false, "cuota"]);
+    assert.equal(f["dani@y.com"].activo, true);
+    assert.equal(f["caro@y.com"].activo, true);
+    assert.equal(await app.revisarCuotas(), 0, "no se anota dos veces");
+    // Beto paga la que debía: vuelve a entrar con un link nuevo (no es otra bienvenida) y ya no debe nada
+    await paga("pay_B2", "plan_DOS", "beto@y.com", 150);
+    assert.equal(correos.length, 5);
+    assert.doesNotMatch(correos[4].subject, /Bienvenido/);
+    const { cookie: cBeto2 } = await entrar(base, linkDe(correos[4]));
+    assert.equal(await entra(cBeto2), 200);
+    f = await fichas();
+    assert.deepEqual([f["beto@y.com"].activo, f["beto@y.com"].cuotas.pagadas, f["beto@y.com"].cuotas.vence], [true, 2, 0]);
+    // Ana deja de pagar la tercera: se corta a los 36 días de su último pago
+    ahora += 40 * 86400000;
+    assert.equal(await app.revisarCuotas(), 1);
+    assert.equal(await entra(cAna), 401);
+    // sobrevive a un reinicio
+    await app.miembros.leer();
+    assert.equal(app.miembros.get("ana@y.com"), null);
+    assert.ok(app.miembros.get("beto@y.com"));
+  } finally { app.cerrar(); }
 });

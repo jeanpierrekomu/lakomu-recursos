@@ -471,7 +471,7 @@ function pMiembros(){
   });
   $("#m-n").textContent = nf.format(filas.length) + (filas.length === 1 ? " persona" : " personas");
   $("#m-rows").innerHTML = filas.slice(0, 500).map(function(m){
-    return "<tr><td><b>" + esc(m.nombre || "—") + "</b><br><small class=\"mono\">" + esc(m.correo) + "</small></td><td><span class=\"chip\">" + esc(NIVEL[m.nivel] || m.nivel) + "</span></td><td>" + esc(m.origen) + "</td><td>" + fecha(m.desde) + "</td><td>" + fecha(m.ultimoAcceso) + "</td><td class=\"m-acc\">" +
+    return "<tr><td><b>" + esc(m.nombre || "—") + "</b><br><small class=\"mono\">" + esc(m.correo) + "</small></td><td><span class=\"chip\">" + esc(NIVEL[m.nivel] || m.nivel) + "</span></td><td>" + esc(m.origen) + (m.cuotas ? "<br><small>" + m.cuotas.pagadas + " de " + m.cuotas.total + " cuotas" + (m.cuotas.vence && m.activo ? " · la siguiente hasta el " + fecha(new Date(m.cuotas.vence).toISOString()) : "") + "</small>" : "") + (m.baja === "cuota" ? "<br><small><b>Cortado: cuota vencida</b></small>" : "") + "</td><td>" + fecha(m.desde) + "</td><td>" + fecha(m.ultimoAcceso) + "</td><td class=\"m-acc\">" +
       (m.activo ? "<button class=\"lnk\" data-m=\"enlace\" data-e=\"" + esc(m.correo) + "\">Link</button> <button class=\"lnk\" data-m=\"enviar\" data-e=\"" + esc(m.correo) + "\">Reenviar correo</button> <button class=\"lnk\" data-m=\"baja\" data-e=\"" + esc(m.correo) + "\">Dar de baja</button>" : "<button class=\"lnk\" data-m=\"alta\" data-e=\"" + esc(m.correo) + "\" data-n=\"" + esc(m.nivel) + "\">Reactivar</button>") + "</td></tr>";
   }).join("") || '<tr><td colspan="6" class="note">Nadie todavía.</td></tr>';
 }

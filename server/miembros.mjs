@@ -140,13 +140,14 @@ export class Miembros {
     const m = this.mapa.get(correo);
     if (x.tipo === "alta") {
       const nivel = nivelValido(x.nivel);
-      if (!m) this.mapa.set(correo, { correo, nombre: x.nombre || "", nivel, origen: x.origen || "", desde: x.fecha, activo: true, corte: 0, salio: 0, ultimoAcceso: null, pagos: x.pago ? [x.pago] : [], montos: x.pago && Number.isFinite(x.monto) ? { [x.pago]: x.monto } : {} });
+      if (!m) this.mapa.set(correo, { correo, nombre: x.nombre || "", nivel, origen: x.origen || "", desde: x.fecha, activo: true, corte: 0, salio: 0, ultimoAcceso: null, pagos: x.pago ? [x.pago] : [], montos: x.pago && Number.isFinite(x.monto) ? { [x.pago]: x.monto } : {}, cuotas: x.pago ? [{ pago: x.pago, plan: x.plan || "", t: Date.parse(x.fecha) || 0 }] : [], baja: "" });
       else {
         // una segunda alta (otro pago, o el import de Skool encima de un pago) nunca baja el nivel
-        if (!m.activo) { m.activo = true; m.desde = x.fecha; }
+        // vuelve quien se fue; al que solo se le cortó por una cuota vencida no se le reinicia la fecha de miembro
+        if (!m.activo) { m.activo = true; if (m.baja !== "cuota") m.desde = x.fecha; m.baja = ""; }
         if (NIVELES[nivel] > NIVELES[m.nivel]) m.nivel = nivel;
         if (x.nombre && !m.nombre) m.nombre = x.nombre;
-        if (x.pago && !m.pagos.includes(x.pago)) m.pagos.push(x.pago);
+        if (x.pago && !m.pagos.includes(x.pago)) { m.pagos.push(x.pago); m.cuotas.push({ pago: x.pago, plan: x.plan || "", t: Date.parse(x.fecha) || 0 }); }
         if (x.pago && Number.isFinite(x.monto)) m.montos[x.pago] = x.monto;
         if (x.origen && !m.origen.split("+").includes(x.origen)) m.origen = m.origen ? m.origen + "+" + x.origen : x.origen;
       }
@@ -154,8 +155,8 @@ export class Miembros {
     else if (m && x.tipo === "nombre") m.nombre = String(x.nombre || "").slice(0, 120);
     else if (m && x.tipo === "baja") {
       // un reembolso solo da de baja si ese pago era lo único que lo hacía miembro
-      if (x.pago) { m.pagos = m.pagos.filter((p) => p !== x.pago); if (m.pagos.length || m.origen.split("+").some((o) => o !== "whop")) return; }
-      m.activo = false; m.corte = Date.parse(x.fecha) || this.ahora();
+      if (x.pago) { m.pagos = m.pagos.filter((p) => p !== x.pago); m.cuotas = m.cuotas.filter((c) => c.pago !== x.pago); if (m.pagos.length || m.origen.split("+").some((o) => o !== "whop")) return; }
+      m.activo = false; m.corte = Date.parse(x.fecha) || this.ahora(); m.baja = String(x.motivo || "");
     } else if (m && x.tipo === "salir") m.salio = Date.parse(x.fecha) || this.ahora(); // cierra las sesiones abiertas (en todos sus aparatos), no los links que todavía no vencen
     else if (m && x.tipo === "entro") m.ultimoAcceso = x.fecha;
   }
@@ -168,6 +169,25 @@ export class Miembros {
     try { await fsp.appendFile(this.archivo, linea + "\n"); } catch (e) { this.tam -= n; throw e; }
   }
   get(correo) { const m = this.mapa.get(normCorreo(correo)); return m && m.activo ? m : null; }
+  /** Cómo va quien paga en cuotas: {pagadas, total, vence}. `cuotasDe(plan)` dice en cuántas cuotas es ese plan de Whop. null = no paga en cuotas. */
+  cuotas(m, cuotasDe, diasMs) {
+    if (!m?.cuotas?.length) return null;
+    const total = Math.max(...m.cuotas.map((c) => Number(cuotasDe(c.plan)) || 1));
+    if (total < 2) return null;
+    const pagadas = m.cuotas.length;
+    return { pagadas: Math.min(pagadas, total), total, vence: pagadas >= total ? 0 : Math.max(...m.cuotas.map((c) => c.t)) + diasMs };
+  }
+  /** Miembros activos que entraron solo por Whop, pagan en cuotas y ya se les pasó la fecha (con los días de gracia) de la siguiente.
+   *  Quien además viene de Skool o de una venta cerrada a mano no entra aquí: eso lo ve el equipo. */
+  cuotasVencidas(cuotasDe, diasMs) {
+    const ahora = this.ahora(), out = [];
+    for (const m of this.mapa.values()) {
+      if (!m.activo || m.origen !== "whop") continue;
+      const c = this.cuotas(m, cuotasDe, diasMs);
+      if (c && c.vence && ahora > c.vence) out.push({ correo: m.correo, ...c });
+    }
+    return out;
+  }
   lista() { return [...this.mapa.values()].sort((a, b) => String(b.desde).localeCompare(String(a.desde))); }
   contar() { const c = { total: 0, basico: 0, premium: 0, vip: 0 }; for (const m of this.mapa.values()) if (m.activo) { c.total++; c[m.nivel]++; } return c; }
 

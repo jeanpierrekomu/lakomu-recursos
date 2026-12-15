@@ -18,7 +18,7 @@ import { Recordatorios } from "./recordatorio.mjs";
 import { BotWhatsapp } from "./whatsapp.mjs";
 import { Visitas, contactosDeLista, totalDeLista, resumen, diaLima, PERIODOS, fichas } from "./metricas.mjs";
 import { Vip, cobrosVip, verificarWhop, leerPago, marcarBrevo, crearCheckout } from "./vip.mjs";
-import { planesOferta, horasOferta, estadoOferta, cuposTomados } from "./oferta.mjs";
+import { planesOferta, horasOferta, estadoOferta, cuposTomados, cobroOferta } from "./oferta.mjs";
 import { Miembros, NIVELES, nivelValido, normCorreo, archivoValido, mandarAcceso, cookieSesion } from "./miembros.mjs";
 import { Juego, RANGOS, nombreCorto, KASAS } from "./juego.mjs";
 
@@ -470,11 +470,13 @@ export async function crearApp(env = process.env, opciones = {}) {
           const u = ev.data?.user || {};
           // pago en cuotas: la segunda y la tercera cuota se anotan, pero la bienvenida solo sale con la primera
           const yaPagaba = Boolean(miembros.get(x.correo)?.pagos?.length);
-          await miembros.anotar({ tipo: "alta", correo: x.correo, nombre: String(u.name || u.username || "").slice(0, 120), nivel: "premium", origen: "whop", pago: x.pago, monto: x.monto, moneda: x.moneda });
-          log.info?.(`membresía: ${yaPagaba ? "otra cuota" : "alta"} por Whop (${x.pago}, ${x.monto ?? "?"} ${x.moneda})`);
+          // se le había cortado el acceso por no pagar la cuota y ahora la pagó: vuelve a entrar (con un link nuevo, sin repetir la bienvenida)
+          const vuelve = !yaPagaba && miembros.mapa.get(x.correo)?.baja === "cuota";
+          await miembros.anotar({ tipo: "alta", correo: x.correo, nombre: String(u.name || u.username || "").slice(0, 120), nivel: "premium", origen: "whop", pago: x.pago, plan: x.plan, monto: x.monto, moneda: x.moneda });
+          log.info?.(`membresía: ${yaPagaba ? "otra cuota" : vuelve ? "pagó la cuota vencida y vuelve a entrar" : "alta"} por Whop (${x.pago}, ${x.monto ?? "?"} ${x.moneda})`);
           if (!yaPagaba) {
-            const r = await enviarAcceso(miembros.get(x.correo), true);
-            if (r !== "ok") log.warn?.(`membresía ${x.pago}: no salió el correo de bienvenida (${r}); reenviarlo desde el panel`);
+            const r = await enviarAcceso(miembros.get(x.correo), !vuelve);
+            if (r !== "ok") log.warn?.(`membresía ${x.pago}: no salió el correo ${vuelve ? "con su link" : "de bienvenida"} (${r}); reenviarlo desde el panel`);
           }
         }
         await vip.anotar({ tipo: "aviso", aviso });
@@ -538,6 +540,26 @@ export async function crearApp(env = process.env, opciones = {}) {
     apiUrl: cola.brevo.apiUrl, apiKey: cola.brevo.apiKey, responder: cfg.legal?.contacto || "",
     remitente: /^[^@\s]+@[^@\s]+$/.test(remitenteMiembros) ? { email: remitenteMiembros, name: env.MIEMBROS_REMITENTE_NOMBRE || "La Komu" } : null,
   };
+  // Pago en cuotas (una por mes): si la siguiente no llega, se corta el acceso. Los días se cuentan desde el último pago:
+  // MEMBRESIA_CUOTA_DIAS (31) + MEMBRESIA_GRACIA_DIAS (5, por si Whop reintenta el cobro o el aviso se demora).
+  const planCuotas = new Map();
+  for (const pl of cfg.oferta?.planes || []) { const c = cobroOferta(env, pl.id), n = Math.floor(Number(pl.cuotas) || 1); if (c?.plan && n > 1) planCuotas.set(c.plan, n); }
+  const cuotasDe = (plan) => planCuotas.get(plan) || 1;
+  const numDias = (v, def) => { const n = Number(v); return Number.isFinite(n) && n >= 0 && String(v ?? "").trim() !== "" ? n : def; };
+  const cuotaMs = (numDias(env.MEMBRESIA_CUOTA_DIAS, 31) + numDias(env.MEMBRESIA_GRACIA_DIAS, 5)) * 86400000;
+  async function revisarCuotas() {
+    if (!planCuotas.size) return 0;
+    await miembros.refrescar();
+    const vencidas = miembros.cuotasVencidas(cuotasDe, cuotaMs);
+    for (const v of vencidas) {
+      await miembros.anotar({ tipo: "baja", correo: v.correo, motivo: "cuota" });
+      log.warn?.(`membresía: se cortó el acceso de un miembro por cuota vencida (pagó ${v.pagadas} de ${v.total}); vuelve solo cuando pague la siguiente`);
+    }
+    return vencidas.length;
+  }
+  await revisarCuotas().catch((e) => log.warn?.("membresía: no se pudieron revisar las cuotas: " + e.message));
+  const relojCuotas = setInterval(() => { revisarCuotas().catch((e) => log.warn?.("membresía: no se pudieron revisar las cuotas: " + e.message)); }, 3600 * 1000);
+  relojCuotas.unref?.();
   if (membresiaWhop.size && !brevoMiembros.remitente) log.warn?.("Miembros: falta MIEMBROS_REMITENTE (o RECORDATORIO_REMITENTE): nadie recibe el link para entrar");
   const sitioMiembros = () => (env.SITE_URL || "http://localhost:" + (process.env.PORT || 3000)).replace(/\/+$/, "");
   const linkEntrada = (correo, minutos) => `${sitioMiembros()}/miembros/entrar/?t=${miembros.enlace(correo, minutos)}`;
@@ -816,7 +838,7 @@ export async function crearApp(env = process.env, opciones = {}) {
     { const a = autorizado(req); if (a !== true) { req.resume(); return rechazoAdmin(res, a); } }
     await miembros.refrescar();
     await juego.refrescar();
-    const ficha = (m) => { const j = juego.estado(m.correo); return { correo: m.correo, nombre: m.nombre, nivel: m.nivel, origen: m.origen, activo: m.activo, desde: m.desde, ultimoAcceso: m.ultimoAcceso, pts: j.pts, rango: j.rango.n, racha: j.racha, vistas: j.vistas.length }; };
+    const ficha = (m) => { const j = juego.estado(m.correo); return { correo: m.correo, nombre: m.nombre, nivel: m.nivel, origen: m.origen, activo: m.activo, baja: m.activo ? "" : m.baja || "", cuotas: miembros.cuotas(m, cuotasDe, cuotaMs), desde: m.desde, ultimoAcceso: m.ultimoAcceso, pts: j.pts, rango: j.rango.n, racha: j.racha, vistas: j.vistas.length }; };
     if (p === "/api/admin/miembros") {
       if (req.method === "GET") {
         const a = await miembros.archivos();
@@ -1190,7 +1212,7 @@ export async function crearApp(env = process.env, opciones = {}) {
       clearTimeout(tope);
       recordatorios.parar();
       await bot.parar();
-      clearInterval(purga); clearInterval(limpieza);
+      clearInterval(purga); clearInterval(limpieza); clearInterval(relojCuotas);
       await cola.cerrar(Math.max(500, hasta + 2000 - Date.now())); // una vuelta a Brevo a medias se termina; lo demás queda en cola/
       await visitas.parar();
       server.closeAllConnections?.(); // lo que siga abierto (una conexión colgada) no frena la salida
@@ -1207,8 +1229,8 @@ export async function crearApp(env = process.env, opciones = {}) {
   server.headersTimeout = 66000;
   // cerrar(): el cierre inmediato de las pruebas. Corta también las conexiones keep-alive (si no, una que estaba en uso al cerrar
   // deja vivo el proceso de la prueba ~65 s, lo que dura keepAliveTimeout).
-  const cerrar = () => { cola.parar(); visitas.parar(); recordatorios.parar(); bot.parar(); clearInterval(purga); clearInterval(limpieza); server.close(); server.closeAllConnections?.(); };
-  return { server, cola, ctx, visitas, recordatorios, reparto, bot, miembros, juego, apagar, cerrar };
+  const cerrar = () => { cola.parar(); visitas.parar(); recordatorios.parar(); bot.parar(); clearInterval(purga); clearInterval(limpieza); clearInterval(relojCuotas); server.close(); server.closeAllConnections?.(); };
+  return { server, cola, ctx, visitas, recordatorios, reparto, bot, miembros, juego, revisarCuotas, apagar, cerrar };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

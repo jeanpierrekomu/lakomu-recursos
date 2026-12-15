@@ -1005,7 +1005,7 @@
     "ahorro": "50 % menos",
     "boton": "Quiero entrar a La Komu",
     "planesTitulo": "Elige cómo pagar",
-    "_notaPlanes": "pedido de Hugo (14-dic): 1 pago de US$ 300, 2 cuotas de US$ 150 o 3 cuotas de US$ 110. Cada plan lleva a su cobro de Whop: MEMBRESIA_LINK (1 pago), MEMBRESIA_LINK_2 y MEMBRESIA_LINK_3 (plan_… o link de Whop). Un plan sin cobro no sale. Falta confirmar con Rodrigo cada cuánto se cobra cada cuota (aquí dice una por mes)",
+    "_notaPlanes": "pedido de Hugo (14-dic): 1 pago de US$ 300, 2 cuotas de US$ 150 o 3 cuotas de US$ 110. Cada plan lleva a su cobro de Whop: MEMBRESIA_LINK (1 pago), MEMBRESIA_LINK_2 y MEMBRESIA_LINK_3 (plan_… o link de Whop). Un plan sin cobro no sale. Confirmado por Hugo (14-dic): una cuota por mes, y si no se paga se corta el acceso (\"cuotas\" en cada plan dice cuántas son; los días van en MEMBRESIA_CUOTA_DIAS y MEMBRESIA_GRACIA_DIAS)",
     "planes": [
       {
         "id": "1",
@@ -1019,6 +1019,7 @@
       {
         "id": "2",
         "titulo": "2 cuotas",
+        "cuotas": 2,
         "precio": "US$ 150",
         "detalle": "Hoy US$ 150 y el otro mes US$ 150 · total US$ 300",
         "boton": "Pagar la primera cuota · US$ 150",
@@ -1027,6 +1028,7 @@
       {
         "id": "3",
         "titulo": "3 cuotas",
+        "cuotas": 3,
         "precio": "US$ 110",
         "detalle": "Hoy US$ 110 y 2 cuotas más, una por mes · total US$ 330",
         "boton": "Pagar la primera cuota · US$ 110",
@@ -1103,11 +1105,11 @@
     "preguntas": [
       {
         "p": "¿Qué pasa después de pagar?",
-        "r": "Te llega un correo con tu link para entrar a la aldea, la zona de miembros de La Komu. Entras sin contraseña y ahí están tus clases, el reto y tus beneficios"
+        "r": "Te llega un correo con tu link para entrar a la zona de miembros de La Komu. Entras sin contraseña y ahí están tus clases, el reto y tus beneficios"
       },
       {
         "p": "¿Puedo pagar en cuotas?",
-        "r": "Sí. Puedes pagar en 2 cuotas de US$ 150 o en 3 cuotas de US$ 110, una por mes. Lo eliges arriba, antes de pagar, y entras desde la primera cuota",
+        "r": "Sí. Puedes pagar en 2 cuotas de US$ 150 o en 3 cuotas de US$ 110, una por mes. Lo eliges arriba, antes de pagar, y entras desde la primera cuota. Si una cuota no se paga, tu acceso se pausa hasta que la pagues",
         "si": "planes"
       },
       {
