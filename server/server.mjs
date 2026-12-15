@@ -193,6 +193,10 @@ export async function crearApp(env = process.env, opciones = {}) {
     pausa: rango(env.WHATSAPP_BOT_PAUSA, [20, 40]).map((x) => x * 1000),
     porHora: Number(env.WHATSAPP_BOT_POR_HORA) || 40,
     horario: String(env.WHATSAPP_BOT_HORARIO || "").trim().toLowerCase() === "siempre" ? null : rango(env.WHATSAPP_BOT_HORARIO, [9, 24]),
+    // 14-dic (Hugo): en los números de WHATSAPP_BOT_SIN_REGISTRO (el 906, LAKOMUOFI) a quien escribe sin estar registrado se le manda
+    // la bienvenida con el grupo 1 de Emprendedor o de Inversionista (nunca Ahorrador). En el 989 (LakomuBot, de Rodrigo) nunca.
+    gruposSinRegistro: String(env.WHATSAPP_BOT_SIN_REGISTRO || "").split(",").map((x) => x.trim()).includes(n.sesion)
+      ? String(env.WHATSAPP_BOT_SIN_REGISTRO_GRUPOS || "emprendedor 1,inversionista 1").split(",") : [],
   }));
   const bot = bots[0];
   for (const b of bots) { await b.iniciar(); if (!opciones.sinWorker && b.activo()) b.arrancar(); }

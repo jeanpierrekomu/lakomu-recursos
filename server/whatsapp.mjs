@@ -184,7 +184,7 @@ export class BotWhatsapp {
    */
   constructor({ dir, wazend = {}, brevo = {}, prendido = false, excluir = [], sitio, corte, firma = FIRMA_989, log = console, fetchImpl = fetch,
     ahora = () => Date.now(), dormir = (ms) => new Promise((r) => setTimeout(r, ms)), pausa = [5000, 12000], timeoutMs = 30000,
-    porHora = Infinity, horario = null, sufijo = "" }) {
+    porHora = Infinity, horario = null, sufijo = "", gruposSinRegistro = [] }) {
     // Cada número (sesión de Wazend) tiene su propio archivo y su propio candado: el primero usa los nombres de siempre.
     const suf = sufijo ? "-" + String(sufijo).replace(/[^\w-]/g, "_") : "";
     this.archivo = path.join(dir, `whatsapp-bot${suf}.json`);
@@ -206,8 +206,11 @@ export class BotWhatsapp {
     this.porHora = porHora > 0 ? porHora : Infinity;
     this.horario = Array.isArray(horario) && horario.length === 2 ? horario : null;
     this.envios = [];              // fechas de los mensajes de la última hora
+    // 14-dic (Hugo): en el 906, a quien escribe sin estar registrado se le manda igual la bienvenida, con el link a uno de
+    // estos grupos (siempre el mismo para el mismo número). Vacío = no se le responde (el 989, que es el número de Rodrigo).
+    this.gruposSinRegistro = (gruposSinRegistro || []).map((g) => String(g).trim()).filter(Boolean);
     this.id = crypto.randomBytes(6).toString("hex"); // este contenedor, para el candado
-    this.datos = { bienvenidas: 0, segundos: 0, recuperados: 0, hechos: {} }; // hechos: hash(número) -> { b, s, r } (fechas), sin datos personales
+    this.datos = { bienvenidas: 0, segundos: 0, recuperados: 0, sinRegistro: 0, hechos: {} }; // hechos: hash(número) -> { b, s, r } (fechas), sin datos personales
     this.cacheLid = new Map();     // chat @lid -> número
     this.cacheBrevo = new Map();   // número -> { hasta, contacto | null }
     this.vistos = new Map();       // chat -> { msg, hasta }: último mensaje ya revisado sin nada que hacer
@@ -236,6 +239,11 @@ export class BotWhatsapp {
     return this.envios.length < this.porHora;
   }
 
+  /** Números del equipo que no deben recibir nada aunque no estén en Brevo (WHATSAPP_BOT_EXCLUIR acepta también números). */
+  excluidoNum(num) {
+    return [...this.excluir].some((x) => /^\d{9,}$/.test(x) && x.slice(-9) === num.slice(-9));
+  }
+
   configurado() {
     return Boolean(this.wz.baseUrl && this.wz.apiKey && this.wz.sesion && this.brevo.apiKey && this.brevo.listId);
   }
@@ -247,7 +255,7 @@ export class BotWhatsapp {
   async iniciar() {
     try {
       const d = JSON.parse(await fs.readFile(this.archivo, "utf8"));
-      if (d && typeof d === "object" && !Array.isArray(d)) this.datos = { bienvenidas: Number(d.bienvenidas) || 0, segundos: Number(d.segundos) || 0, recuperados: Number(d.recuperados) || 0, hechos: d.hechos && typeof d.hechos === "object" ? d.hechos : {} };
+      if (d && typeof d === "object" && !Array.isArray(d)) this.datos = { bienvenidas: Number(d.bienvenidas) || 0, segundos: Number(d.segundos) || 0, recuperados: Number(d.recuperados) || 0, sinRegistro: Number(d.sinRegistro) || 0, hechos: d.hechos && typeof d.hechos === "object" ? d.hechos : {} };
     } catch (e) { if (e.code !== "ENOENT") this.log.error("whatsapp: whatsapp-bot.json no se pudo leer, se empieza vacío:", e.message); }
   }
 
@@ -387,9 +395,15 @@ export class BotWhatsapp {
       const nuestro = (marca) => msgs.filter((m) => m.fromMe && String(m.body || "").includes(marca));
       const bienv = nuestro(MARCA_LINK);              // ya tiene el link de su grupo (bienvenida o respuesta de recuperado)
       const recuperado = nuestro(MARCA_RECUP).length > 0; // Rodrigo le escribió primero el 12-dic
-      const reg = await this.registrado(num);
+      let reg = await this.registrado(num);
+      let sinRegistro = false;
+      if (!reg && this.gruposSinRegistro.length && num.length >= 9 && !this.excluidoNum(num)) {
+        const n = parseInt(hash(num).slice(0, 8), 16) % this.gruposSinRegistro.length;
+        reg = { correo: null, attrs: { GRUPO: this.gruposSinRegistro[n] } }; // sin nombre: «hola 👋 qué bueno que me escribiste…»
+        sinRegistro = true;
+      }
       if (!reg) {
-        if (!this.avisados.has(num)) { this.avisados.add(num); this.log.info(`whatsapp: escribió un número que no está registrado con ese WhatsApp (…${num.slice(-4)}): lo atiende una persona`); }
+        if (!this.avisados.has(num)) { this.avisados.add(num); this.log.info(`whatsapp: ${this.wz.sesion}: escribió un número que no está registrado con ese WhatsApp (…${num.slice(-4)}): lo atiende una persona`); }
         this.vistos.set(chatId, { msg: idMsg, hasta: this.ahora() + 120000 });
         continue;
       }
@@ -413,11 +427,11 @@ export class BotWhatsapp {
         if (r !== "ya_estaba") this.envios.push(this.ahora());
         this.fallos.delete(num);
         const hecho = this.datos.hechos[h] || (this.datos.hechos[h] = {});
-        if (que === "bienvenida") { if (!hecho.b) this.datos.bienvenidas++; hecho.b = this.ahora(); }
+        if (que === "bienvenida") { if (!hecho.b) { this.datos.bienvenidas++; if (sinRegistro) this.datos.sinRegistro++; } hecho.b = this.ahora(); }
         else if (que === "link (recuperado)") { if (!hecho.r) this.datos.recuperados++; hecho.r = this.ahora(); }
         else { if (!hecho.s) this.datos.segundos++; hecho.s = this.ahora(); }
         await this.guardar();
-        this.log.info(`whatsapp: ${que} → …${num.slice(-4)} (${r})`);
+        this.log.info(`whatsapp: ${this.wz.sesion}: ${que}${sinRegistro ? " (sin registro, " + reg.attrs.GRUPO + ")" : ""} → …${num.slice(-4)} (${r})`);
       } catch (e) {
         this.fallos.set(num, (this.fallos.get(num) || 0) + 1);
         this.log.warn(`whatsapp: no salió la ${que} a …${num.slice(-4)} (intento ${this.fallos.get(num)}/5): ${e.message}`);
@@ -447,6 +461,6 @@ export class BotWhatsapp {
   estado() {
     if (!this.configurado()) return "sin configurar";
     if (!this.prendido) return "apagado";
-    return { numero: this.wz.sesion, bienvenidas: this.datos.bienvenidas, recuperados: this.datos.recuperados, mensajes2: this.datos.segundos, sesion: this.sesionOk === null ? "sin revisar" : this.sesionOk ? "conectada" : "desconectada", ultimaHora: this.envios.filter((t) => t > this.ahora() - 3600000).length, enHorario: this.enHorario(), ultimaVuelta: this.ultima, corte: this.ahora() >= this.corte };
+    return { numero: this.wz.sesion, bienvenidas: this.datos.bienvenidas, sinRegistro: this.datos.sinRegistro, recuperados: this.datos.recuperados, mensajes2: this.datos.segundos, sesion: this.sesionOk === null ? "sin revisar" : this.sesionOk ? "conectada" : "desconectada", ultimaHora: this.envios.filter((t) => t > this.ahora() - 3600000).length, enHorario: this.enHorario(), ultimaVuelta: this.ultima, corte: this.ahora() >= this.corte };
   }
 }

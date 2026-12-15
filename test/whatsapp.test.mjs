@@ -324,3 +324,47 @@ test("bot (14-dic): un número que Brevo rechaza con 400 no traba a los demás",
   assert.deepEqual(f.enviados.map((e) => e.chatId), ["51911111111@c.us"]);
   assert.equal(b.ultima.ok, true);
 });
+
+test("bot (14-dic): en el 906, al que escribe sin registro le llega la bienvenida con el grupo 1 de Emprendedor o Inversionista", async () => {
+  const f = falso({ registrados: { "51911111111": ana } });
+  const nuevos = ["51900000001", "51900000002", "51900000003", "51900000004", "51900000005", "51900000006"];
+  for (const n of nuevos) f.escribe(n + "@c.us", "voy");
+  f.escribe("51911111111@c.us", "hola");
+  f.escribe("51999999999@c.us", "hola, soy del equipo");
+  const b = await bot(f, { gruposSinRegistro: ["emprendedor 1", "inversionista 1"], excluir: ["equipo@lakomu.org", "999999999"] });
+  await b.vuelta();
+  const sin = f.enviados.filter((e) => nuevos.includes(e.chatId.split("@")[0]));
+  assert.equal(sin.length, 6);
+  for (const e of sin) {
+    assert.ok(e.text.startsWith("hola 👋 qué bueno que me escribiste"), "sin nombre");
+    assert.ok(/\/grupo\/(emprendedor|inversionista)%201/.test(e.text), e.text);
+    assert.ok(!e.text.includes("ahorrador"));
+  }
+  assert.ok(new Set(sin.map((e) => e.text.match(/grupo\/(\w+)/)[1])).size === 2, "se reparten entre los 2 grupos");
+  assert.ok(f.enviados.find((e) => e.chatId === "51911111111@c.us").text.includes("/grupo/emprendedor%201"), "el registrado sigue con su grupo");
+  assert.ok(!f.enviados.some((e) => e.chatId === "51999999999@c.us"), "excluido por número");
+  assert.equal(b.estado().sinRegistro, 6);
+  // el mismo número cae siempre en el mismo grupo, y con «sí» le llega la tarea sin nombre
+  const b2 = await bot(falso(), { gruposSinRegistro: ["emprendedor 1", "inversionista 1"] });
+  f.escribe("51900000001@c.us", "sí");
+  await b.vuelta();
+  const ult = f.enviados[f.enviados.length - 1];
+  assert.equal(ult.chatId, "51900000001@c.us");
+  assert.ok(ult.text.startsWith("genial 🙌"));
+  await b2.parar();
+
+  // sin la opción (el 989), al no registrado no se le responde
+  const g = falso(); g.escribe("51900000001@c.us", "voy");
+  const b3 = await bot(g);
+  await b3.vuelta();
+  assert.equal(g.enviados.length, 0);
+});
+
+test("bot (14-dic): WHATSAPP_BOT_SIN_REGISTRO solo prende la respuesta a no registrados en ese número", async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "bot-sr-"));
+  const app = await crearApp({ DATA_DIR: dir, MODO: "prueba", WAZEND_APIKEY: "llave", BREVO_API_KEY: "k", BREVO_LIST_ID: "45", WHATSAPP_BOT: "prendido",
+    WAZEND_SESSION: "LakomuBot", WAZEND_SESSION_2: "LAKOMUOFI", WHATSAPP_BOT_SIN_REGISTRO: "LAKOMUOFI" }, { log: silencio, sinWorker: true });
+  assert.deepEqual(app.bots[0].gruposSinRegistro, []);
+  assert.deepEqual(app.bots[1].gruposSinRegistro, ["emprendedor 1", "inversionista 1"]);
+  app.cerrar();
+});
