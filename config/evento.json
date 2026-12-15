@@ -1268,7 +1268,379 @@
       }
     ],
     "retoKasa": {
-      "_leeme": "Reto por kasa (pedido de Rodrigo, 2026-12-14): cada persona ve el checklist de su kasa. El de inversionista sale del Google Doc «Inversionista en 7 minutos» de Rodrigo; las clases de cada paso las eligió Hugo (falta que Rodrigo las vea). Una kasa sin checklist ve el reto del curso (miembros.reto). Los ids no se cambian: son lo que queda guardado de cada persona.",
+      "_leeme": "Reto por kasa (pedido de Rodrigo, 2026-12-14): cada persona ve el checklist de su kasa. Salen de los Google Docs de Rodrigo «Ahorrador en 7 minutos», «Emprendedor en 7 minutos» e «Inversionista en 7 minutos»; las clases de cada paso las eligió Hugo (falta que Rodrigo las vea). Una kasa sin checklist ve el reto del curso (miembros.reto). Los ids no se cambian: son lo que queda guardado de cada persona.",
+      "ahorrador": {
+        "titulo": "Ahorrador en 7 minutos",
+        "bajada": "Tu checklist para dejar de terminar el mes en cero, aunque ganes S/ 1.500 al mes",
+        "texto": "La plata no se controla con fuerza de voluntad: se controla con un **sistema**. No necesitas hacerlo perfecto: solo seguir el orden y marcar cada casilla cuando la cumplas.",
+        "secciones": [
+          {
+            "titulo": "Antes de empezar: mira tu realidad",
+            "items": [
+              {
+                "id": "aho-base-saldo",
+                "texto": "Abre la app de tu banco y anota tu **saldo de hoy**: S/ ____"
+              },
+              {
+                "id": "aho-base-estado",
+                "texto": "Descarga tu **estado de cuenta del último mes** y tu historial de Yape o Plin"
+              },
+              {
+                "id": "aho-base-dia",
+                "texto": "Elige un día de la semana para revisar tu plata (10 minutos, no más)"
+              },
+              {
+                "id": "aho-base-gustitos",
+                "texto": "Recuerda: esto no es para dejar de darte gustitos, es para que tus gustitos no te dejen misio"
+              }
+            ],
+            "clases": [
+              {
+                "curso": "camino-al-millon",
+                "leccion": "5583fa1b8d6e4b72ab61f844474af246"
+              },
+              {
+                "curso": "tutorial-de-pablo",
+                "leccion": "a8649a2e1d0141a89d308170484641ad"
+              }
+            ]
+          },
+          {
+            "titulo": "Paso 1: ¿en qué se me va?",
+            "texto": "**Gastos hormiga:** gastos chiquitos que haces casi sin darte cuenta y que se repiten casi todos los días: el cafecito, la gaseosa, el piqueo de la carretilla, el taxi de 5 cuadras, la suscripción que ya no usas. Solos no parecen nada. Juntos, a fin de mes, son un montón.\n\nPuedes registrar tus gastos de tres formas. Elige una:\n\n- **[Pablo](https://usapablo.com)** (nuestro asistente con IA por WhatsApp): le mandas tu gasto por audio, con una foto del voucher o por mensaje, y él lo registra, te dice a dónde se va tu plata y te ayuda a armar tu presupuesto. Igual tienes que acordarte de escribirle: ponte una alarma en la noche las primeras semanas\n- **[La plantilla básica de Excel de La Komu](https://drive.google.com/file/d/1kH315GoJSLeWtm7H2tEmBz4gxWM6DUjj/view?usp=sharing):** ya viene armada, solo anotas fecha, gasto, categoría y monto. Es la que más rápido se abandona si te da flojera abrir la compu\n- **Las notas del cel o una libreta:** cero fricción, lo anotas apenas pagas. Al final de la semana tienes que sumar todo a mano\n\n**En simple:** usa la que te dé menos flojera. El mejor método es el que sí usas los 7 días.",
+            "items": [
+              {
+                "id": "aho-va-7dias",
+                "texto": "Anota **todo lo que gastes por 7 días**: desde tu pasaje hasta el yape de tu pan con pollo (puedes hacerlo mientras avanzas con los siguientes pasos)"
+              },
+              {
+                "id": "aho-va-repetidos",
+                "texto": "Revisa tu estado de cuenta y tu Yape o Plin y **marca los pagos chiquitos que se repiten**"
+              },
+              {
+                "id": "aho-va-categorias",
+                "texto": "Agrupa tus gastos en categorías: comida fuera, delivery, transporte, suscripciones, antojos y otros"
+              },
+              {
+                "id": "aho-va-suma",
+                "texto": "Suma tus gastos hormiga de la semana: S/ ____ × 4 = S/ ____ al mes · × 12 = S/ ____ al año"
+              }
+            ],
+            "clases": [
+              {
+                "curso": "camino-al-millon",
+                "leccion": "c86da058a4b34fef8e2c40b5548fa0d6"
+              },
+              {
+                "curso": "salvando-al-chancho",
+                "leccion": "c538249148ce4015a67947c4b8da4602"
+              }
+            ]
+          },
+          {
+            "titulo": "Paso 2: ¿qué corto?",
+            "texto": "Sin dejar de vivir. Si después de pensarlo igual lo compras, está bien: lo importante es esa lucha interna, porque ahí es donde empiezas a mandar tú y no el antojo.\n\n**Haz la cuenta:** S/ 5 al día en antojos son S/ 150 al mes y S/ 1.800 al año. No es que no te alcance: es que se te va de a poquitos.",
+            "items": [
+              {
+                "id": "aho-corto-limite",
+                "texto": "Ponte un **límite semanal** para tus gastos hormiga: S/ ____ (y trata de respetarlo)"
+              },
+              {
+                "id": "aho-corto-alternativa",
+                "texto": "Busca **1 alternativa** para tu gasto hormiga más grande (por ejemplo: café de la esquina → café en táper; taxi corto → caminar o bus)"
+              },
+              {
+                "id": "aho-corto-suscripciones",
+                "texto": "Revisa tus **suscripciones** y cancela las que no usaste el último mes (sin asco)"
+              },
+              {
+                "id": "aho-corto-preguntas",
+                "texto": "Antes de comprar algo «inofensivo», hazte 3 preguntas: ¿vine con esa intención o solo lo vi y me provocó? ¿Esta compra me acerca o me aleja de mi meta? ¿Si no lo hubiera visto, igual lo querría?"
+              }
+            ],
+            "clases": [
+              {
+                "curso": "salvando-al-chancho",
+                "leccion": "915e5bcf01d24c1491c718c0d8313711"
+              },
+              {
+                "curso": "salvando-al-chancho",
+                "leccion": "bc5275c3ed044516ad7028c36247c66d"
+              }
+            ]
+          },
+          {
+            "titulo": "Paso 3: ¿cuánto ahorro?",
+            "texto": "Págate primero. **Colchón de emergencia:** plata guardada solo para imprevistos (te enfermas, se malogra el cel, te quedas sin chamba). No es para viajes ni para el iPhone: es lo que hace que un mal mes no se convierta en una deuda.",
+            "items": [
+              {
+                "id": "aho-cuanto-monto",
+                "texto": "Elige un **10 % de tus ingresos** (o empieza con lo que puedas) y escríbelo: «voy a ahorrar S/ ____ cada mes». El mismo monto, todos los meses, pase lo que pase"
+              },
+              {
+                "id": "aho-cuanto-meta",
+                "texto": "Escribe tu **meta**: ¿para qué?, ¿cuánto? y ¿para cuándo?"
+              },
+              {
+                "id": "aho-cuanto-colchon",
+                "texto": "Tu primera meta es tu **colchón de emergencia**: 3 meses de tus gastos básicos = S/ ____"
+              },
+              {
+                "id": "aho-cuanto-alarma",
+                "texto": "Pon una **alarma el día que te pagan**: lo primero que haces es mover tu ahorro. Lo que sobra se gasta, no al revés"
+              }
+            ],
+            "clases": [
+              {
+                "curso": "camino-al-millon",
+                "leccion": "e4585c697d534e66a2ed01835cda9dcd"
+              },
+              {
+                "curso": "salvando-al-chancho",
+                "leccion": "f9c0fc2bf9dd4accb785ef5410e96334"
+              }
+            ]
+          },
+          {
+            "titulo": "Paso 4: ¿dónde lo guardo?",
+            "texto": "Ahorro que ves todos los días, se gasta. Por eso va en una **cuenta aparte**, que no sea la de tu tarjeta de débito y que además te pague intereses. Cuatro opciones en soles (tasas revisadas en comparativas de noviembre de 2026; confírmalas en la app antes de abrir):\n\n- **Pibank** (de Banco Pichincha): 5 % TREA, sin monto mínimo ni costo de mantenimiento, todo desde la app. No tiene tarjeta de débito ni retiros en cajero: para usar tu plata la transfieres a tu otra cuenta (para ahorrar, eso es una ventaja)\n- **Santander Consumer** (Cuenta Imparable): 5,10 % TREA desde S/ 500 (campaña hasta el 30 de abril de 2027) y la abres 100 % online. Es una tasa de campaña: revisa cuál queda después\n- **Alfin Banco** (ahorro digital): de 4,5 % a 4,8 % TREA según tu saldo, todo desde la app y con depósitos sin costo. Si tu saldo baja de S/ 100, te cobran mantenimiento\n- **Compartamos Banco** (cuenta Wow): 4,6 % TREA (campaña), sin monto de apertura, y puedes depositar en agentes y agencias. Te cobran S/ 6 si tu saldo del mes está debajo de S/ 300\n\n**En simple:** ¿lo más fácil y sin mínimo? Pibank. ¿Ya tienes S/ 500 para empezar? Santander Consumer. ¿Prefieres depositar en efectivo? Compartamos.\n\n**TREA:** la tasa que de verdad ganas en un año, ya con comisiones y gastos incluidos. Sirve para comparar cuentas entre sí.\n\n**Regla de oro:** no necesitas ganar más para empezar a ahorrar. Necesitas saber a dónde se va lo que ya ganas.\n\n**Bonus, tips que a Rodrigo le funcionan:**\n\n- Haz tu **lista antes de ir al súper**: compras menos cosas que no necesitas y te demoras menos\n- Guarda tus **monedas** en una alcancía al final del día: así como hay gastos hormiga, hay ahorros hormiga\n- Ahorra **con alguien**: cuéntale tu meta a un amigo o a tu kasa. Ahorrar solo es como ir al gimnasio solo: dura hasta febrero",
+            "items": [
+              {
+                "id": "aho-donde-cuenta",
+                "texto": "Elige tu cuenta"
+              },
+              {
+                "id": "aho-donde-fsd",
+                "texto": "Antes de abrirla, revisa que la entidad sea **miembro del Fondo de Seguro de Depósitos** ([fsd.org.pe](https://fsd.org.pe)): protege tus ahorros hasta un tope por persona y por entidad"
+              },
+              {
+                "id": "aho-donde-abre",
+                "texto": "Ábrela con tu **DNI y tu correo** y, si tu banco lo permite, programa una transferencia automática el día que te pagan"
+              },
+              {
+                "id": "aho-donde-limite",
+                "texto": "Al final de cada semana, **revisa tu límite**: si lo cumples fácil, bájalo un poco; si te pasas siempre, súbelo un poquito"
+              },
+              {
+                "id": "aho-donde-mes",
+                "texto": "Cada mes, anota **cuánto más ahorraste** con tus nuevos hábitos. Ver ese número es lo que te hace seguir"
+              }
+            ],
+            "clases": [
+              {
+                "curso": "salvando-al-chancho",
+                "leccion": "07cb88be3c264310939b55629b2e5e0a"
+              },
+              {
+                "curso": "salvando-al-chancho",
+                "leccion": "733395a1a6154ccd8ce43d1f3c8a6dd2"
+              },
+              {
+                "curso": "salvando-al-chancho",
+                "leccion": "25f8aad365c94a12a2643b815a4cecfa"
+              }
+            ]
+          }
+        ],
+        "ia": {
+          "titulo": "Hazlo guiado con tu IA",
+          "texto": "Copia este prompt, pégaselo a tu inteligencia artificial de preferencia (ChatGPT, Claude, Gemini u otra) y te guía por todo el camino.",
+          "prompt": "Actúa como mi guía para ordenar mi plata y empezar a ahorrar desde cero. Vivo en Perú y siento que termino el mes en cero sin saber en qué se me va. Vamos a seguir un método de 4 pasos. Llévame paso por paso, hazme una pregunta a la vez y no pases al siguiente paso hasta que yo te confirme que terminé el anterior.\n\nAntes de empezar: pregúntame cuánto gano al mes, cuánto tengo hoy en mi cuenta y si tengo deudas. Si tengo deudas con intereses altos (como tarjeta de crédito), ayúdame a ordenarlas también.\n\nPaso 1, ¿en qué se me va?: pídeme que anote todos mis gastos por 7 días, incluidos Yape y Plin. Cuando te los pase, agrúpalos por categoría, marca mis gastos hormiga (pequeños y repetidos) y calcula cuánto suman al mes y al año.\n\nPaso 2, ¿qué corto?: ayúdame a poner un límite semanal para mis gastos hormiga y a encontrar una alternativa más barata para los 3 más grandes, sin quitarme todos mis gustos. Pregúntame qué suscripciones tengo y cuáles no uso.\n\nPaso 3, ¿cuánto ahorro?: ayúdame a elegir un monto fijo mensual (alrededor del 10% de mis ingresos o lo que pueda) y a calcular mi colchón de emergencia de 3 meses de gastos básicos. Ayúdame a definir una meta con monto y fecha.\n\nPaso 4, ¿dónde lo guardo?: ayúdame a comparar cuentas de ahorro en soles en Perú (por ejemplo Pibank, Santander Consumer, Alfin Banco y Compartamos) según su TREA actual, monto mínimo y costos, y recuérdame verificar que la entidad sea miembro del Fondo de Seguro de Depósitos. Al final, resume mi plan en 4 líneas y propón cómo revisar mi avance cada semana.\n\nReglas: háblame simple, como a alguien que nunca ha hecho un presupuesto, y explica cada término. No me hagas sentir culpable por mis gastos: el objetivo es que tenga control, no que deje de vivir. Las tasas cambian: pídeme que las confirme en la app de cada entidad. Esto es educación financiera, no asesoría personalizada."
+        },
+        "nota": "Esto es educación financiera, no asesoría personalizada. Las tasas y condiciones de cada cuenta pueden cambiar: revísalas en la app o la web de la entidad antes de abrirla."
+      },
+      "emprendedor": {
+        "titulo": "Emprendedor en 7 minutos",
+        "bajada": "Tu checklist para conseguir tu primer cliente con IA, aunque no tengas capital ni dejes tu chamba",
+        "texto": "Un negocio no empieza con una idea genial: empieza con **alguien que te paga**. Por eso la regla de este checklist es una sola: vende antes de construir. No necesitas saberlo todo hoy ni hacerlo perfecto: solo seguir el orden y marcar cada casilla cuando la cumplas.",
+        "secciones": [
+          {
+            "titulo": "Antes de empezar: asegura tu base",
+            "items": [
+              {
+                "id": "emp-base-chamba",
+                "texto": "**No renuncies a tu chamba**: empieza en tus ratos libres y deja que tu negocio te demuestre que funciona"
+              },
+              {
+                "id": "emp-base-horas",
+                "texto": "Separa tus **horas fijas a la semana** para esto (con 5 horas ya empiezas)"
+              },
+              {
+                "id": "emp-base-colchon",
+                "texto": "Ten tu **colchón de emergencia**, aunque sea chiquito, para no depender de tu primera venta"
+              },
+              {
+                "id": "emp-base-experimento",
+                "texto": "Recuerda: tu primer negocio no tiene que ser tu negocio para siempre. Es tu primer experimento"
+              }
+            ],
+            "clases": [
+              {
+                "curso": "camino-al-millon",
+                "leccion": "918491ec8ce2417882e7e09343288c70"
+              },
+              {
+                "curso": "salvando-al-chancho",
+                "leccion": "7e0e38ca3c4047358b3e6a260a80a81e"
+              }
+            ]
+          },
+          {
+            "titulo": "Paso 1: ¿qué vendo?",
+            "texto": "Empieza con un servicio. **¿Por qué un servicio y no un producto?** Porque no necesitas capital, cobras antes de gastar y aprendes qué quiere tu cliente de verdad. El producto viene después.\n\nIdeas de servicios que hoy se hacen más rápido con IA: posts y diseños para negocios de tu barrio, manejo de redes sociales, edición de videos cortos, atención de WhatsApp para un negocio, CVs y cartas de presentación, clases o tutorías, ordenar el Excel o los reportes de una pyme.",
+            "items": [
+              {
+                "id": "emp-que-sabes",
+                "texto": "Escribe **3 cosas que sabes hacer** o que tus amigos y tu familia siempre te piden"
+              },
+              {
+                "id": "emp-que-problemas",
+                "texto": "Escribe **3 problemas** por los que la gente que conoces ya paga (o se queja)"
+              },
+              {
+                "id": "emp-que-una",
+                "texto": "Cruza las dos listas y **elige UNA cosa** que sabes hacer y que alguien pagaría"
+              },
+              {
+                "id": "emp-que-ia",
+                "texto": "Súmale IA: ¿cómo te ayuda la IA a hacerlo más rápido o mejor?"
+              }
+            ],
+            "clases": [
+              {
+                "curso": "salvando-al-chancho",
+                "leccion": "89c4f3eb83c043b0b3e27acb798824cb"
+              },
+              {
+                "curso": "masterclasses-especiales",
+                "leccion": "a06d6f14523b41d3bb972d46b81975d0"
+              },
+              {
+                "curso": "masterclasses-especiales",
+                "leccion": "fdf4c3aad74f4912b8e8b7adb2d6c17d"
+              }
+            ]
+          },
+          {
+            "titulo": "Paso 2: ¿a quién se lo vendo?",
+            "texto": "**Cliente ideal:** la persona a la que tu servicio le resuelve un problema que ya le duele, y que puede pagarlo. Si le hablas a todo el mundo, no le hablas a nadie.",
+            "items": [
+              {
+                "id": "emp-quien-frase",
+                "texto": "Escribe tu frase en 1 línea: «ayudo a ____ a ____ para que ____»"
+              },
+              {
+                "id": "emp-quien-lista",
+                "texto": "Haz una **lista de 20 personas o negocios** que conoces y que podrían necesitarlo"
+              },
+              {
+                "id": "emp-quien-habla",
+                "texto": "**Habla con 5** antes de crear nada. No les vendas: pregúntales «¿qué es lo que más te cuesta de ____?»"
+              },
+              {
+                "id": "emp-quien-palabras",
+                "texto": "Anota las **palabras exactas** que usan: así vas a escribir tu oferta"
+              }
+            ],
+            "clases": [
+              {
+                "curso": "camino-al-millon",
+                "leccion": "d9debb5cf69b4399a37bac11b63e1302"
+              },
+              {
+                "curso": "masterclasses-especiales",
+                "leccion": "12b3835cf0e944eda0da097977f68c14"
+              }
+            ]
+          },
+          {
+            "titulo": "Paso 3: ¿cuánto cobro y con qué lo hago?",
+            "texto": "Con estas herramientas gratis ya puedes empezar:\n\n- **ChatGPT, Claude o Gemini:** en su versión gratis te ayudan a escribir tu oferta y tus mensajes, a preparar el trabajo y a entregarlo más rápido. Revisa todo lo que te dan: la IA se equivoca y tu cliente te paga a ti, no a la IA\n- **Canva:** plantillas gratis para tu portafolio, tus posts y tus propuestas, desde el cel. Si usas la plantilla tal cual, tu trabajo se ve igual al de todos: personalízala\n- **WhatsApp Business:** gratis, con catálogo, mensajes de bienvenida, respuestas rápidas y etiquetas para ordenar a tus clientes. No lo uses para mandar el mismo mensaje a todos tus contactos: eso es spam, y se nota\n\n**En simple:** la IA te ayuda a hacer el trabajo, Canva a que se vea bien y WhatsApp Business a venderlo y cobrarlo.",
+            "items": [
+              {
+                "id": "emp-cuanto-referencia",
+                "texto": "Busca a **3 personas que ya hagan lo mismo** y anota cuánto cobran"
+              },
+              {
+                "id": "emp-cuanto-precio",
+                "texto": "Pon tu **precio**: empieza un poco debajo del promedio, pero **nunca gratis**"
+              },
+              {
+                "id": "emp-cuanto-oferta",
+                "texto": "Arma tu **oferta en 1 mensaje**: qué haces, en cuánto tiempo lo entregas, cuánto cuesta y qué pasa si no queda contento (por ejemplo: «si no te gusta, lo corrijo sin costo»)"
+              },
+              {
+                "id": "emp-cuanto-pago",
+                "texto": "Define cómo te pagan: para empezar, Yape o Plin. Cuando ya vendas seguido, sácate tu RUC en SUNAT"
+              }
+            ],
+            "clases": [
+              {
+                "curso": "camino-al-millon",
+                "leccion": "34efd6bbceb74f1396f9bec0ad81d9c0"
+              },
+              {
+                "curso": "talleres-komunitarios",
+                "leccion": "447ca70d387c494f8c5ca97ed581f44b"
+              }
+            ]
+          },
+          {
+            "titulo": "Paso 4: ¿cómo consigo mi primera venta?",
+            "texto": "Ya sabes qué vendes, a quién y cuánto cobras. Ahora, micropaso por micropaso.\n\n**Lo bueno y lo malo, sin adornos:** la mayoría te va a decir que no o no te va a responder, y eso es normal. Si de 20 mensajes sale 1 cliente, ya tienes algo que ninguna idea en un cuaderno te da: prueba de que alguien te paga.\n\n**Regla de oro:** vende antes de construir.",
+            "items": [
+              {
+                "id": "emp-venta-20",
+                "texto": "Manda tu oferta a las **20 personas de tu lista**, con un mensaje personal para cada una (nada de copiar y pegar)"
+              },
+              {
+                "id": "emp-venta-post",
+                "texto": "Haz **1 publicación** en tus redes contando qué ofreces y a quién ayudas"
+              },
+              {
+                "id": "emp-venta-seguimiento",
+                "texto": "A los 2 días, haz **seguimiento** a los que no respondieron (la mayoría de ventas salen del segundo mensaje)"
+              },
+              {
+                "id": "emp-venta-entrega",
+                "texto": "Cuando cierres tu primera venta, **entrega más de lo prometido**"
+              },
+              {
+                "id": "emp-venta-testimonio",
+                "texto": "Pídele un **testimonio** (una captura vale) y **1 recomendado**"
+              },
+              {
+                "id": "emp-venta-anota",
+                "texto": "Anota cada semana: mensajes enviados, respuestas, ventas y soles ganados"
+              },
+              {
+                "id": "emp-venta-repite",
+                "texto": "Repite cada semana y mejora tu mensaje según lo que te respondan"
+              }
+            ],
+            "clases": [
+              {
+                "curso": "salvando-al-chancho",
+                "leccion": "6c42129be63c4c0da2fa356bb8ee45e4"
+              },
+              {
+                "curso": "masterclasses-especiales",
+                "leccion": "d909e8761c5d497f8399bac9cf1cbff5"
+              },
+              {
+                "curso": "salvando-al-chancho",
+                "leccion": "bc5275c3ed044516ad7028c36247c66d"
+              }
+            ]
+          }
+        ],
+        "ia": {
+          "titulo": "Hazlo guiado con tu IA",
+          "texto": "Copia este prompt, pégaselo a tu inteligencia artificial de preferencia (ChatGPT, Claude, Gemini u otra) y te guía por todo el camino.",
+          "prompt": "Actúa como mi guía para conseguir mi primer cliente con un servicio, desde cero. Vivo en Perú, tengo trabajo o estudio y quiero empezar algo propio en mis ratos libres, sin capital. Vamos a seguir un método de 4 pasos con la regla \"vende antes de construir\". Llévame paso por paso, hazme una pregunta a la vez y no pases al siguiente paso hasta que yo te confirme que terminé el anterior.\n\nAntes de empezar: pregúntame cuántas horas a la semana tengo, a qué me dedico hoy y si tengo un colchón de emergencia.\n\nPaso 1, ¿qué vendo?: hazme preguntas para descubrir 3 cosas que sé hacer y 3 problemas por los que la gente de mi entorno paga. Ayúdame a elegir UN servicio y a ver cómo la IA me ayuda a hacerlo más rápido o mejor.\n\nPaso 2, ¿a quién?: ayúdame a escribir mi frase \"ayudo a ___ a ___ para que ___\", a armar una lista de 20 posibles clientes y a preparar 3 preguntas para conversar con 5 de ellos sin venderles.\n\nPaso 3, ¿cuánto cobro?: ayúdame a investigar precios de referencia, a poner mi primer precio y a escribir mi oferta en un solo mensaje de WhatsApp, con una garantía simple.\n\nPaso 4, ¿cómo vendo?: ayúdame a personalizar mi mensaje para cada persona de mi lista, a escribir el mensaje de seguimiento y a pedir un testimonio. Al final, resume mi plan en 4 líneas y dame una rutina semanal para medir mensajes, respuestas y ventas.\n\nReglas: háblame simple y directo, como a alguien que nunca ha vendido nada. No me prometas ingresos ni me vendas atajos: dime lo bueno y lo malo. Si algo suena a pirámide, multinivel o \"hazte rico rápido\", avísame."
+        },
+        "nota": "Esto es educación, no asesoría personalizada. Los resultados dependen de tu trabajo, tu mercado y tu constancia: nadie te puede garantizar ingresos."
+      },
       "inversionista": {
         "titulo": "Inversionista en 7 minutos",
         "bajada": "Tu checklist para empezar a invertir en la bolsa, aunque ganes S/ 2.000 al mes",
