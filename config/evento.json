@@ -40,6 +40,27 @@
   "fechasTexto": "martes 15, miércoles 16 y jueves 17 de diciembre",
   "fechasCorto": "15, 16 y 17 de diciembre",
   "titular": "¿Y si empiezas tu camino al millón antes de que termine el 2026?",
+  "subtitular": "La metodología práctica que me ayudó a pasar de malgastar mis ahorros a invertir +S/ 100.000 en mi propio negocio",
+  "ceja": "Tres noches en vivo con Rodrigo",
+  "aviso": {
+    "_nota": "15-dic (Jean Pierre): franja de arriba. El «cuándo» lo pone la página sola (hoy / mañana / el día, y la hora). «cupos» vacío = no se muestra. Cuando cierra el registro, «cupos» se quita; cuando pasan las 3 noches, se quita la franja.",
+    "texto": "Bootcamp gratuito en vivo",
+    "cupos": "Últimos cupos"
+  },
+  "boton": "Reserva mi asiento gratuito",
+  "botonCorto": "Reserva mi asiento",
+  "aprenderas": {
+    "_nota": "15-dic (Jean Pierre): la sección de las 3 noches se llama «Qué aprenderás» y lleva esta bajada. La bajada de arriba queda para la descripción de la página (buscadores).",
+    "titulo": "Qué aprenderás",
+    "_notaPuntos": "un punto por noche: el tema aprobado de cada noche, dicho como lo que la persona aprende y con lo que respondieron los registrados (menos de S/ 300 al mes, no sé por dónde empezar, nunca invertí). El cierre retoma la idea de la oferta: el bootcamp muestra el camino y se hace acompañado.",
+    "puntos": [
+      ["Noche 1", "A ver a dónde se va tu plata cada mes y cómo hacer que te sobre, aunque hoy separes menos de S/ 300"],
+      ["Noche 2", "A ganar más con lo que ya sabes hacer: un aumento, un cachuelo o algo tuyo, aunque no sepas por dónde empezar"],
+      ["Noche 3", "A poner a crecer lo que ahorras y por dónde empezar a invertir, aunque nunca lo hayas hecho"]
+    ],
+    "cierre": "Tres noches, tres partes del mismo problema. Y no lo haces a solas: lo trabajas en vivo, con Rodrigo y con tu kasa",
+    "bajada": "Cuando por fin entiendes cómo funciona el dinero, puedes controlarlo. Y cuando cambias tu perspectiva, puedes cambiar tu vida"
+  },
   "bajada": "3 noches en vivo conmigo, con papel y lápiz, para que sepas por dónde empezar con tu plata aunque hoy sientas que el sueldo no te alcanza",
   "sala": {
     "plataforma": "Zoom",
@@ -47,10 +68,10 @@
     "mostrarCupo": false,
     "cupo": "1.000",
     "cuposTexto": "Cupos limitados",
-    "cierreRegistro": "2026-12-15T20:00:00-05:00",
+    "cierreRegistro": "2026-12-16T20:00:00-05:00",
     "cerradoTexto": "Cupos cerrados",
     "cerradoDetalle": "El registro al bootcamp ya cerró. Si te registraste, el link está en el grupo de tu kasa y en tu correo",
-    "_notaCierre": "reunión 9-dic (con Lucas): cuando empieza la noche 1 se cierran los cupos y la página se queda tal cual, sin precio ni oferta. cierreRegistro vacío = no cierra nunca"
+    "_notaCierre": "15-dic (Rodrigo, plan de la IA de Hormozi): el registro sigue abierto 24 horas más y cierra al empezar la noche 2 (Rodrigo, 11:11 a. m.: no hay anuncios ni registro para la noche 3; a los leads directos se les pasa el link por privado). Antes (reunión 9-dic, con Lucas): cuando empieza la noche 1 se cerraban los cupos y la página se queda tal cual, sin precio ni oferta. cierreRegistro vacío = no cierra nunca"
   },
   "formulario": {
     "whatsappObligatorio": true,
@@ -655,6 +676,27 @@
           "logo-komu"
         ]
       ],
+      "ficha": {
+        "_nota": "15-dic (Jean Pierre): la sección de Rodrigo va como una ficha de presentación: saludo, nombre, cargo, su historia en 3 párrafos y 3 cifras. Los datos salen del video (S/ 15.000, 6 empresas, 2034) y del subtítulo de la portada (+S/ 100.000). Con ficha, los hitos de arriba no se muestran.",
+        "ceja": "Hola, soy",
+        "nombre": "Rodrigo Solís",
+        "cargo": "Fundador de La Komu · Creador de Pablo",
+        "_notaDatos": "15-dic (Jean Pierre): +100 mil en Instagram, su libro sale en 2027, La Komu (abril 2025) va antes que Pablo (marzo 2026). Falta el dato de la nominación (a qué premio y qué año) para ponerla.",
+        "hitos": [
+          ["Abril 2025", "Fundó La Komu", "logo-komu"],
+          ["Marzo 2026", "Creó Pablo, la IA financiera", "logo-pablo"]
+        ],
+        "parrafos": [
+          "A los 18 perdí S/ 15.000 de mis ahorros en cuestión de meses. Después intenté 6 empresas que no me funcionaron",
+          "Hoy tengo una metodología práctica: la que me ayudó a pasar de malgastar mis ahorros a invertir más de S/ 100.000 en mi propio negocio",
+          "La comparto en La Komu, la comunidad de futuros millonarios del Perú. Y en estas 3 noches te cuento, con papel y lápiz, lo que haría si hoy empezara desde cero con mi plata"
+        ],
+        "cifras": [
+          ["+100 mil", "personas me siguen en Instagram"],
+          ["2027", "el año en que sale mi libro"],
+          ["2034", "mi meta para el primer millón"]
+        ]
+      },
       "falta": "",
       "_notaFoto": "9-dic: Jean Pierre propuso la foto del jardín (rodrigo-jardin.webp / rodrigo-jardin-web.webp), pero en el escenario sale otra persona y falta su permiso. Hasta tenerlo va la foto del retiro, ya aprobada."
     },
@@ -867,20 +909,21 @@
     "mostrar": true,
     "aprobado": true,
     "_nota": "reunión 9-dic: abrir el dolor antes de mostrar las 3 noches, como un pitch (dolor → lo que ya intentó → la oportunidad). Textos escritos por Claude: Rodrigo los aprueba o los cambia. 9-dic (2ª parte): más gráfico, con dibujitos; dos ángulos (al que no le alcanza y al que sí tiene pero no sabe dónde ponerla)",
+    "_notaLeads": "15-dic (Jean Pierre): título y puntos enfocados en lo que más respondieron los registrados en el formulario: pueden separar poco al mes, quieren generar más ingresos o tener algo propio pero no saben por dónde empezar, y la mayoría nunca invirtió. Falta que Rodrigo los lea.",
     "ceja": "Antes de las 3 noches",
-    "titulo": "¿Llegas a fin de mes sin saber a dónde se fue tu plata… o sin saber dónde invertirla?",
+    "titulo": "¿Trabajas todo el mes y a fin de mes casi no te queda nada para ahorrar?",
     "puntos": [
       {
         "icono": "billetera",
-        "texto": "Cobras, pagas lo de siempre y los gastos hormiga siempre hacen que te pases de tu presupuesto"
+        "texto": "Cobras, pagas lo de siempre y los gastos hormiga se llevan el resto: con suerte te quedan menos de S/ 300 al mes"
       },
       {
         "icono": "tienda",
-        "texto": "Mantienes un emprendimiento o tienes dos trabajos, y al final del mes no te sobra nada"
+        "texto": "Quieres ganar más o tener algo propio, pero no sabes por dónde empezar"
       },
       {
         "icono": "grafico",
-        "texto": "Tienes la plata para invertir, solo que no sabes cómo, y te da miedo arriesgarte y perderlo todo"
+        "texto": "Nunca has invertido: no sabes cómo y te da miedo arriesgarte y perderlo todo"
       }
     ],
     "intentosTitulo": "Y no es que no lo hayas intentado",
@@ -895,28 +938,27 @@
   "vsl": {
     "mostrar": true,
     "_nota": "2026-12-11: video largo de Rodrigo (VSL, 2:20, subtítulos quemados) que Rodrigo le pasó a Hugo. Va en la 2ª sección de la landing, justo después de la portada (pedido de Hugo, 11-dic), enmarcado como el de komusoftware.com: arranca solo y sin sonido cuando se ve, y al tocarlo vuelve al inicio con sonido. El video corto (rodrigo-kasa) va en el último paso del registro: formulario.kasa.elegida.",
-    "ceja": "La historia de Rodrigo en 2 minutos",
-    "titulo": "De perder sus ahorros a los 18 a ir por su primer millón",
+    "_nota15dic": "15-dic (Jean Pierre): sin ceja; el título presenta a Rodrigo. Debajo del video va «salioEn» (dónde ha salido Rodrigo: sin medios no se muestra; cada medio es { tipo, nombre, logo, url }) y la lista de lo práctico. Las 3 cifras de su historia pasaron a su ficha (komu.perfil.ficha).",
+    "ceja": "",
+    "titulo": "De perder mis ahorros a ir por mi primer millón",
+    "firma": "Rodrigo Solís, fundador de La Komu",
+    "listaTitulo": "Para las 3 noches necesitas",
+    "salioEn": {
+      "titulo": "Rodrigo ha salido en",
+      "medios": []
+    },
+    "lista": [
+      "Conexión a internet",
+      "Mejor desde tu compu o laptop",
+      "Trae un cuaderno: lo trabajamos juntos"
+    ],
     "video": "/assets/video/rodrigo-vsl.mp4",
     "videoMovil": "/assets/video/rodrigo-vsl-movil.mp4",
     "poster": "/assets/img/rodrigo-vsl-poster.webp",
     "escuchar": "con sonido",
     "chip": "2 min 20 s · con subtítulos",
-    "boton": "Regístrame gratis",
-    "datos": [
-      {
-        "cifra": "S/ 15.000",
-        "texto": "Los ahorros que perdió a los 18, en cuestión de meses"
-      },
-      {
-        "cifra": "6",
-        "texto": "Empresas que intentó y no le funcionaron"
-      },
-      {
-        "cifra": "2034",
-        "texto": "El año que se puso de meta para su primer millón"
-      }
-    ]
+    "boton": "Reserva mi asiento gratuito",
+    "datos": []
   },
   "_aprobaciones": "7-dic-2026, dicho por Hugo: Rodrigo aprobó los textos de la página (noches, su perfil y foto, membresía, frases de Figma, calendario e historias) y la regla de las casas; Legal aprobó el aviso v2 con las preguntas de ahorro e inversión y el píxel de Meta. Dominio: bootcamp.lakomu.org.",
   "metricas": {

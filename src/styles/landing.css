@@ -1017,3 +1017,107 @@ h1 .oro,h2 .oro{color:var(--oro)}
 }
 @media (max-width:380px){.of-pag .of-btn{white-space:normal;text-align:center;font-size:15px;padding:16px 14px}.of-barra .of-btn{padding:12px 14px;font-size:14px}.of-barra p b{font-size:19px}}
 @media (prefers-reduced-motion: reduce){.of-ticket,.of-brillo,.of-barra,.of-cupos.pocos .of-bloques i{animation:none}}
+
+/* ---- 15-dic: subtítulo de la portada, lista y «dónde ha salido» bajo el video, ficha de Rodrigo ---- */
+.hero .sub{margin-top:18px;max-width:44ch;font-size:20px;line-height:1.45;color:var(--crema);text-wrap:balance}
+.hero-cd .cuando{margin-top:14px;font-size:16px}
+.vsl-cab h2:first-child{margin-top:0}
+.vsl-lista{list-style:none;margin:44px auto 0;padding:0;width:fit-content;max-width:100%;display:grid;gap:14px;text-align:left}
+.vsl-lista li{display:grid;grid-template-columns:26px 1fr;gap:14px;align-items:start;font-size:18px;line-height:1.45;color:var(--crema)}
+.vsl-lista i{width:26px;height:26px;border-radius:50%;background:var(--oro);color:var(--noche);display:grid;place-items:center}
+.vsl-lista svg{width:16px;height:16px}
+.vsl-salio{margin:52px auto 0;width:min(980px,100%);text-align:center}
+.vsl-salio .ceja{color:var(--lav)}
+.vsl-salio ul{list-style:none;margin:22px 0 0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:22px 0}
+.vsl-salio li{display:flex;padding:0 30px}
+.vsl-salio li+li{border-left:1px solid var(--linea-o)}
+.vsl-salio li>a,.vsl-salio li{align-items:center;gap:14px;text-align:left;color:var(--crema);text-decoration:none}
+.vsl-salio li>a{display:flex}
+.vsl-salio img{width:56px;height:56px;border-radius:12px;object-fit:cover;flex:none}
+.vsl-salio small{display:block;font:500 11px/1.2 var(--X);letter-spacing:.16em;text-transform:uppercase;color:var(--oro)}
+.vsl-salio b{display:block;margin-top:5px;font:600 19px/1.2 var(--H)}
+.rodrigo.ficha .r-txt h2{margin-top:8px}
+.r-cargo{margin-top:12px;font:600 13px/1.4 var(--X);letter-spacing:.14em;text-transform:uppercase;opacity:.72}
+.r-p{margin-top:16px;max-width:54ch;font-size:18px;line-height:1.55}
+.r-cargo + .r-p{margin-top:22px}
+.r-cifras{list-style:none;margin:30px 0 0;padding:26px 0 0;border-top:1px solid var(--linea-c);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.r-cifras b{display:block;font:700 30px/1 var(--H);letter-spacing:-.02em;white-space:nowrap}
+.r-cifras span{display:block;margin-top:8px;font-size:14.5px;line-height:1.4;opacity:.78}
+@media (max-width:899px){
+  .hero .sub{font-size:17px;margin-top:14px}
+  .hero-cd .cuando{font-size:14.5px}
+  .vsl-lista{margin-top:32px;gap:12px}
+  .vsl-lista li{font-size:16.5px;gap:12px}
+  .vsl-salio{margin-top:36px}
+  .vsl-salio ul{flex-direction:column;align-items:flex-start;gap:16px;width:fit-content;margin-inline:auto}
+  .vsl-salio li{padding:0}.vsl-salio li+li{border-left:0}
+  .r-p{font-size:17px}
+  .r-cifras{gap:12px;margin-top:24px;padding-top:20px}
+  .r-cifras b{font-size:21px}.r-cifras span{font-size:13px}
+}
+
+/* ---- 15-dic (2ª ronda): franja de arriba, contador chico y rojo, frase del video, semana, «Qué aprenderás», ficha azul ---- */
+:root{--aviso:0px;--rojo:#FF6257}
+html:has(.aviso:not([hidden])){--aviso:40px;scroll-padding-top:calc(var(--barra) + var(--aviso))}
+.aviso{position:fixed;inset:0 0 auto 0;z-index:31;height:40px;margin:0;display:flex;align-items:center;justify-content:center;gap:10px;padding:0 14px;background:var(--oro);color:var(--noche);font:500 14px/1.2 var(--X);letter-spacing:.02em;text-decoration:none;white-space:nowrap;overflow:hidden}
+.aviso[hidden]{display:none}
+.aviso b{font-weight:700}
+.aviso .a-cuando::before{content:"·";margin-right:10px;opacity:.6}
+.aviso em{font-style:normal;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--noche);color:var(--oro);font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+.barra{top:var(--aviso)}
+.hero .txt{padding-top:calc(var(--barra) + var(--aviso) + 72px)}
+.hero .cuando{margin-top:16px;font-size:16px}
+.hero-cd{width:min(360px,100%);margin-top:24px}
+.hero-cd .cd{border-color:rgba(255,98,87,.42);background:rgba(255,98,87,.07)}
+.hero-cd .cd div{padding:9px 6px 8px}
+.hero-cd .cd div+div{border-left-color:rgba(255,98,87,.28)}
+.hero-cd .cd b{font-size:24px;color:var(--rojo)}
+.hero-cd .cd span{margin-top:5px;font-size:8.5px;letter-spacing:.16em}
+.hero-cd .cd-kicker,.hero-cd [data-cd-kicker]{font-size:11.5px;margin-bottom:8px;color:var(--rojo)}
+.fecha .cd b{color:var(--rojo)}
+.vsl-firma{margin-top:16px;font:500 15px/1.3 var(--X);letter-spacing:.14em;text-transform:uppercase;color:var(--lav)}
+.vsl-firma::before{content:"";display:inline-block;width:26px;height:1px;background:var(--oro);vertical-align:middle;margin-right:12px}
+.vsl-nec{margin:44px auto 0;width:fit-content;max-width:100%;text-align:center}
+.vsl-nec .ceja{color:var(--lav)}
+.vsl-nec .vsl-lista{margin-top:20px}
+.apr{margin-top:56px}
+.apr-lista{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.apr-lista li{padding:28px 26px 30px;background:var(--crema);border:1px solid var(--linea-c);border-radius:var(--radio)}
+.apr-lista .ceja{color:#9A6200}
+.apr-lista p{margin-top:14px;font:600 21px/1.35 var(--H)}
+.apr-cierre{margin:28px auto 0;max-width:60ch;text-align:center;font-size:18px;line-height:1.5;opacity:.85}
+.apr + .wrap .cal{margin-top:44px}
+.cal-semana{display:flex;flex-direction:column;justify-content:center}
+.cal-semana .cal-cab b{display:block;margin:0 0 8px}
+.c-n.c-paso{background:rgba(255,247,230,.06);color:rgba(255,247,230,.5)}
+.c-n.c-paso small{color:var(--rojo)}
+.rod{padding:var(--aire) 0}
+.rod .rodrigo{margin-top:0;padding-top:0;border-top:0}
+.rod .r-cargo{color:var(--oro);opacity:1}
+.rod .r-cifras{border-top-color:var(--linea-o)}
+.rod .r-cifras b{color:var(--oro)}
+.r-hitos{list-style:none;margin:26px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:14px 34px}
+.r-hitos li{display:flex;align-items:center;gap:12px}
+.logo-rh{height:34px;width:auto;max-width:96px;flex:none}
+.logo-rh[src*="logo-pablo"]{border-radius:9px}
+.r-hitos small{display:block;font:500 11px/1.2 var(--X);letter-spacing:.16em;text-transform:uppercase;color:var(--lav)}
+.r-hitos b{display:block;margin-top:4px;font:600 17px/1.25 var(--H)}
+@media (max-width:899px){
+  .aviso{font-size:11.5px;gap:6px;padding:0 8px;letter-spacing:0}
+  .aviso .a-cuando::before{margin-right:7px}
+  .aviso em{font-size:9.5px;padding:4px 6px;letter-spacing:.03em}
+  .hero .txt{padding-top:calc(var(--barra) + var(--aviso) + 34px)}
+  .hero .cuando{font-size:14.5px}
+  .hero .cuando b{display:block}.hero .cuando .c-sep{display:none}
+  .hero-cd{width:min(300px,100%);margin-top:20px}
+  .hero-cd .cd b{font-size:21px}
+  .vsl-firma{font-size:12.5px}
+  .vsl-nec{margin-top:32px}
+  .apr{margin-top:36px}
+  .apr-lista{grid-template-columns:1fr;gap:12px}
+  .apr-lista li{padding:20px 18px 22px}
+  .apr-lista p{font-size:18px;margin-top:10px}
+  .apr-cierre{font-size:16.5px;margin-top:22px}
+  .r-hitos{gap:14px 22px}
+}
+@media (max-width:349px){.aviso b{display:none}.aviso .a-cuando::before{display:none}.aviso .a-cuando::first-letter{text-transform:uppercase}}

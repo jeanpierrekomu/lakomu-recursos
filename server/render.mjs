@@ -96,6 +96,16 @@ export function contexto(cfg, env, css) {
     komuWeb: cfg.komu.web || "https://lakomu.org",
     komuWebTexto: (cfg.komu.web || "https://lakomu.org").replace(/^https?:\/\//, ""),
     bajada: cfg.bajada,
+    subtitular: cfg.subtitular || "",
+    cejaHero: cfg.ceja || `Bootcamp gratis y en vivo · 3 noches con ${cfg.anfitrion}`,
+    avisoTexto: cfg.aviso?.texto || "",
+    avisoCuposHtml: cfg.aviso?.cupos ? `<em data-aviso-cupos>${esc(cfg.aviso.cupos)}</em>` : "",
+    aprenderasHtml: aprenderasHtml(cfg),
+    rodrigoFichaHtml: cfg.komu.perfil?.ficha?.nombre ? rodrigoHtml(cfg, produccion) : "",
+    boton: cfg.boton || "Regístrame gratis",
+    botonCorto: cfg.botonCorto || cfg.boton || "Regístrame gratis",
+    aprenderasTitulo: cfg.aprenderas?.titulo || "Qué te llevas",
+    aprenderasBajada: cfg.aprenderas?.bajada || cfg.bajada,
     fechasTexto: cfg.fechasTexto,
     fechasTextoM: cfg.fechasTexto.charAt(0).toUpperCase() + cfg.fechasTexto.slice(1),
     fechasCorto: cfg.fechasCorto,
@@ -109,7 +119,7 @@ export function contexto(cfg, env, css) {
     calendarioHtml: calendarioHtml(cfg),
     opcionesOcupacion: opciones("ocupacion", "f-ocup", OCUPACION_TEXTOS, true),
     pasosPerfilHtml: pasosPerfilHtml(cfg),
-    rodrigoHtml: rodrigoHtml(cfg, produccion),
+    rodrigoHtml: cfg.komu.perfil?.ficha?.nombre ? "" : rodrigoHtml(cfg, produccion),
     salaTexto: `El link de cada noche te llega al grupo de WhatsApp y a tu correo<br>La sala es ${esc(s.plataforma)}${esc(cupo)}; si se llena, lo ves en vivo por ${esc(s.respaldo)}`,
     faqComoEntro: `Te registras acá y entras al grupo de WhatsApp del bootcamp. Por ahí, y por correo, te llega el link de ${esc(s.plataforma)} de cada noche. si la sala se llena${s.mostrarCupo ? ` (son ${esc(s.cupo)} lugares)` : ""}, lo ves en vivo por ${esc(s.respaldo)}`,
     komuRodrigo: cfg.komu.rodrigo,
@@ -234,6 +244,22 @@ function rodrigoHtml(cfg, produccion) {
   const foto = p.foto
     ? `<picture>${p.fotoWeb ? `<source media="(min-width: 900px)" srcset="/assets/img/${esc(p.fotoWeb)}" width="640" height="800">` : ""}<img src="/assets/img/${esc(p.foto)}" alt="${esc(p.fotoAlt)}" width="${p.fotoAncho || 640}" height="${p.fotoAlto || 800}" loading="lazy" decoding="async"></picture>`
     : produccion ? "" : `<div class="r-vacia" role="img" aria-label="Acá va la foto de ${esc(cfg.anfitrion)}"><span>R</span><small>acá va la foto de ${esc(cfg.anfitrion)} en el escenario del retiro</small></div>`;
+  // 15-dic: con komu.perfil.ficha la sección es una ficha de presentación (saludo, nombre, cargo, su historia y 3 cifras)
+  const f = p.ficha;
+  if (f?.nombre) {
+    const cifras = (f.cifras || []).map(([n, t]) => `<li><b>${esc(n)}</b><span>${esc(t)}</span></li>`).join("");
+    return `<div class="rodrigo ficha${foto ? "" : " sin-foto"}">
+      ${foto ? `<figure class="r-foto revela">${foto}</figure>` : ""}
+      <div class="r-txt revela">
+        <span class="ceja">${esc(f.ceja || "Hola, soy")}</span>
+        <h2 id="h-kom">${esc(f.nombre)}</h2>
+        ${f.cargo ? `<p class="r-cargo">${esc(f.cargo)}</p>` : ""}
+        ${(f.parrafos || []).map((t) => `<p class="r-p">${esc(t)}</p>`).join("")}
+        ${(f.hitos || []).length ? `<ol class="r-hitos">${f.hitos.map(([cuando, que, logo]) => `<li>${logoHtml(logo, "", produccion, "logo-rh")}<div><small>${esc(cuando)}</small><b>${esc(que)}</b></div></li>`).join("")}</ol>` : ""}
+        ${cifras ? `<ul class="r-cifras">${cifras}</ul>` : ""}
+      </div>
+    </div>`;
+  }
   const hitos = (p.hitos || []).map(([t, d, logo], i) => `<li><span class="h-n">${String(i + 1).padStart(2, "0")}</span><div>${logoHtml(logo, t, produccion, "logo-h")}<b>${esc(t)}</b><span>${esc(d)}</span></div></li>`).join("");
   return `<div class="rodrigo${foto ? "" : " sin-foto"}">
       ${foto ? `<figure class="r-foto revela">${foto}</figure>` : ""}
@@ -298,13 +324,23 @@ function dolorHtml(cfg) {
 function vslHtml(cfg) {
   const v = cfg.vsl;
   if (!v?.mostrar || !v.video) return "";
-  const titulo = esc(v.titulo || "").replace("primer millón", '<span class="oro">primer millón</span>');
+  const titulo = esc(v.titulo || "").replace("primer millón", '<span class="oro">primer millón</span>').replace("La Komu", '<span class="oro">La Komu</span>');
+  // dónde ha salido Rodrigo (15-dic): una franja debajo del video; sin medios no sale
+  const medios = (v.salioEn?.medios || []).filter((m) => m?.nombre);
+  const medio = (m) => {
+    const logo = m.logo && /^[A-Za-z0-9_.-]+$/.test(m.logo) ? `<img src="/assets/img/${esc(m.logo)}" alt="" width="64" height="64" loading="lazy" decoding="async">` : "";
+    const dentro = `${logo}<span>${m.tipo ? `<small>${esc(m.tipo)}</small>` : ""}<b>${esc(m.nombre)}</b></span>`;
+    return `<li>${/^https:\/\//.test(m.url || "") ? `<a href="${esc(m.url)}" target="_blank" rel="noopener">${dentro}</a>` : dentro}</li>`;
+  };
+  const salio = medios.length ? `<div class="vsl-salio revela"><span class="ceja">${esc(v.salioEn.titulo || "Ha salido en")}</span><ul>${medios.map(medio).join("")}</ul></div>` : "";
+  const PALOMA = `<i aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M5.5 10.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></i>`;
+  const lista = (v.lista || []).filter(Boolean).map((t) => `<li>${PALOMA}<span>${esc(t)}</span></li>`).join("");
   const datos = (v.datos || []).map((d) => `<li><b>${esc(d.cifra)}</b><span>${esc(d.texto)}</span></li>`).join("");
   const moneda = (c) => `<img class="vsl-moneda ${c}" src="/assets/img/analiza-moneda.webp" alt="" width="39" height="39" loading="lazy" decoding="async">`;
   return `<!-- 2 · el video de Rodrigo -->
 <section class="vsl osc" id="video" aria-labelledby="h-vsl">
   <div class="wrap">
-    <div class="vsl-cab revela"><span class="ceja">${esc(v.ceja || "")}</span><h2 id="h-vsl">${titulo}</h2></div>
+    <div class="vsl-cab revela">${v.ceja ? `<span class="ceja">${esc(v.ceja)}</span>` : ""}<h2 id="h-vsl">${titulo}</h2>${v.firma ? `<p class="vsl-firma">${esc(v.firma)}</p>` : ""}</div>
     <div class="vsl-escena">
       ${moneda("m1")}${moneda("m2")}${moneda("m3")}
       <div class="vsl-marco" data-vsl>
@@ -317,6 +353,8 @@ function vslHtml(cfg) {
       </div>
       <div class="vsl-avance" aria-hidden="true"><div class="vsl-bloques"><i data-vsl-barra></i></div><span class="vsl-tiempo" data-vsl-tiempo>${esc(v.chip || "")}</span></div>
     </div>
+    ${salio}
+    ${lista ? `<div class="vsl-nec revela">${v.listaTitulo ? `<span class="ceja">${esc(v.listaTitulo)}</span>` : ""}<ul class="vsl-lista">${lista}</ul></div>` : ""}
     ${datos ? `<ul class="vsl-datos revela">${datos}</ul>` : ""}
     <div class="vsl-pie"><a class="btn" href="#registro" data-cta="video">${esc(v.boton || "Regístrame gratis")}</a></div>
   </div>
@@ -403,15 +441,29 @@ function portadaNoche(i) {
   </svg>`;
 }
 
+// «Qué aprenderás»: un punto por noche y una línea de cierre (config › aprenderas)
+function aprenderasHtml(cfg) {
+  const a = cfg.aprenderas || {};
+  const puntos = (a.puntos || []).filter((p) => p?.[1]);
+  if (!puntos.length) return "";
+  return `<div class="wrap apr revela">
+    <ol class="apr-lista">${puntos.map(([n, t]) => `<li><span class="ceja">${esc(n)}</span><p>${esc(t)}</p></li>`).join("")}</ol>
+    ${a.cierre ? `<p class="apr-cierre">${esc(a.cierre)}</p>` : ""}
+  </div>`;
+}
+
 function calendarioHtml(cfg) {
   const [anio, mes] = cfg.noches[0].fecha.split("-").map(Number);
-  const dias = new Date(Date.UTC(anio, mes, 0)).getUTCDate();
-  const offset = (new Date(Date.UTC(anio, mes - 1, 1)).getUTCDay() + 6) % 7; // lunes primero
-  const noche = new Map(cfg.noches.map((n, i) => [Number(n.fecha.slice(8)), i]));
-  const celdas = [...Array(offset)].map(() => `<span class="c-v" aria-hidden="true"></span>`);
-  for (let d = 1; d <= dias; d++) {
-    const i = noche.get(d);
-    const f = `${anio}-${String(mes).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+  // 15-dic: solo la semana del bootcamp (de lunes a domingo), no el mes entero
+  const DIA = 86400000;
+  const t0 = Date.parse(cfg.noches[0].fecha + "T00:00:00Z"), t1 = Date.parse(cfg.noches.at(-1).fecha + "T00:00:00Z");
+  const lunes = t0 - ((new Date(t0).getUTCDay() + 6) % 7) * DIA;
+  const domingo = t1 + ((7 - new Date(t1).getUTCDay()) % 7) * DIA;
+  const noche = new Map(cfg.noches.map((n, i) => [n.fecha, i]));
+  const celdas = [];
+  for (let t = lunes; t <= domingo; t += DIA) {
+    const f = new Date(t).toISOString().slice(0, 10), d = Number(f.slice(8));
+    const i = noche.get(f);
     celdas.push(i === undefined
       ? `<span class="c-d" data-f="${f}">${d}</span>`
       : `<button class="c-d c-n" type="button" data-f="${f}" data-noche="${i}" aria-pressed="${i === 0}" aria-controls="cal-panel" aria-label="Noche ${i + 1}, ${esc(cfg.noches[i].dia)}">${d}<small>Noche ${i + 1}</small></button>`);
@@ -426,8 +478,8 @@ function calendarioHtml(cfg) {
         <p class="c-falta" data-falta="${i}"></p>
       </div>`).join("");
   return `<div class="cal revela">
-    <div class="cal-mes">
-      <div class="cal-cab"><b>${esc(mesNombre.charAt(0).toUpperCase() + mesNombre.slice(1))}</b> ${anio}</div>
+    <div class="cal-mes cal-semana">
+      <div class="cal-cab"><b>Esta semana</b> ${esc(mesNombre)} ${anio}</div>
       <div class="cal-sem" aria-hidden="true"><span>Lu</span><span>Ma</span><span>Mi</span><span>Ju</span><span>Vi</span><span>Sá</span><span>Do</span></div>
       <div class="cal-dias">${celdas.join("")}</div>
       <p class="cal-ley"><span class="l-n"></span>Noche del bootcamp <span class="l-h"></span>Hoy</p>

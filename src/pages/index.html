@@ -33,6 +33,7 @@
 <body>
 <a class="salto" href="#registro">Saltar al registro</a>
 
+{{#if avisoTexto}}<a class="aviso" href="#registro" data-aviso data-cta="aviso"><b>{{avisoTexto}}</b><span class="a-cuando" data-aviso-cuando>{{fechasCorto}} · {{horaTexto}}</span>{{{avisoCuposHtml}}}</a>{{/if}}
 <header class="barra" id="barra">
   <div class="in">
     <nav aria-label="Principal"><ul>
@@ -41,7 +42,7 @@
       <li><a href="#{{navTercero}}">{{navTerceroTexto}}</a></li>
     </ul></nav>
     <a class="marca" href="#inicio" aria-label="La Komu, ir al inicio">LA KOMU</a>
-    <div class="der"><a class="btn chico linea" href="#registro">Regístrame gratis</a></div>
+    <div class="der"><a class="btn chico linea" href="#registro">{{botonCorto}}</a></div>
   </div>
 </header>
 
@@ -49,9 +50,9 @@
 <!-- 1 · portada -->
 <section class="hero osc" id="inicio" aria-labelledby="h-hero">
   <div class="txt">
-    <span class="ceja">Bootcamp gratis y en vivo · 3 noches con {{anfitrion}}</span>
+    <span class="ceja">{{cejaHero}}</span>
     <h1 id="h-hero">{{{titularHtml}}}</h1>
-    <p class="cuando"><b>{{fechasTextoM}}</b> · {{horaTexto}} (hora Lima)</p>
+    {{#if subtitular}}<p class="sub">{{subtitular}}</p>{{/if}}
     <div class="hero-cd" data-cd>
       <span class="cd-kicker" data-cd-kicker>Empieza en</span>
       <div class="cd" role="timer" aria-label="Tiempo que falta para la próxima noche">
@@ -61,12 +62,12 @@
         <div><b data-u="s">--</b><span>Segundos</span></div>
       </div>
       <p class="cd-estado" data-cd-estado aria-live="polite"></p>
-      {{#if cuposTexto}}<p class="cupos">{{cuposTexto}}</p>{{/if}}
     </div>
     <div class="acc">
-      <a class="btn" href="#registro" data-cta="hero">Regístrame gratis</a>
-      <a class="enl" href="#webinar">Qué te llevas</a>
+      <a class="btn" href="#registro" data-cta="hero">{{boton}}</a>
+      <a class="enl" href="#webinar">{{aprenderasTitulo}}</a>
     </div>
+    <p class="cuando"><b>{{fechasTextoM}}</b><span class="c-sep"> · </span>{{horaTexto}} (hora Lima)</p>
   </div>
   <img class="fondo" src="/assets/img/hero-1024.webp" srcset="/assets/img/hero-640.webp 640w, /assets/img/hero-1024.webp 1024w, /assets/img/hero-1536.webp 1536w" sizes="(max-width: 899px) 580px, 1024px" fetchpriority="high" decoding="async" alt="Ilustración en pixel art de La Komu de noche: casas con luces cálidas, un arco de madera al centro y dos personajes que se pasan una moneda" width="1536" height="1024">
 </section>
@@ -78,12 +79,13 @@
 <!-- 2 · qué te llevas -->
 <section class="lleva cla" id="webinar" aria-labelledby="h-lleva">
   <div class="wrap cab revela">
-    <div><span class="ceja">El bootcamp</span><h2 id="h-lleva">Qué te llevas</h2></div>
+    <div><span class="ceja">El bootcamp</span><h2 id="h-lleva">{{aprenderasTitulo}}</h2></div>
     <div>
-      <p class="bajada">{{bajada}}</p>
+      <p class="bajada">{{aprenderasBajada}}</p>
       <div class="datos"><span>Gratis</span><span>En vivo por {{plataforma}}</span><span>Con {{anfitrion}}</span></div>
     </div>
   </div>
+  {{{aprenderasHtml}}}
   <div class="wrap">
     {{{calendarioHtml}}}
     <noscript><ol class="noches">{{{nochesHtml}}}</ol></noscript>
@@ -91,7 +93,10 @@
 </section>
 
 <!-- 3 · quién lo da: Rodrigo. la landing es solo del bootcamp; la comunidad, la membresía, los eventos e Instagram van en la landing de La Komu -->
-<section class="kom cla" id="komunidad" aria-labelledby="h-kom">
+{{#if rodrigoFichaHtml}}<section class="rod osc" id="rodrigo" aria-labelledby="h-kom">
+  <div class="wrap">{{{rodrigoFichaHtml}}}</div>
+</section>{{/if}}
+<section class="kom cla" id="komunidad" aria-label="La Komu">
   <div class="wrap">
     {{{galeriaHtml}}}
     {{{rodrigoHtml}}}
@@ -121,7 +126,7 @@
     {{#if cuposTexto}}<p class="cupos">{{cuposTexto}}</p>{{/if}}
     <div class="plat">
       <p class="zona">{{{salaTexto}}}</p>
-      <a class="btn" href="#registro" data-cta="fecha">Regístrame gratis</a>
+      <a class="btn" href="#registro" data-cta="fecha">{{boton}}</a>
     </div>
   </div>
 </section>
@@ -135,6 +140,10 @@
         <div class="r"><p>Sí. Las 3 noches son gratis y en vivo. Solo te pedimos tus datos para mandarte el link y los avisos</p></div></details>
       <details><summary>¿Cómo entro?<span class="signo" aria-hidden="true"></span></summary>
         <div class="r"><p>{{{faqComoEntro}}}</p></div></details>
+      <details><summary>¿Puedo entrar si me perdí una noche?<span class="signo" aria-hidden="true"></span></summary>
+        <div class="r"><p>Sí. Cada noche trata un tema distinto: mientras el registro siga abierto, puedes anotarte y entrar a la siguiente. Las que ya pasaron no tienen repetición pública</p></div></details>
+      <details><summary>¿Qué necesito para conectarme?<span class="signo" aria-hidden="true"></span></summary>
+        <div class="r"><p>Conexión a internet y, de preferencia, una compu o laptop. Ten a la mano un cuaderno: lo trabajamos juntos, paso a paso</p></div></details>
       <details><summary>¿Queda grabado?<span class="signo" aria-hidden="true"></span></summary>
         <div class="r"><p>No hay repetición pública: el bootcamp es en vivo. La grabación de las 3 noches es solo para quienes entren a La Komu. Por eso conviene conectarte a tiempo</p></div></details>
       <details><summary>¿Necesito saber de finanzas?<span class="signo" aria-hidden="true"></span></summary>
@@ -261,7 +270,7 @@
   <div class="wrap">
     <div class="pie">
       <div><a class="marca" href="#inicio">LA KOMU</a><p>La comunidad de educación financiera para peruanos</p></div>
-      <ul><li><a href="#webinar">Qué te llevas</a></li><li><a href="#komunidad">Con Rodrigo</a></li><li><a href="#preguntas">Preguntas</a></li><li><a href="{{avisoUrl}}">Aviso de privacidad</a></li><li><a href="{{komuWeb}}">{{komuWebTexto}}</a></li><li><a href="mailto:{{contacto}}">{{contacto}}</a></li></ul>
+      <ul><li><a href="#webinar">{{aprenderasTitulo}}</a></li><li><a href="#komunidad">Con Rodrigo</a></li><li><a href="#preguntas">Preguntas</a></li><li><a href="{{avisoUrl}}">Aviso de privacidad</a></li><li><a href="{{komuWeb}}">{{komuWebTexto}}</a></li><li><a href="mailto:{{contacto}}">{{contacto}}</a></li></ul>
     </div>
     <p class="legal">Organiza {{organiza}} · RUC {{ruc}} · solo mayores de 18 · dudas a {{contacto}}</p>
   </div>
@@ -269,7 +278,7 @@
 
 <div class="barra-movil" id="barra-movil" aria-hidden="true">
   <small>Bootcamp gratis<br>{{fechasCorto}} · {{horaTexto}} Lima</small>
-  <a class="btn" href="#registro" tabindex="-1" data-cta="barra">Regístrame gratis</a>
+  <a class="btn" href="#registro" tabindex="-1" data-cta="barra">{{botonCorto}}</a>
 </div>
 
 <script id="datos" type="application/json">{{{datosJson}}}</script>
