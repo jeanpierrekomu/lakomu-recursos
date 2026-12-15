@@ -127,9 +127,13 @@
     const volverAlCorreo = () => { clearInterval(reloj60); ver("correo", "#i-correo"); mal($("#m-entrar"), ""); };
     /** «Crea tu contraseña»: se llega con el botón del correo (lakomu.org/miembros/?crear=…). */
     const crearClave = async (t) => {
+      // mientras se comprueba el link no se muestra la caja del correo: si no, parpadea antes de «Crea tu contraseña»
+      const abrir = () => { $("#cargando").hidden = true; $("#puerta").hidden = false; };
+      $("#puerta").hidden = true; $("#cargando").hidden = false;
       let info;
       try { info = await pideEntrar({ t }, "/api/miembros/clave"); }
-      catch (e) { ver("correo", "#i-correo"); const av = $("#aviso-vencido"); av.hidden = false; if (e.status !== 410) av.textContent = e.message; return; }
+      catch (e) { abrir(); ver("correo", "#i-correo"); const av = $("#aviso-vencido"); av.hidden = false; if (e.status !== 410) av.textContent = e.message; return; }
+      abrir();
       ver("crear", "#i-nueva");
       $("#pn-correo").textContent = info.correo; $("#pn-usuario").value = info.correo;
       if (info.tiene) { $("#pn-titulo").textContent = "Cambia tu contraseña"; $("#pn-ceja").textContent = "Zona de miembros"; }
