@@ -19,7 +19,7 @@ import { BotWhatsapp } from "./whatsapp.mjs";
 import { Visitas, contactosDeLista, totalDeLista, resumen, diaLima, PERIODOS, fichas } from "./metricas.mjs";
 import { Vip, cobrosVip, verificarWhop, leerPago, marcarBrevo, crearCheckout } from "./vip.mjs";
 import { planesOferta, horasOferta, estadoOferta, cuposTomados, cobroOferta } from "./oferta.mjs";
-import { Miembros, NIVELES, nivelValido, normCorreo, archivoValido, mandarAcceso, cookieSesion } from "./miembros.mjs";
+import { Miembros, NIVELES, nivelValido, normCorreo, archivoValido, mandarAcceso, cookieSesion, claveMala } from "./miembros.mjs";
 import { Juego, RANGOS, nombreCorto, KASAS } from "./juego.mjs";
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -492,7 +492,7 @@ export async function crearApp(env = process.env, opciones = {}) {
           await miembros.anotar({ tipo: "alta", correo: x.correo, nombre: String(u.name || u.username || "").slice(0, 120), nivel: "premium", origen: "whop", pago: x.pago, plan: x.plan, monto: x.monto, moneda: x.moneda });
           log.info?.(`membresía: ${yaPagaba ? "otra cuota" : vuelve ? "pagó la cuota vencida y vuelve a entrar" : "alta"} por Whop (${x.pago}, ${x.monto ?? "?"} ${x.moneda})`);
           if (!yaPagaba) {
-            const r = await enviarAcceso(miembros.get(x.correo), !vuelve);
+            const r = await enviarAcceso(miembros.get(x.correo), !vuelve, vuelve);
             if (r !== "ok") log.warn?.(`membresía ${x.pago}: no salió el correo ${vuelve ? "con su link" : "de bienvenida"} (${r}); reenviarlo desde el panel`);
           }
         }
@@ -579,7 +579,10 @@ export async function crearApp(env = process.env, opciones = {}) {
   relojCuotas.unref?.();
   if (membresiaWhop.size && !brevoMiembros.remitente) log.warn?.("Miembros: falta MIEMBROS_REMITENTE (o RECORDATORIO_REMITENTE): nadie recibe el link para entrar");
   const sitioMiembros = () => (env.SITE_URL || "http://localhost:" + (process.env.PORT || 3000)).replace(/\/+$/, "");
+  // el link que entra directo (sin contraseña): solo lo da el panel, para una demostración o para ayudar a alguien que no puede entrar
   const linkEntrada = (correo, minutos) => `${sitioMiembros()}/miembros/entrar/?t=${miembros.enlace(correo, minutos)}`;
+  // el link del correo: abre la zona de miembros en «crea tu contraseña»
+  const linkClave = (correo, minutos) => `${sitioMiembros()}/miembros/?crear=${miembros.enlaceClave(correo, minutos)}`;
   // ---- la oferta del bootcamp: 50 cupos a US$ 300 (reunión con Rodrigo, 2026-12-09) ----
   const ofertaCfg = cfg.oferta || {};
   const ofertaActiva = Boolean(ofertaCfg.mostrar);
@@ -616,15 +619,22 @@ export async function crearApp(env = process.env, opciones = {}) {
   }
   const BIENVENIDA_MIN = 7 * 1440; // el link del correo de bienvenida vale 7 días; el que se pide en la página, 30 minutos
   const pedidosEnlace = new Map(); // correo → última vez que se pidió (un correo por minuto)
-  async function enviarAcceso(m, bienvenida) {
-    const minutos = bienvenida ? BIENVENIDA_MIN : 30;
-    const link = linkEntrada(m.correo, minutos);
+  /** El correo con el botón «Crear mi contraseña». `vuelve`: pagó la cuota que debía; si ya tiene contraseña, el botón solo lo lleva a entrar. */
+  async function enviarAcceso(m, bienvenida, vuelve = false) {
+    const minutos = bienvenida || vuelve ? BIENVENIDA_MIN : 30;
+    const tiene = miembros.tieneClave(m.correo);
+    const link = vuelve && tiene ? `${sitioMiembros()}/miembros/` : linkClave(m.correo, minutos);
     if (!brevoMiembros.remitente || !brevoMiembros.apiKey) {
-      if (!produccion) log.info?.(`[modo prueba] link para entrar de ${m.correo}: ${link}`);
+      if (!produccion) log.info?.(`[modo prueba] link para crear la contraseña de ${m.correo}: ${link}`);
       return "no";
     }
-    return mandarAcceso({ correo: m.correo, nombre: m.nombre, link, bienvenida, minutos }, brevoMiembros, opciones.fetchImpl);
+    return mandarAcceso({ correo: m.correo, nombre: m.nombre, link, bienvenida, minutos, tiene, vuelve }, brevoMiembros, opciones.fetchImpl);
   }
+  // Contraseña equivocada: a los 8 intentos seguidos con el mismo correo se bloquea 15 minutos (se limpia al entrar bien o al crear una contraseña nueva).
+  const CLAVE_INTENTOS = 8, CLAVE_BLOQUEO_MS = 15 * 60000;
+  const fallosClave = new Map(); // correo → { n, hasta }
+  const claveBloqueada = (correo) => { const f = fallosClave.get(correo); if (!f) return false; if (f.hasta < reloj()) { fallosClave.delete(correo); return false; } return f.n >= CLAVE_INTENTOS; };
+  const falloClave = (correo) => { const f = fallosClave.get(correo) || { n: 0, hasta: 0 }; f.n++; f.hasta = reloj() + CLAVE_BLOQUEO_MS; fallosClave.set(correo, f); if (fallosClave.size > 20000) fallosClave.clear(); };
   const miembroDe = (req) => miembros.verificar(cookieSesion(req), "sesion");
   const cookie = (valor, maxAge) => `lk_m=${valor}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${produccion ? "; Secure" : ""}`;
 
@@ -724,28 +734,57 @@ export async function crearApp(env = process.env, opciones = {}) {
       if (!miembros.puedeVer(m, nivel)) return json(res, 403, { ok: false });
       return servirDisco(req, res, miembros.rutaArchivo(nombre), TIPOS[path.extname(nombre).toLowerCase()] || "application/octet-stream");
     }
-    if (p === "/api/miembros/entrar") {
+    if (p === "/api/miembros/entrar" || p === "/api/miembros/clave") {
       if (req.method !== "POST") return json(res, 405, { ok: false });
       const origen = req.headers.origin;
       if (origen && origenPermitido && produccion && origen !== origenPermitido) return json(res, 403, { ok: false });
       if (!pasaLimite(ipDe(req), "miembros")) return json(res, 429, { ok: false, error: "Espera un minuto y vuelve a intentar" });
       let body;
       try { body = JSON.parse((await leerCuerpo(req, 2048)) || "{}"); } catch (e) { if (e.status === 413) cortar(req, res); return json(res, e.status || 400, { ok: false }); }
+      const dentro = (m) => {
+        res.writeHead(200, { ...cabeceras, "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "set-cookie": cookie(miembros.sesion(m.correo), 60 * 86400) });
+        res.end('{"ok":true,"paso":"dentro"}');
+        miembros.anotar({ tipo: "entro", correo: m.correo }).catch(() => {});
+      };
+      // ---- crear (o cambiar) la contraseña con el link que llegó al correo ----
+      if (p === "/api/miembros/clave") {
+        const m = miembros.verificar(body?.t, "clave");
+        if (!m) return json(res, 410, { ok: false, error: "Ese link ya venció o ya se usó. Pide uno nuevo con tu correo" });
+        // sin contraseña en el pedido: la página solo pregunta si el link sirve y de quién es
+        if (body.clave === undefined) return json(res, 200, { ok: true, correo: m.correo, tiene: miembros.tieneClave(m.correo) });
+        const mala = claveMala(body.clave);
+        if (mala) return json(res, 400, { ok: false, error: mala });
+        if (!(await miembros.ponerClave(m.correo, body.clave))) return json(res, 410, { ok: false, error: "Ese link ya venció. Pide uno nuevo con tu correo" });
+        fallosClave.delete(m.correo);
+        return dentro(m);
+      }
       const correo = normCorreo(body?.correo);
       if (!correo) return json(res, 400, { ok: false, error: "Escribe tu correo completo" });
+      // ---- entrar con correo y contraseña ----
+      if (body.clave !== undefined) {
+        if (claveBloqueada(correo)) return json(res, 429, { ok: false, error: "Demasiados intentos. Espera 15 minutos o toca «Olvidé mi contraseña»" });
+        if (typeof body.clave !== "string" || body.clave.length > 200 || !(await miembros.claveOk(correo, body.clave))) {
+          falloClave(correo);
+          return json(res, 401, { ok: false, error: "El correo o la contraseña no coinciden" });
+        }
+        fallosClave.delete(correo);
+        return dentro(miembros.get(correo));
+      }
+      // ---- solo el correo: si ya tiene contraseña, se le pide; si no (o si la olvidó), le llega el correo para crearla ----
+      const m = miembros.get(correo);
+      if (m && miembros.tieneClave(correo) && !body.olvide) return json(res, 200, { ok: true, paso: "clave" });
       const ahora = reloj();
-      // siempre la misma respuesta: no se dice si un correo es miembro o no
-      if ((pedidosEnlace.get(correo) || 0) > ahora - 60000) return json(res, 200, { ok: true });
+      // la misma respuesta para un miembro sin contraseña y para quien no es miembro: no se dice cuál de los dos es
+      if ((pedidosEnlace.get(correo) || 0) > ahora - 60000) return json(res, 200, { ok: true, paso: "correo" });
       pedidosEnlace.set(correo, ahora);
       if (pedidosEnlace.size > 20000) pedidosEnlace.clear();
-      const m = miembros.get(correo);
       // el correo sale después de contestar: ni el tiempo de respuesta ni un fallo de Brevo dicen quién es miembro
       if (m) enviarAcceso(m, false).then(async (r) => {
         if (r !== "reintentar") return;
         await new Promise((ok) => setTimeout(ok, opciones.sinWorker ? 0 : 4000));
-        if ((await enviarAcceso(m, false)) === "reintentar") { pedidosEnlace.delete(correo); log.warn?.("miembros: no salió el link de entrada (Brevo no responde)"); }
-      }).catch((e) => log.warn?.("miembros: link de entrada: " + e.message));
-      return json(res, 200, { ok: true });
+        if ((await enviarAcceso(m, false)) === "reintentar") { pedidosEnlace.delete(correo); log.warn?.("miembros: no salió el correo para crear la contraseña (Brevo no responde)"); }
+      }).catch((e) => log.warn?.("miembros: correo para crear la contraseña: " + e.message));
+      return json(res, 200, { ok: true, paso: "correo" });
     }
     if (p === "/api/miembros/salir") {
       if (req.method !== "POST") return json(res, 405, { ok: false });
@@ -855,7 +894,7 @@ export async function crearApp(env = process.env, opciones = {}) {
     { const a = autorizado(req); if (a !== true) { req.resume(); return rechazoAdmin(res, a); } }
     await miembros.refrescar();
     await juego.refrescar();
-    const ficha = (m) => { const j = juego.estado(m.correo); return { correo: m.correo, nombre: m.nombre, nivel: m.nivel, origen: m.origen, activo: m.activo, baja: m.activo ? "" : m.baja || "", cuotas: miembros.cuotas(m, cuotasDe, cuotaMs), desde: m.desde, ultimoAcceso: m.ultimoAcceso, pts: j.pts, rango: j.rango.n, racha: j.racha, vistas: j.vistas.length }; };
+    const ficha = (m) => { const j = juego.estado(m.correo); return { correo: m.correo, nombre: m.nombre, nivel: m.nivel, origen: m.origen, activo: m.activo, baja: m.activo ? "" : m.baja || "", cuotas: miembros.cuotas(m, cuotasDe, cuotaMs), desde: m.desde, ultimoAcceso: m.ultimoAcceso, clave: miembros.claves.has(m.correo), pts: j.pts, rango: j.rango.n, racha: j.racha, vistas: j.vistas.length }; };
     if (p === "/api/admin/miembros") {
       if (req.method === "GET") {
         const a = await miembros.archivos();
@@ -905,7 +944,8 @@ export async function crearApp(env = process.env, opciones = {}) {
       if (accion === "enlace") {
         const minutos = Math.min(30, Math.max(1, Number(b.dias) || 7)) * 1440;
         // «corto»: además, un link de pocas letras para pasarlo por WhatsApp (el largo se corta al copiarlo)
-        return json(res, 200, { ok: true, link: linkEntrada(correo, minutos), ...(b.corto ? { corto: `${sitioMiembros()}/m/${await miembros.codigo(correo, minutos)}` } : {}) });
+        // «crear»: el mismo botón del correo («Crear mi contraseña»), para mandárselo por WhatsApp a quien no le llega el correo
+        return json(res, 200, { ok: true, link: linkEntrada(correo, minutos), crear: linkClave(correo, minutos), ...(b.corto ? { corto: `${sitioMiembros()}/m/${await miembros.codigo(correo, minutos)}` } : {}) });
       }
       return json(res, 400, { ok: false, error: "acción desconocida" });
     }

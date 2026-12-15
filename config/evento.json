@@ -1097,8 +1097,8 @@
         "texto": "Con tarjeta, en un minuto"
       },
       {
-        "titulo": "Te llega tu link",
-        "texto": "Al correo con el que pagaste, sin contraseñas"
+        "titulo": "Creas tu contraseña",
+        "texto": "Con el botón que te llega al correo con el que pagaste"
       },
       {
         "titulo": "Entras a la aldea",
@@ -1108,7 +1108,7 @@
     "preguntas": [
       {
         "p": "¿Qué pasa después de pagar?",
-        "r": "Te llega un correo con tu link para entrar a la zona de miembros de La Komu. Entras sin contraseña y ahí están tus clases, el reto y tus beneficios"
+        "r": "Te llega un correo al correo con el que pagaste, con el botón para crear tu contraseña. Con tu correo y esa contraseña entras a la zona de miembros de La Komu: ahí están tus clases, el reto y tus beneficios"
       },
       {
         "p": "¿Puedo pagar en cuotas?",
@@ -1143,11 +1143,11 @@
     },
     "listo": {
       "titulo": "¡Bienvenido a La Komu!",
-      "texto": "Tu pago ya está. En unos minutos te llega un correo con tu link para entrar a la aldea",
+      "texto": "Tu pago ya está. En unos minutos te llega un correo para crear tu contraseña y entrar a la aldea",
       "pasos": [
-        "Revisa tu correo, también en spam y promociones: el link llega al correo con el que pagaste",
-        "Con ese link entras sin contraseña y eliges tu kasa",
-        "¿No te llega en 10 minutos? Pídelo de nuevo con el botón de abajo, con ese mismo correo"
+        "Revisa tu correo, también en spam y promociones: llega al correo con el que pagaste",
+        "Toca «Crear mi contraseña», elige tu contraseña y entras a elegir tu kasa",
+        "¿No te llega en 10 minutos? Toca el botón de abajo y escribe ese mismo correo: te lo mandamos de nuevo"
       ],
       "boton": "Entrar a la aldea",
       "fallo": "El pago no se completó. Puedes intentarlo de nuevo. Si ves un cargo en tu tarjeta, escríbenos a team@lakomu.org"

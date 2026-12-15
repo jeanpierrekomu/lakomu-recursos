@@ -1,7 +1,8 @@
 // Zona de miembros de La Komu (llamada con Rodrigo del 2026-12-13): reemplaza a Skool.
 // - Entra quien está en la lista de miembros: los que pagaron la membresía en Whop (alta automática por el webhook),
 //   los miembros de Skool (se importan desde el panel) y los que Hugo agregue a mano.
-// - Login sin contraseña: la persona escribe su correo y le llega un link (Brevo). El link deja una cookie de sesión firmada.
+// - Login con correo y contraseña. La contraseña la crea cada quien con el botón que le llega al correo (Brevo) la primera vez
+//   que escribe su correo, o al pagar; si la olvida, pide otro correo igual. Solo se guarda su hash (scrypt con sal). La sesión es una cookie firmada.
 // - Los cursos (copiados de Skool) viven en /data/miembros/cursos.json y los videos en /data/miembros/archivos/:
 //   nada del contenido pagado va en el repo, que es público. Los videos solo se sirven con sesión, y según el nivel del curso.
 import fs from "node:fs";
@@ -30,6 +31,15 @@ const sinTildes = (x) => String(x || "").normalize("NFD").replace(/[\u0300-\u036
 /** En Skool los títulos venían como «💰 | Mira esto primero»: aquí va sin la barra. */
 export const tituloLimpio = (t) => String(t || "").replace(/^\s*([^\s|]{1,14})\s*\|\s*/u, "$1 ").trim();
 const CODIGO = /^[a-z2-9]{10}$/;
+const RE_HASH = /^s1\$[A-Za-z0-9_-]{16,40}\$[A-Za-z0-9_-]{40,90}$/;
+const HASH_FALSO = "s1$" + Buffer.alloc(16).toString("base64url") + "$" + Buffer.alloc(32).toString("base64url"); // para gastar el mismo tiempo con un correo que no tiene contraseña
+const scrypt = (clave, sal) => new Promise((ok, mal) => crypto.scrypt(clave, sal, 32, (e, k) => (e ? mal(e) : ok(k))));
+/** Lo que se le pide a una contraseña: de 8 a 200 caracteres. Devuelve el texto del error, o "" si sirve. */
+export function claveMala(clave) {
+  if (typeof clave !== "string" || clave.length < 8) return "Tu contraseña necesita al menos 8 caracteres";
+  if (clave.length > 200) return "Esa contraseña es demasiado larga";
+  return "";
+}
 const b64 = (x) => Buffer.from(x).toString("base64url");
 
 /** Revisa y ordena el catálogo de cursos antes de guardarlo. Lanza un Error con el motivo si algo no cuadra. */
@@ -91,6 +101,7 @@ export class Miembros {
     this.mapa = new Map(); // correo → miembro
     this.codigos = new Map(); // código corto de entrada → { correo, t, vence }
     this.pagos = new Set(); // pagos de Whop ya dados de alta
+    this.claves = new Map(); // correo → { hash, t }: la contraseña (scrypt con sal), aparte del miembro para que nunca salga en una lista
     this.tam = 0;
     this.catalogo = { cursos: [] }; // lo que ven los miembros (sin las lecciones vacías ni las ocultas)
     this.crudo = { cursos: [] }; // el catálogo tal como se subió
@@ -132,7 +143,7 @@ export class Miembros {
   async leer() {
     let buf = Buffer.alloc(0);
     try { buf = await fsp.readFile(this.archivo); } catch (e) { if (e.code !== "ENOENT") throw e; }
-    this.mapa = new Map(); this.pagos = new Set(); this.codigos = new Map();
+    this.mapa = new Map(); this.pagos = new Set(); this.codigos = new Map(); this.claves = new Map();
     for (const l of buf.toString("utf8").split("\n")) {
       if (!l.trim()) continue;
       let x; try { x = JSON.parse(l); } catch { continue; }
@@ -148,6 +159,7 @@ export class Miembros {
     const correo = normCorreo(x.correo);
     if (x.pago) this.pagos.add(x.pago);
     if (!correo) return;
+    if (x.tipo === "clave") { if (RE_HASH.test(x.hash || "")) this.claves.set(correo, { hash: x.hash, t: Date.parse(x.fecha) || 0 }); return; }
     if (x.tipo === "codigo") { if (CODIGO.test(x.codigo)) this.codigos.set(x.codigo, { correo, t: Date.parse(x.fecha) || 0, vence: Number(x.vence) || 0 }); return; }
     const m = this.mapa.get(correo);
     if (x.tipo === "alta") {
@@ -219,6 +231,7 @@ export class Miembros {
     const m = this.get(d.c);
     if (!m || (m.corte && d.t < m.corte)) return null; // dado de baja después de que se firmó
     if (clase === "sesion" && m.salio && d.t <= m.salio) return null; // cerró sesión: esa cookie ya no vale, aunque alguien la haya copiado
+    if (clase === "clave" && (this.claves.get(m.correo)?.t || 0) >= d.t) return null; // ese link ya se usó para crear la contraseña: no sirve para cambiarla otra vez
     return m;
   }
   /** Link para entrar (vale `minutos`; se puede usar más de una vez mientras dure: los filtros de correo abren los links antes que la persona). */
@@ -238,6 +251,31 @@ export class Miembros {
     return m && !(m.corte && x.t < m.corte) ? m : null;
   }
   sesion(correo, dias = 60) { const t = this.ahora(); return this.firmar({ k: "sesion", c: normCorreo(correo), t, e: t + dias * 86400000 }); }
+
+  // ---- contraseña: se crea desde un link que llega al correo; después se entra con correo y contraseña ----
+  /** Link para crear (o cambiar) la contraseña. Vale `minutos` y deja de servir en cuanto se usa. */
+  enlaceClave(correo, minutos = 30) { const t = this.ahora(); return this.firmar({ k: "clave", c: normCorreo(correo), t, e: t + minutos * 60000 }); }
+  tieneClave(correo) { const m = this.get(correo); return Boolean(m && this.claves.has(m.correo)); }
+  /** Guarda la contraseña (solo su hash). Si ya tenía una, cierra las sesiones abiertas en sus otros aparatos. */
+  async ponerClave(correo, clave) {
+    const m = this.get(correo);
+    if (!m) return false;
+    const sal = crypto.randomBytes(16);
+    const hash = "s1$" + sal.toString("base64url") + "$" + (await scrypt(String(clave), sal)).toString("base64url");
+    const ahora = this.ahora();
+    if (this.claves.has(m.correo)) await this.anotar({ tipo: "salir", correo: m.correo, fecha: new Date(ahora - 1).toISOString() });
+    await this.anotar({ tipo: "clave", correo: m.correo, hash, fecha: new Date(ahora).toISOString() });
+    return true;
+  }
+  /** ¿Es esa su contraseña? Tarda lo mismo si el correo no es de un miembro o si todavía no tiene contraseña. */
+  async claveOk(correo, clave) {
+    const m = this.get(correo);
+    const guardada = m ? this.claves.get(m.correo) : null;
+    const [, salB64, hashB64] = (guardada?.hash || HASH_FALSO).split("$");
+    const dada = await scrypt(String(clave), Buffer.from(salB64, "base64url"));
+    const esperada = Buffer.from(hashB64, "base64url");
+    return Boolean(guardada) && dada.length === esperada.length && crypto.timingSafeEqual(dada, esperada);
+  }
 
   // ---- cursos ----
   async leerCursos() {
@@ -317,32 +355,45 @@ export class Miembros {
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
-/** Correo con el link para entrar. `bienvenida`: el primero, al pagar o al pasar de Skool. */
-export function correoAcceso({ nombre, link, bienvenida, minutos }) {
+/**
+ * Correo con el botón para crear la contraseña. `bienvenida`: el primero, al pagar o al pasar de Skool.
+ * `tiene`: ya tenía contraseña y pidió cambiarla (la olvidó).
+ * `vuelve`: se le había cortado el acceso por una cuota y ya la pagó; si ya tenía contraseña, el botón solo lo lleva a entrar.
+ */
+export function correoAcceso({ nombre, link, bienvenida, minutos, tiene, vuelve }) {
   const hola = nombre ? `Hola, ${String(nombre).split(/\s+/)[0]}` : "Hola";
   const vence = minutos >= 1440 ? `${Math.round(minutos / 1440)} días` : `${minutos} minutos`;
-  const asunto = bienvenida ? "Bienvenido a La Komu: este es tu acceso" : "Tu link para entrar a La Komu";
+  const soloEntra = Boolean(vuelve && tiene); // no hay nada que crear: entra con la contraseña que ya tiene
+  const asunto = bienvenida ? "Bienvenido a La Komu: crea tu contraseña" : vuelve ? "Tu acceso a La Komu está activo otra vez" : tiene ? "Cambia tu contraseña de La Komu" : "Crea tu contraseña de La Komu";
   const intro = bienvenida
     ? "Ya eres parte de La Komu. Desde hoy tus clases, los talleres y todo el contenido están en nuestra propia plataforma."
-    : "Pediste entrar a la zona de miembros de La Komu.";
-  const texto = `${hola}:\n\n${intro}\n\nEntra con este link (vale ${vence}):\n${link}\n\nCuando venza, entra a lakomu.org/miembros, escribe tu correo y te llega uno nuevo. No hay contraseña que recordar.\n\nSi no pediste esto, ignora este correo.\n\nLa Komu`;
+    : vuelve ? "Recibimos tu pago: tu acceso a La Komu está activo otra vez."
+    : tiene ? "Pediste cambiar tu contraseña de la zona de miembros de La Komu." : "Pediste entrar a la zona de miembros de La Komu.";
+  const paso = soloEntra ? "Entra con tu correo y tu contraseña de siempre."
+    : tiene ? "Elige una contraseña nueva con este botón y entras al toque." : "Solo falta un paso: crea tu contraseña con este botón y entras al toque.";
+  const boton = soloEntra ? "Entrar a La Komu" : tiene ? "Cambiar mi contraseña" : "Crear mi contraseña";
+  const nota = soloEntra ? "Entras siempre en lakomu.org/miembros con tu correo y tu contraseña."
+    : `El botón vale ${vence}. Después entras siempre en lakomu.org/miembros con tu correo y tu contraseña. Si el botón vence, entra ahí, escribe tu correo y te llega uno nuevo.`;
+  const pie = bienvenida || vuelve ? "" : "Si no pediste esto, ignora este correo: tu cuenta sigue igual.";
+  const texto = `${hola}:\n\n${intro}\n\n${paso}\n\n${boton}:\n${link}\n\n${nota}${pie ? "\n\n" + pie : ""}\n\nLa Komu`;
   const html = `<!doctype html><html lang="es"><body style="margin:0;background:#F5E6C8;font-family:Arial,Helvetica,sans-serif;color:#101130">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 16px">
 <table role="presentation" width="100%" style="max-width:520px;background:#FFF7E6;border:1px solid rgba(16,17,48,.15)" cellpadding="0" cellspacing="0"><tr><td style="padding:32px 28px">
 <p style="margin:0 0 8px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#6b6c8a">La Komu · miembros</p>
 <p style="margin:0 0 16px;font-size:18px">${esc(hola)}:</p>
-<p style="margin:0 0 16px;font-size:16px;line-height:1.5">${esc(intro)}</p>
-<p style="margin:24px 0"><a href="${esc(link)}" style="display:inline-block;background:#101130;color:#FFF7E6;text-decoration:none;padding:14px 22px;font-weight:bold">Entrar a La Komu</a></p>
-<p style="margin:0 0 12px;font-size:14px;line-height:1.5;color:#3b3c5c">El botón vale ${esc(vence)}. Después entra a <a href="https://lakomu.org/miembros/" style="color:#101130">lakomu.org/miembros</a>, escribe tu correo y te llega uno nuevo. No hay contraseña que recordar.</p>
-<p style="margin:0;font-size:13px;color:#6b6c8a">Si no pediste esto, ignora este correo.</p>
+<p style="margin:0 0 12px;font-size:16px;line-height:1.5">${esc(intro)}</p>
+<p style="margin:0 0 16px;font-size:16px;line-height:1.5">${esc(paso)}</p>
+<p style="margin:24px 0"><a href="${esc(link)}" style="display:inline-block;background:#101130;color:#FFF7E6;text-decoration:none;padding:14px 22px;font-weight:bold">${esc(boton)}</a></p>
+<p style="margin:0 0 12px;font-size:14px;line-height:1.5;color:#3b3c5c">${esc(nota)}</p>${pie ? `
+<p style="margin:0;font-size:13px;color:#6b6c8a">${esc(pie)}</p>` : ""}
 </td></tr></table></td></tr></table></body></html>`;
   return { asunto, texto, html };
 }
 
 /** Manda el correo por Brevo. "ok", "reintentar" o "no". */
-export async function mandarAcceso({ correo, nombre, link, bienvenida, minutos }, brevo, fetchImpl = fetch) {
+export async function mandarAcceso({ correo, nombre, link, bienvenida, minutos, tiene, vuelve }, brevo, fetchImpl = fetch) {
   if (!brevo?.apiKey || !brevo?.remitente) return "no";
-  const m = correoAcceso({ nombre, link, bienvenida, minutos });
+  const m = correoAcceso({ nombre, link, bienvenida, minutos, tiene, vuelve });
   try {
     const r = await fetchImpl(brevo.apiUrl.replace(/\/$/, "") + "/smtp/email", {
       method: "POST",
@@ -350,7 +401,7 @@ export async function mandarAcceso({ correo, nombre, link, bienvenida, minutos }
       body: JSON.stringify({
         sender: brevo.remitente, ...(brevo.responder ? { replyTo: { email: brevo.responder } } : {}),
         to: [{ email: correo, ...(nombre ? { name: nombre } : {}) }],
-        subject: m.asunto, htmlContent: m.html, textContent: m.texto, tags: ["lakomu-miembros", bienvenida ? "bienvenida" : "entrar"],
+        subject: m.asunto, htmlContent: m.html, textContent: m.texto, tags: ["lakomu-miembros", bienvenida ? "bienvenida" : vuelve ? "vuelve" : tiene ? "cambiar-clave" : "crear-clave"],
       }),
       signal: AbortSignal.timeout(10000),
     });

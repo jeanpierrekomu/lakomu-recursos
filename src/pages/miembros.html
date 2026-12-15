@@ -17,29 +17,52 @@
 <script src="{{@/assets/js/miembros.js}}" defer></script>
 </head>
 <body>
-<!-- la puerta: correo → link -->
+<!-- la puerta: correo → contraseña (la primera vez, o si la olvidó: correo con el botón para crearla) -->
 <main id="puerta" class="puerta" hidden>
   <div class="puerta-cielo" aria-hidden="true"><img alt=""></div>
   <form id="f-entrar" class="puerta-caja" novalidate>
     <img class="puerta-logo" src="{{@/assets/img/logo-komu.png}}" alt="La Komu" width="120" height="40">
     <p class="ceja">Zona de miembros</p>
     <h1>Bienvenido a La Komu</h1>
-    <p class="puerta-bajada">Escribe el correo con el que pagaste tu membresía (o el de Skool). Te mandamos un link para entrar, sin contraseña.</p>
-    <p id="aviso-vencido" class="puerta-aviso" hidden>Ese link llegó incompleto o ya venció. Ábrelo de nuevo desde el mensaje original, o pide uno nuevo aquí.</p>
-    <label class="campo"><span>Tu correo</span><input id="i-correo" type="email" autocomplete="email" inputmode="email" required placeholder="tu@correo.com"></label>
-    <button class="btn oro grande" type="submit" id="b-entrar">Mándame el link</button>
+    <p class="puerta-bajada">Escribe el correo con el que pagaste tu membresía (o el de Skool).</p>
+    <p id="aviso-vencido" class="puerta-aviso" hidden>Ese link llegó incompleto o ya venció. Escribe tu correo y te mandamos uno nuevo.</p>
+    <label class="campo"><span>Tu correo</span><input id="i-correo" name="email" type="email" autocomplete="username" inputmode="email" required placeholder="tu@correo.com"></label>
+    <button class="btn oro grande" type="submit" id="b-entrar">Continuar</button>
     <p id="m-entrar" class="puerta-msg" role="status" aria-live="polite"></p>
     <p class="puerta-pie">¿No eres miembro todavía? La membresía se abre en el bootcamp <a href="/bootcamp/">Camino al Millón</a>.</p>
   </form>
+  <form id="f-clave" class="puerta-caja" novalidate hidden>
+    <img class="puerta-logo" src="{{@/assets/img/logo-komu.png}}" alt="La Komu" width="120" height="40">
+    <p class="ceja">Zona de miembros</p>
+    <h1>Tu contraseña</h1>
+    <p class="puerta-bajada">Entras como <b id="pc-correo"></b></p>
+    <input class="oculto-gestor" id="pc-usuario" name="email" type="email" autocomplete="username" tabindex="-1" aria-hidden="true">
+    <label class="campo"><span>Contraseña</span><span class="campo-ver"><input id="i-clave" name="password" type="password" autocomplete="current-password" required maxlength="200"><button class="ver" type="button" data-ver="i-clave" aria-label="Mostrar la contraseña" aria-pressed="false">Ver</button></span></label>
+    <button class="btn oro grande" type="submit" id="b-clave">Entrar</button>
+    <p id="m-clave" class="puerta-msg" role="status" aria-live="polite"></p>
+    <p class="puerta-pie puerta-pie-2"><button class="lnk" type="button" id="pc-olvide">Olvidé mi contraseña</button><button class="lnk" type="button" id="pc-otro">Usar otro correo</button></p>
+  </form>
   <div id="puerta-listo" class="puerta-caja" hidden>
     <img class="puerta-pablo" src="{{@/assets/img/pablo-pensando.webp}}" alt="" width="96" height="96">
-    <p class="ceja">Paso 2 de 2</p>
+    <p class="ceja">Paso 2 de 3</p>
     <h1>Revisa tu correo</h1>
-    <p class="puerta-bajada">Si <b id="pl-correo"></b> es de un miembro, en un minuto te llega el link para entrar. Mira también en spam y en promociones.</p>
-    <button class="btn linea" type="button" id="pl-reenviar" disabled>Reenviar el link</button>
+    <p class="puerta-bajada">Si <b id="pl-correo"></b> es de un miembro, en un minuto te llega un correo con el botón <b>«Crear mi contraseña»</b>. Mira también en spam y en promociones.</p>
+    <button class="btn linea" type="button" id="pl-reenviar" disabled>Reenviar el correo</button>
     <p id="pl-nota" class="puerta-msg" role="status" aria-live="polite"></p>
     <p class="puerta-pie"><button class="lnk" type="button" id="pl-otro">Usar otro correo</button></p>
   </div>
+  <form id="f-crear" class="puerta-caja" novalidate hidden>
+    <img class="puerta-logo" src="{{@/assets/img/logo-komu.png}}" alt="La Komu" width="120" height="40">
+    <p class="ceja" id="pn-ceja">Paso 3 de 3</p>
+    <h1 id="pn-titulo">Crea tu contraseña</h1>
+    <p class="puerta-bajada">Para <b id="pn-correo"></b>. Con ella entras siempre, desde cualquier aparato.</p>
+    <input class="oculto-gestor" id="pn-usuario" name="email" type="email" autocomplete="username" tabindex="-1" aria-hidden="true">
+    <label class="campo"><span>Contraseña nueva</span><span class="campo-ver"><input id="i-nueva" name="new-password" type="password" autocomplete="new-password" required minlength="8" maxlength="200" aria-describedby="pn-ayuda"><button class="ver" type="button" data-ver="i-nueva" aria-label="Mostrar la contraseña" aria-pressed="false">Ver</button></span></label>
+    <label class="campo"><span>Escríbela otra vez</span><span class="campo-ver"><input id="i-nueva2" name="new-password-2" type="password" autocomplete="new-password" required minlength="8" maxlength="200"><button class="ver" type="button" data-ver="i-nueva2" aria-label="Mostrar la contraseña" aria-pressed="false">Ver</button></span></label>
+    <p class="puerta-ayuda" id="pn-ayuda">Mínimo 8 caracteres.</p>
+    <button class="btn oro grande" type="submit" id="b-crear">Guardar y entrar</button>
+    <p id="m-crear" class="puerta-msg" role="status" aria-live="polite"></p>
+  </form>
 </main>
 
 <!-- la zona de miembros -->

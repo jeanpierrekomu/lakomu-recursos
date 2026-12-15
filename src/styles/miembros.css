@@ -67,6 +67,13 @@ h1,h2,h3{margin:0;font-family:var(--H);font-weight:700;letter-spacing:-.01em}
 .campo input{min-height:50px;padding:12px 14px;background:var(--field);color:#101130;border:2px solid var(--line);border-radius:var(--r-campo);font:500 16px var(--X)}
 .campo input:focus{outline:none;border-color:var(--gold)}
 .puerta .btn{width:100%}
+.campo-ver{position:relative;display:block}
+.campo-ver input{width:100%;padding-right:64px}
+.campo-ver .ver{position:absolute;right:6px;top:50%;transform:translateY(-50%);min-height:38px;padding:0 12px;background:transparent;border:0;border-radius:10px;font:600 13px var(--X);color:#101130;cursor:pointer}
+.campo-ver .ver:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+.oculto-gestor{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;border:0;padding:0}
+.puerta-ayuda{margin:-6px 0 16px;font-size:13px;color:var(--mute)}
+.puerta-pie-2{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .puerta-msg{min-height:1.5em;margin:14px 0 0;font-size:14px}
 .puerta-msg:empty{min-height:0;margin:0}.puerta-msg.ok{color:var(--ok)}.puerta-msg.mal{color:var(--err)}
 .puerta-pie{margin:18px 0 0;font-size:13px;color:var(--mute)}

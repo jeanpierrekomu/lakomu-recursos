@@ -70,47 +70,113 @@
   }
 
   // ---------- la puerta ----------
-  function puerta() {
+  // correo → (ya tiene contraseña) contraseña → dentro
+  //        → (primera vez, o la olvidó) «revisa tu correo» → el botón del correo abre «crea tu contraseña» → dentro
+  const pideEntrar = async (cuerpo, ruta = "/api/miembros/entrar") => {
+    let r;
+    try { r = await fetch(ruta, { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify(cuerpo) }); }
+    catch { throw new Error("Sin conexión. Intenta de nuevo"); }
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { const e = new Error(j.error || "Algo falló. Intenta de nuevo"); e.status = r.status; throw e; }
+    return j;
+  };
+  let puertaLista = false, reloj60 = null;
+  function puerta(crear) {
     $("#cargando").hidden = true;
     $("#app").hidden = true;
     $("#puerta").hidden = false;
     const cielo = $(".puerta-cielo img"); if (cielo && !cielo.getAttribute("src")) cielo.src = innerWidth < 700 ? IMG.heroM : IMG.hero;
+    const cajas = { correo: $("#f-entrar"), clave: $("#f-clave"), listo: $("#puerta-listo"), crear: $("#f-crear") };
+    const ver = (cual, foco) => { for (const k in cajas) cajas[k].hidden = k !== cual; if (foco) setTimeout(() => $(foco)?.focus(), 30); };
+    const mal = (el, texto) => { el.className = "puerta-msg" + (texto ? " mal" : ""); el.textContent = texto || ""; };
+    const entrarYa = () => { location.replace(location.pathname + location.hash); };
     if (/enlace=vencido/.test(location.search)) $("#aviso-vencido").hidden = false;
-    const f = $("#f-entrar"), msg = $("#m-entrar"), b = $("#b-entrar"), listo = $("#puerta-listo");
-    const pedir = async (correo) => {
-      const r = await fetch("/api/miembros/entrar", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ correo }) });
-      const j = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(j.error || "Algo falló. Intenta de nuevo");
-    };
-    let reloj60 = null;
+
     const enviado = (correo) => {
-      f.hidden = true; listo.hidden = false;
+      ver("listo");
       $("#aviso-vencido").hidden = true;
       $("#pl-correo").textContent = correo;
       const br = $("#pl-reenviar"), nota = $("#pl-nota");
       let n = 60;
       br.disabled = true; nota.textContent = "";
       clearInterval(reloj60);
-      const pinta = () => { br.textContent = n > 0 ? `Reenviar en ${n} s` : "Reenviar el link"; br.disabled = n > 0; };
+      const pinta = () => { br.textContent = n > 0 ? `Reenviar en ${n} s` : "Reenviar el correo"; br.disabled = n > 0; };
       pinta();
       reloj60 = setInterval(() => { n--; pinta(); if (n <= 0) clearInterval(reloj60); }, 1000);
-      br.onclick = async () => { br.disabled = true; try { await pedir(correo); nota.textContent = "Te lo mandamos de nuevo."; enviado(correo); } catch (e) { nota.textContent = e.message; br.disabled = false; } };
-      $("#pl-otro").onclick = () => { clearInterval(reloj60); listo.hidden = true; f.hidden = false; msg.textContent = ""; $("#i-correo").focus(); };
+      br.onclick = async () => { br.disabled = true; try { await pideEntrar({ correo, olvide: true }); enviado(correo); $("#pl-nota").textContent = "Te lo mandamos de nuevo."; } catch (e) { nota.textContent = e.message; br.disabled = false; } };
     };
-    f.onsubmit = async (e) => {
-      e.preventDefault();
-      const correo = $("#i-correo").value.trim();
-      msg.className = "puerta-msg";
-      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(correo)) { msg.textContent = "Escribe tu correo completo"; msg.classList.add("mal"); return; }
-      b.disabled = true; msg.textContent = "Enviando…";
-      try { await pedir(correo); msg.textContent = ""; enviado(correo); }
-      catch (err) { msg.textContent = err instanceof TypeError ? "Sin conexión. Intenta de nuevo" : err.message; msg.classList.add("mal"); }
-      b.disabled = false;
+    const pedirClave = (correo) => {
+      ver("clave", "#i-clave");
+      $("#pc-correo").textContent = correo; $("#pc-usuario").value = correo;
+      $("#i-clave").value = ""; mal($("#m-clave"), "");
+      $("#pc-olvide").onclick = async () => {
+        $("#pc-olvide").disabled = true;
+        try { await pideEntrar({ correo, olvide: true }); enviado(correo); } catch (e) { mal($("#m-clave"), e.message); }
+        $("#pc-olvide").disabled = false;
+      };
+      cajas.clave.onsubmit = async (e) => {
+        e.preventDefault();
+        const clave = $("#i-clave").value, b = $("#b-clave"), msg = $("#m-clave");
+        if (!clave) return mal(msg, "Escribe tu contraseña");
+        b.disabled = true; mal(msg, ""); msg.textContent = "Entrando…";
+        try { await pideEntrar({ correo, clave }); return entrarYa(); }
+        catch (err) { mal(msg, err.message); $("#i-clave").select(); }
+        b.disabled = false;
+      };
     };
+    const volverAlCorreo = () => { clearInterval(reloj60); ver("correo", "#i-correo"); mal($("#m-entrar"), ""); };
+    /** «Crea tu contraseña»: se llega con el botón del correo (lakomu.org/miembros/?crear=…). */
+    const crearClave = async (t) => {
+      let info;
+      try { info = await pideEntrar({ t }, "/api/miembros/clave"); }
+      catch (e) { ver("correo", "#i-correo"); const av = $("#aviso-vencido"); av.hidden = false; if (e.status !== 410) av.textContent = e.message; return; }
+      ver("crear", "#i-nueva");
+      $("#pn-correo").textContent = info.correo; $("#pn-usuario").value = info.correo;
+      if (info.tiene) { $("#pn-titulo").textContent = "Cambia tu contraseña"; $("#pn-ceja").textContent = "Zona de miembros"; }
+      cajas.crear.onsubmit = async (e) => {
+        e.preventDefault();
+        const a = $("#i-nueva").value, b2 = $("#i-nueva2").value, b = $("#b-crear"), msg = $("#m-crear");
+        if (a.length < 8) { mal(msg, "Tu contraseña necesita al menos 8 caracteres"); return $("#i-nueva").focus(); }
+        if (a !== b2) { mal(msg, "Las dos contraseñas no son iguales"); return $("#i-nueva2").focus(); }
+        b.disabled = true; mal(msg, ""); msg.textContent = "Guardando…";
+        try { await pideEntrar({ t, clave: a }, "/api/miembros/clave"); return entrarYa(); }
+        catch (err) {
+          if (err.status === 410) { ver("correo", "#i-correo"); $("#i-correo").value = info.correo; $("#aviso-vencido").hidden = false; }
+          else mal(msg, err.message);
+        }
+        b.disabled = false;
+      };
+    };
+
+    if (!puertaLista) {
+      puertaLista = true;
+      for (const b of document.querySelectorAll("#puerta .ver")) b.onclick = () => {
+        const i = $("#" + b.dataset.ver), ve = i.type === "password";
+        i.type = ve ? "text" : "password"; b.textContent = ve ? "Ocultar" : "Ver"; b.setAttribute("aria-pressed", String(ve)); b.setAttribute("aria-label", ve ? "Ocultar la contraseña" : "Mostrar la contraseña");
+      };
+      $("#pl-otro").onclick = volverAlCorreo;
+      $("#pc-otro").onclick = volverAlCorreo;
+      cajas.correo.onsubmit = async (e) => {
+        e.preventDefault();
+        const correo = $("#i-correo").value.trim().toLowerCase(), msg = $("#m-entrar"), b = $("#b-entrar");
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(correo)) return mal(msg, "Escribe tu correo completo");
+        b.disabled = true; mal(msg, ""); msg.textContent = "Un momento…";
+        try {
+          const j = await pideEntrar({ correo });
+          msg.textContent = "";
+          if (j.paso === "clave") pedirClave(correo); else enviado(correo);
+        } catch (err) { mal(msg, err.message); }
+        b.disabled = false;
+      };
+    }
+    if (crear) crearClave(crear); else ver("correo");
   }
 
   // ---------- carga ----------
   async function cargar() {
+    // el botón del correo («Crear mi contraseña»): el link se saca de la barra de direcciones antes de hacer nada más
+    const crear = new URLSearchParams(location.search).get("crear");
+    if (crear) { history.replaceState(null, "", location.pathname + location.hash); return puerta(crear); }
     let r;
     try { r = await fetch("/api/miembros/cursos", { credentials: "same-origin", cache: "no-store" }); } catch { $("#cargando span").textContent = "Sin conexión. Recarga la página."; return; }
     if (r.status === 401) return puerta();
@@ -473,6 +539,7 @@
         <div class="ajuste"><div><b>Nombre</b><small>${esc(D.yo.nombre || "Sin nombre")} · así sales en el ranking</small></div><button class="btn linea sm" type="button" id="b-nombre">Cambiar</button></div>
         <div class="ajuste"><div><b>Kasa</b><small>${kasa ? esc(KASA[kasa]) : "Todavía no eliges"}</small></div><button class="btn linea sm" type="button" id="b-kasa">${kasa ? "Cambiar" : "Elegir"}</button></div>
         <div class="ajuste"><div><b>Apariencia</b><small>Clara, oscura o como esté tu celular</small></div><div class="tabs" role="group" aria-label="Apariencia">${[["claro", "Clara"], ["oscuro", "Oscura"], ["auto", "Automática"]].map(([k, t]) => `<button type="button" data-ap="${k}" class="${tema === k ? "si" : ""}" aria-pressed="${tema === k}">${t}</button>`).join("")}</div></div>
+        <div class="ajuste"><div><b>Contraseña</b><small>Te mandamos un correo con el botón para cambiarla</small></div><button class="btn linea sm" type="button" id="b-clave2">Cambiar</button></div>
         <div class="ajuste"><div><b>Correo</b><small>${esc(D.yo.correo)}</small></div><button class="btn linea sm" type="button" id="b-salir2">Cerrar sesión</button></div>
       </div></section>
       <h2 class="sec-tit">Tu membresía</h2>
@@ -488,6 +555,11 @@
     $("#b-kasa").onclick = () => bienvenida(1);
     $("#b-nombre").onclick = cambiarNombre;
     $("#b-salir2").onclick = salir;
+    $("#b-clave2").onclick = async () => {
+      const b = $("#b-clave2"); b.disabled = true;
+      try { await pideEntrar({ correo: D.yo.correo, olvide: true }); avisar("Revisa tu correo: te mandamos el botón para cambiar tu contraseña"); }
+      catch (e) { avisar(esc(e.message)); b.disabled = false; }
+    };
     document.querySelectorAll("[data-ap]").forEach((b) => (b.onclick = () => { ponerTema(b.dataset.ap); document.querySelectorAll("[data-ap]").forEach((x) => { x.classList.toggle("si", x === b); x.setAttribute("aria-pressed", x === b); }); }));
   }
 

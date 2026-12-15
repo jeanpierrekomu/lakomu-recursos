@@ -34,11 +34,20 @@ async function levantar(env = {}, otroFetch = null, ahora = null) {
   const admin = (ruta, init = {}) => fetch(base + ruta, { ...init, headers: { authorization: "Bearer " + TOKEN, ...(init.headers || {}) } });
   return { app, dir, base, admin, correos };
 }
-const linkDe = (correo) => correo.htmlContent.match(/href="(https:\/\/lakomu\.test\/miembros\/entrar\/\?t=[^"]+)"/)[1].replace(/&amp;/g, "&");
-async function entrar(base, link) {
-  const r = await fetch(link.replace("https://lakomu.test", base), { redirect: "manual" });
-  const c = (r.headers.get("set-cookie") || "").match(/lk_m=([^;]+)/);
-  return { r, cookie: c ? "lk_m=" + c[1] : "" };
+const CLAVE = "clave-de-prueba-9";
+const JSON_POST = (cuerpo) => ({ method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(cuerpo) });
+// el botón del correo («Crear mi contraseña») o, desde el panel, el link que entra directo
+const linkDe = (correo) => correo.htmlContent.match(/href="(https:\/\/lakomu\.test\/miembros\/(?:entrar\/\?t=|\?crear=)[^"]+)"/)[1].replace(/&amp;/g, "&");
+const galleta = (r) => { const c = (r.headers.get("set-cookie") || "").match(/lk_m=([^;]+)/); return c ? "lk_m=" + c[1] : ""; };
+/** Entra con un link: el del correo crea la contraseña (CLAVE) y deja la sesión; el del panel entra directo. */
+async function entrar(base, link, clave = CLAVE) {
+  const crear = link.match(/[?&]crear=([^&]+)/);
+  const r = crear ? await fetch(base + "/api/miembros/clave", JSON_POST({ t: crear[1], clave })) : await fetch(link.replace("https://lakomu.test", base), { redirect: "manual" });
+  return { r, cookie: galleta(r) };
+}
+async function entrarConClave(base, correo, clave = CLAVE) {
+  const r = await fetch(base + "/api/miembros/entrar", JSON_POST({ correo, clave }));
+  return { r, cookie: galleta(r) };
 }
 async function subirTodo(admin) {
   for (const [n, b] of [["onboarding.jpg", "img"], ["camino.jpg", "img2"], ["l1.mp4", "0123456789".repeat(100)], ["p1.mp4", "premium-video"], ["p1.pdf", "pdf"]]) {
@@ -57,7 +66,7 @@ test("catálogo: valida ids, archivos y links; los nombres de archivo no salen d
   assert.equal(archivoValido("4c96ab6f.mp4"), true);
 });
 
-test("login por link: miembro recibe el correo, entra con cookie y ve según su nivel; los demás no", async () => {
+test("login: al miembro le llega el correo para crear su contraseña, entra con cookie y ve según su nivel; los demás no", async () => {
   const { base, admin, correos, app } = await levantar();
   try {
     await subirTodo(admin);
@@ -78,9 +87,9 @@ test("login por link: miembro recibe el correo, entra con cookie y ve según su 
     await fetch(base + "/api/miembros/entrar", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ correo: "ana@x.com" }) });
     assert.equal(correos.length, 1);
 
+    assert.match(linkDe(correos[0]), /\/miembros\/\?crear=/, "el correo trae el botón para crear la contraseña");
     const { r, cookie } = await entrar(base, linkDe(correos[0]));
-    assert.equal(r.status, 302);
-    assert.equal(r.headers.get("location"), "/miembros/");
+    assert.equal(r.status, 200);
     assert.match(r.headers.get("set-cookie"), /HttpOnly; SameSite=Lax/);
     const yo = await (await fetch(base + "/api/miembros/yo", { headers: { cookie } })).json();
     assert.deepEqual({ ...yo.yo, desde: undefined }, { nombre: "Ana Pérez", correo: "ana@x.com", nivel: "premium", desde: undefined });
@@ -553,7 +562,10 @@ test("pago en cuotas: si la siguiente cuota no llega se corta el acceso; al paga
     await paga("pay_B2", "plan_DOS", "beto@y.com", 150);
     assert.equal(correos.length, 5);
     assert.doesNotMatch(correos[4].subject, /Bienvenido/);
-    const { cookie: cBeto2 } = await entrar(base, linkDe(correos[4]));
+    // ya tenía su contraseña: el botón del correo solo lo lleva a entrar, y entra con la de siempre
+    assert.match(correos[4].htmlContent, /href="https:\/\/lakomu\.test\/miembros\/"[^>]*>Entrar a La Komu</);
+    assert.doesNotMatch(correos[4].htmlContent, /crear=/);
+    const { cookie: cBeto2 } = await entrarConClave(base, "beto@y.com");
     assert.equal(await entra(cBeto2), 200);
     f = await fichas();
     assert.deepEqual([f["beto@y.com"].activo, f["beto@y.com"].cuotas.pagadas, f["beto@y.com"].cuotas.vence], [true, 2, 0]);
@@ -594,4 +606,121 @@ test("contenido de otro volumen (MIEMBROS_CONTENIDO_DE): sirve sus videos y copi
     assert.equal((await (await a.admin("/api/admin/miembros/cursos")).json()).cursos.length, 2);
     assert.equal(JSON.parse(await fs.readFile(path.join(b.dir, "miembros", "cursos.json"), "utf8")).cursos.length, 1);
   } finally { a.app.cerrar(); b?.app.cerrar(); }
+});
+
+test("contraseña: se crea con el botón del correo (una sola vez por link), se entra con correo y contraseña, olvidarla manda otro correo y cambiarla cierra las otras sesiones", async () => {
+  let ahora = Date.parse("2026-12-15T21:00:00-05:00");
+  const { base, admin, correos, app, dir } = await levantar({}, null, () => ahora);
+  const entra = async (cookie) => (await fetch(base + "/api/miembros/yo", { headers: { cookie } })).status;
+  const pide = async (cuerpo, ruta = "/api/miembros/entrar") => { const r = await fetch(base + ruta, JSON_POST(cuerpo)); return [r.status, await r.json().catch(() => ({})), galleta(r)]; };
+  try {
+    await subirTodo(admin);
+    await admin("/api/admin/miembros", { method: "POST", body: JSON.stringify({ accion: "importar", lista: [{ correo: "ana@x.com", nombre: "Ana Pérez", nivel: "premium", origen: "skool" }, { correo: "beto@x.com", nivel: "basico" }] }) });
+
+    // primera vez: escribe su correo y le llega el botón «Crear mi contraseña»; a quien no es miembro, la misma respuesta y ningún correo
+    assert.deepEqual((await pide({ correo: "nadie@x.com" })).slice(0, 2), [200, { ok: true, paso: "correo" }]);
+    assert.equal(correos.length, 0);
+    assert.deepEqual((await pide({ correo: "Ana@X.com" })).slice(0, 2), [200, { ok: true, paso: "correo" }]);
+    assert.equal(correos.length, 1);
+    assert.match(correos[0].subject, /Crea tu contraseña/);
+    assert.match(correos[0].htmlContent, />Crear mi contraseña</);
+    assert.deepEqual(correos[0].tags, ["lakomu-miembros", "crear-clave"]);
+    const t1 = linkDe(correos[0]).match(/crear=([^&]+)/)[1];
+
+    // la página pregunta de quién es el link antes de mostrar el formulario
+    assert.deepEqual((await pide({ t: t1 }, "/api/miembros/clave")).slice(0, 2), [200, { ok: true, correo: "ana@x.com", tiene: false }]);
+    assert.equal((await pide({ t: t1.slice(0, -2) + "xx" }, "/api/miembros/clave"))[0], 410, "link alterado");
+    assert.equal((await pide({ t: app.miembros.enlace("ana@x.com") }, "/api/miembros/clave"))[0], 410, "un link de otra clase no sirve para crear la contraseña");
+    assert.equal((await pide({ t: t1, clave: "corta" }, "/api/miembros/clave"))[0], 400);
+    assert.equal((await pide({ t: t1, clave: 12345678 }, "/api/miembros/clave"))[0], 400);
+    assert.equal(await entra(""), 401);
+
+    // crea su contraseña y queda adentro
+    ahora += 60000;
+    const [st, cuerpo, c1] = await pide({ t: t1, clave: "mi-clave-secreta" }, "/api/miembros/clave");
+    assert.deepEqual([st, cuerpo], [200, { ok: true, paso: "dentro" }]);
+    assert.equal(await entra(c1), 200);
+    // ese link ya se usó: no sirve para cambiarla otra vez
+    assert.equal((await pide({ t: t1, clave: "otra-clave-distinta" }, "/api/miembros/clave"))[0], 410);
+    assert.equal((await pide({ t: t1 }, "/api/miembros/clave"))[0], 410);
+
+    // en el disco y en el panel solo queda el hash: nunca la contraseña
+    const disco = await fs.readFile(path.join(dir, "miembros", "miembros.jsonl"), "utf8");
+    assert.equal(disco.includes("mi-clave-secreta"), false);
+    assert.match(disco, /"tipo":"clave","correo":"ana@x.com","hash":"s1\$/);
+    const panel = await (await admin("/api/admin/miembros")).text();
+    assert.equal(panel.includes("s1$"), false, "el hash no sale en el panel");
+    assert.deepEqual(JSON.parse(panel).miembros.map((m) => [m.correo, m.clave]).sort(), [["ana@x.com", true], ["beto@x.com", false]]);
+
+    // desde ahora, con su correo le piden la contraseña (y no le llega ningún correo)
+    ahora += 5 * 60000;
+    assert.deepEqual((await pide({ correo: "ana@x.com" })).slice(0, 2), [200, { ok: true, paso: "clave" }]);
+    assert.equal(correos.length, 1);
+    assert.equal((await pide({ correo: "ana@x.com", clave: "no-es-esta" }))[0], 401);
+    assert.equal((await pide({ correo: "beto@x.com", clave: "mi-clave-secreta" }))[0], 401, "Beto todavía no tiene contraseña");
+    assert.equal((await pide({ correo: "nadie@x.com", clave: "mi-clave-secreta" }))[0], 401);
+    const [st2, , c2] = await pide({ correo: " ANA@x.com ", clave: "mi-clave-secreta" });
+    assert.equal(st2, 200);
+    assert.equal(await entra(c2), 200);
+
+    // la olvidó: otro correo, ahora para cambiarla; al cambiarla se cierran las sesiones que tenía abiertas
+    assert.deepEqual((await pide({ correo: "ana@x.com", olvide: true })).slice(0, 2), [200, { ok: true, paso: "correo" }]);
+    assert.equal(correos.length, 2);
+    assert.match(correos[1].subject, /Cambia tu contraseña/);
+    assert.deepEqual(correos[1].tags, ["lakomu-miembros", "cambiar-clave"]);
+    const t2 = linkDe(correos[1]).match(/crear=([^&]+)/)[1];
+    assert.deepEqual((await pide({ t: t2 }, "/api/miembros/clave"))[1], { ok: true, correo: "ana@x.com", tiene: true });
+    ahora += 60000;
+    const [, , c3] = await pide({ t: t2, clave: "la-nueva-clave-2" }, "/api/miembros/clave");
+    assert.deepEqual([await entra(c1), await entra(c2), await entra(c3)], [401, 401, 200]);
+    assert.equal((await pide({ correo: "ana@x.com", clave: "mi-clave-secreta" }))[0], 401, "la vieja ya no sirve");
+    assert.equal((await pide({ correo: "ana@x.com", clave: "la-nueva-clave-2" }))[0], 200);
+
+    // la contraseña sobrevive a un reinicio (se relee del disco)
+    await app.miembros.leer();
+    assert.equal(await app.miembros.claveOk("ana@x.com", "la-nueva-clave-2"), true);
+    assert.equal(await app.miembros.claveOk("ana@x.com", "mi-clave-secreta"), false);
+
+    // 8 intentos malos seguidos bloquean ese correo 15 minutos, aunque después llegue la buena
+    for (let i = 0; i < 8; i++) assert.equal((await pide({ correo: "ana@x.com", clave: "adivinando-" + i }))[0], 401);
+    assert.equal((await pide({ correo: "ana@x.com", clave: "la-nueva-clave-2" }))[0], 429);
+    ahora += 15 * 60000 + 1000;
+    assert.equal((await pide({ correo: "ana@x.com", clave: "la-nueva-clave-2" }))[0], 200);
+
+    // desde el panel se puede sacar el mismo botón del correo, para mandárselo por WhatsApp a quien no le llega
+    const delPanel = await (await admin("/api/admin/miembros", { method: "POST", body: JSON.stringify({ accion: "enlace", correo: "beto@x.com" }) })).json();
+    assert.match(delPanel.crear, /^https:\/\/lakomu\.test\/miembros\/\?crear=/);
+    assert.deepEqual((await pide({ t: delPanel.crear.split("crear=")[1] }, "/api/miembros/clave"))[1], { ok: true, correo: "beto@x.com", tiene: false });
+
+    // a quien se da de baja no le sirve ni su contraseña ni un link que tenía pendiente
+    const tBeto = app.miembros.enlaceClave("beto@x.com");
+    await admin("/api/admin/miembros", { method: "POST", body: JSON.stringify({ accion: "baja", correo: "ana@x.com" }) });
+    await admin("/api/admin/miembros", { method: "POST", body: JSON.stringify({ accion: "baja", correo: "beto@x.com" }) });
+    assert.equal((await pide({ correo: "ana@x.com", clave: "la-nueva-clave-2" }))[0], 401);
+    assert.equal((await pide({ t: tBeto, clave: "clave-de-beto-1" }, "/api/miembros/clave"))[0], 410);
+    assert.deepEqual((await pide({ correo: "ana@x.com" })).slice(0, 2), [200, { ok: true, paso: "correo" }], "y ya no se le pide la contraseña");
+  } finally { app.cerrar(); }
+});
+
+test("el correo de bienvenida al pagar trae el botón para crear la contraseña, que vale 7 días", async () => {
+  let ahora = Date.parse("2026-12-15T21:00:00-05:00");
+  const { base, correos, app } = await levantar({}, null, () => ahora);
+  try {
+    const id = "msg_b1", ts = String(Math.floor(ahora / 1000)), cuerpo = JSON.stringify({ type: "payment.succeeded", data: { id: "pay_B", product_id: "prod_MEMB", customer_email: "caro@y.com", usd_total: 300, user: { name: "Carolina" } } });
+    await fetch(base + "/api/whop", { method: "POST", headers: { "webhook-id": id, "webhook-timestamp": ts, "webhook-signature": "v1," + firmaWhop(SECRETO, id, ts, cuerpo), "content-type": "application/json" }, body: cuerpo });
+    assert.equal(correos.length, 1);
+    assert.match(correos[0].subject, /Bienvenido a La Komu: crea tu contraseña/);
+    assert.match(correos[0].htmlContent, />Crear mi contraseña</);
+    assert.match(correos[0].textContent, /vale 7 días/);
+    const t = linkDe(correos[0]).match(/crear=([^&]+)/)[1];
+    ahora += 6 * 86400000;
+    assert.equal((await fetch(base + "/api/miembros/clave", JSON_POST({ t }))).status, 200, "a los 6 días todavía sirve");
+    ahora += 2 * 86400000;
+    assert.equal((await fetch(base + "/api/miembros/clave", JSON_POST({ t, clave: "ya-es-tarde-1" }))).status, 410, "a los 8 ya venció");
+    // con su correo pide otro
+    assert.equal((await (await fetch(base + "/api/miembros/entrar", JSON_POST({ correo: "caro@y.com" }))).json()).paso, "correo");
+    assert.equal(correos.length, 2);
+    const { cookie } = await entrar(base, linkDe(correos[1]));
+    assert.equal((await fetch(base + "/api/miembros/yo", { headers: { cookie } })).status, 200);
+  } finally { app.cerrar(); }
 });
