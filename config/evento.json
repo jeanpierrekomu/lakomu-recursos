@@ -47,10 +47,10 @@
     "mostrarCupo": false,
     "cupo": "1.000",
     "cuposTexto": "Cupos limitados",
-    "cierreRegistro": "2026-12-15T20:00:00-05:00",
+    "cierreRegistro": "2026-12-17T20:00:00-05:00",
     "cerradoTexto": "Cupos cerrados",
     "cerradoDetalle": "El registro al bootcamp ya cerró. Si te registraste, el link está en el grupo de tu kasa y en tu correo",
-    "_notaCierre": "reunión 9-dic (con Lucas): cuando empieza la noche 1 se cierran los cupos y la página se queda tal cual, sin precio ni oferta. cierreRegistro vacío = no cierra nunca"
+    "_notaCierre": "15-dic (Rodrigo, plan de la IA de Hormozi): el registro sigue abierto para las noches 2 y 3 y cierra al empezar la noche 3. Antes (reunión 9-dic, con Lucas): cuando empieza la noche 1 se cerraban los cupos y la página se queda tal cual, sin precio ni oferta. cierreRegistro vacío = no cierra nunca"
   },
   "formulario": {
     "whatsappObligatorio": true,
@@ -586,6 +586,24 @@
       ]
     }
   },
+  "etapas": [
+    {
+      "_nota": "15-dic (Rodrigo, plan de la IA de Hormozi): desde que empieza la noche 1 la portada invita a la noche 2. El navegador cambia los textos solo a esta hora; si no hay JS se ve el texto de siempre.",
+      "desde": "2026-12-15T20:00:00-05:00",
+      "titular": "Todavía puedes entrar a camino al millón",
+      "bajada": "Mañana trabajamos cómo aumentar tus ingresos con lo que ya sabes hacer y usando IA",
+      "cta": "Reservar mi lugar para mañana",
+      "registroTitular": "Todavía puedes entrar a camino al millón"
+    },
+    {
+      "_nota": "16-dic: desde que empieza la noche 2 la portada invita a la noche 3 (la IA de Hormozi decía 2 p. m., pero a esa hora la noche 2 todavía no pasa).",
+      "desde": "2026-12-16T20:00:00-05:00",
+      "titular": "Última noche mañana: empieza a invertir entendiendo el riesgo",
+      "bajada": "El jueves 17 vemos qué hacer con lo que ahorras para que crezca, y por dónde empezar a invertir",
+      "cta": "Reservar mi lugar para el jueves",
+      "registroTitular": "Última noche: empieza a invertir entendiendo el riesgo"
+    }
+  ],
   "komu": {
     "rodrigo": "Soy Rodrigo y fundé La Komu. En estas 3 noches te cuento, con papel y lápiz, lo que haría si hoy empezara desde cero con mi plata",
     "queEs": "Una comunidad de jóvenes ambiciosos que están construyendo su carrera, su negocio o su patrimonio. Nos juntamos en vivo cada semana, nos vemos en persona y nos ayudamos entre nosotros",
