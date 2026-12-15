@@ -1064,11 +1064,10 @@
     "ceja": "Oferta del bootcamp · hasta el lunes 21",
     "titulo": "Tu año para empezar el camino al millón",
     "bajada": "Ya viste el problema en el bootcamp. La Komu es donde lo resuelves, acompañado: un año de comunidad, clases y Pablo, a mitad de precio",
-    "precioNota": "Por todo el año, en 1 pago o en cuotas",
+    "precioNota": "Por todo el año, en 1 solo pago",
     "ahorro": "50 % menos",
     "boton": "Quiero entrar a La Komu",
-    "planesTitulo": "Elige cómo pagar",
-    "_notaPlanes": "pedido de Hugo (14-dic): 1 pago de US$ 300, 2 cuotas de US$ 150 o 3 cuotas de US$ 110. Cada plan lleva a su cobro de Whop: MEMBRESIA_LINK (1 pago), MEMBRESIA_LINK_2 y MEMBRESIA_LINK_3 (plan_… o link de Whop). Un plan sin cobro no sale. Confirmado por Hugo (14-dic): una cuota por mes, y si no se paga se corta el acceso (\"cuotas\" en cada plan dice cuántas son; los días van en MEMBRESIA_CUOTA_DIAS y MEMBRESIA_GRACIA_DIAS)",
+    "_notaPlanes": "pedido de Rodrigo (15-dic): cada forma de pago tiene su propio link y la página muestra solo esa. /unete/ = 1 pago de US$ 300 (no menciona las cuotas); /unete/?plan=2 = 2 cuotas de US$ 150; /unete/?plan=3 = 3 cuotas de US$ 110. En las de cuotas el precio grande es el de la cuota y debajo va el \"detalle\" del plan, con el total. Las preguntas con \"ver\": \"pago\" salen solo en la de 1 pago y las de \"ver\": \"cuotas\" solo en las de cuotas. Antes (14-dic, pedido de Hugo) las 3 salían juntas en un selector. Cada plan lleva a su cobro de Whop: MEMBRESIA_LINK (1 pago), MEMBRESIA_LINK_2 y MEMBRESIA_LINK_3 (plan_… o link de Whop). Un plan sin cobro no sale. Confirmado por Hugo (14-dic): una cuota por mes, y si no se paga se corta el acceso (\"cuotas\" en cada plan dice cuántas son; los días van en MEMBRESIA_CUOTA_DIAS y MEMBRESIA_GRACIA_DIAS)",
     "planes": [
       {
         "id": "1",
@@ -1171,9 +1170,10 @@
         "r": "Te llega un correo al correo con el que pagaste, con el botón para crear tu contraseña. Con tu correo y esa contraseña entras a la zona de miembros de La Komu: ahí están tus clases, el reto y tus beneficios"
       },
       {
-        "p": "¿Puedo pagar en cuotas?",
-        "r": "Sí. Puedes pagar en 2 cuotas de US$ 150 o en 3 cuotas de US$ 110, una por mes. Lo eliges arriba, antes de pagar, y entras desde la primera cuota. Si una cuota no se paga, tu acceso se pausa hasta que la pagues",
-        "si": "planes"
+        "p": "¿Cómo funcionan las cuotas?",
+        "r": "Pagas la primera hoy y entras de inmediato. Las siguientes se cobran solas a la misma tarjeta, una por mes. Si una cuota no se paga, tu acceso se pausa hasta que la pagues",
+        "si": "planes",
+        "ver": "cuotas"
       },
       {
         "p": "Compré el Pase VIP, ¿se descuenta?",
@@ -1185,7 +1185,14 @@
       },
       {
         "p": "¿Se renueva sola?",
-        "r": "No. Pagas una vez, o en tus 2 o 3 cuotas, y tienes un año completo. Al terminar el año no se te cobra nada más"
+        "r": "No. Pagas una vez y tienes un año completo. Al terminar el año no se te cobra nada más",
+        "ver": "pago"
+      },
+      {
+        "p": "¿Se renueva sola?",
+        "r": "No. Pagas tus cuotas y tienes un año completo. Después de la última cuota no se te cobra nada más",
+        "si": "planes",
+        "ver": "cuotas"
       }
     ],
     "cuotas": {

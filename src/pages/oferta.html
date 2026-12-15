@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{ofNombre}} · {{ofPrecio}}</title>
-<meta name="description" content="Entra a La Komu por {{ofPrecio}}: un año de comunidad, clases y Pablo. Oferta del bootcamp {{nombre}}, hasta el {{ofCierraTexto}}.">
+<title>{{ofNombre}} · {{ofPrecioTitulo}}</title>
+<meta name="description" content="Entra a La Komu {{ofFrase}}: un año de comunidad, clases y Pablo. Oferta del bootcamp {{nombre}}, hasta el {{ofCierraTexto}}.">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#101130">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="es_PE">
 <meta property="og:site_name" content="La Komu">
-<meta property="og:title" content="Entra a La Komu por {{ofPrecio}}">
+<meta property="og:title" content="Entra a La Komu {{ofFrase}}">
 <meta property="og:description" content="Un año de comunidad, clases y Pablo. Solo {{ofCupos}} cupos, hasta el {{ofCierraTexto}}.">
 <meta property="og:image" content="{{siteUrl}}/assets/img/og-1200x630.jpg">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
@@ -49,7 +49,7 @@
           <span class="of-brillo" aria-hidden="true"></span>
           <p class="of-etq">{{ofNombre}}</p>
           <p class="of-precio" id="of-t"><s><span class="sr">Antes </span>{{ofAntes}}</s><b>{{ofPrecio}}</b><em>{{ofAhorro}}</em></p>
-          <p class="of-nota">{{ofPrecioNota}}</p>
+          <p class="of-nota" id="of-nota">{{ofPrecioNota}}</p>
         </div>
         <div class="of-corte" aria-hidden="true"></div>
         <div class="of-cuerpo">
@@ -65,10 +65,6 @@
             <span class="vv-reloj"><b id="of-m">00</b><small>min</small></span>
             <span class="vv-reloj"><b id="of-s">00</b><small>seg</small></span>
           </div>
-          <fieldset class="of-planes" id="of-planes" hidden>
-            <legend id="of-planes-t"></legend>
-            <div class="of-planes-l" id="of-planes-l"></div>
-          </fieldset>
           <a class="btn grande of-btn" href="#" rel="noopener" data-of-pagar data-of-principal>{{ofBoton}}</a>
           <p class="of-pago">{{ofPago}}</p>
           <div class="of-cuotas" id="of-cuotas" hidden>

@@ -146,7 +146,30 @@ test("/api/oferta/pago: cada plan lleva a su cobro; un plan que no existe o sin 
     assert.deepEqual(await pagar("3"), [200, "https://whop.com/usapablo/tres-cuotas"]);
     assert.deepEqual(await pagar("9"), [404, undefined]);
     const html = await (await fetch(base + "/unete/")).text();
-    assert.match(html, /¿Puedo pagar en cuotas\?/, "con más de un plan sale la pregunta de las cuotas");
+    // 15-dic (pedido de Rodrigo): cada forma de pago tiene su link; la página de US$ 300 no ofrece ni menciona las cuotas
+    assert.doesNotMatch(html, /of-planes|Elige cómo pagar/, "ya no hay selector de planes");
+    assert.match(html, /<details data-ver="cuotas" hidden><summary>¿Cómo funcionan las cuotas\?/, "la pregunta de las cuotas existe, oculta: la muestran los links de cuotas");
+    assert.match(html, /<details data-ver="pago"><summary>¿Se renueva sola\?<\/summary><p>No\. Pagas una vez y tienes/);
+    const visible = html.replace(/<script[\s\S]*?<\/script>/g, "").replace(/<style[\s\S]*?<\/style>/g, "").replace(/<details data-ver="cuotas" hidden>[\s\S]*?<\/details>/g, "").replace(/<[^>]+>/g, " "); // solo el texto que se lee
+    assert.doesNotMatch(visible, /cuota/i, "sin ?plan=, nada de lo que se ve habla de cuotas");
+    const datos = JSON.parse(html.match(/<script id="of-datos"[^>]*>([\s\S]*?)<\/script>/)[1]);
+    assert.deepEqual(datos.planes.map((x) => [x.id, x.cuotas, x.precio]), [["1", 1, "US$ 300"], ["2", 2, "US$ 150"], ["3", 3, "US$ 110"]], "la página sabe qué mostrar con ?plan=2 y ?plan=3");
+    assert.match(html, /<title>[^<]*· US\$ 300<\/title>/);
+    assert.match(html, /property="og:title" content="Entra a La Komu por US\$ 300"/);
+    // los links de cuotas traen su precio desde el servidor: es lo que lee WhatsApp para armar la vista previa del link
+    const r2 = await fetch(base + "/unete/?plan=2&utm_source=dario"), dos = await r2.text(), tres = await (await fetch(base + "/unete/?plan=3")).text();
+    assert.equal(r2.headers.get("x-robots-tag"), "noindex");
+    assert.match(dos, /<title>[^<]*· 2 cuotas de US\$ 150<\/title>/);
+    assert.match(dos, /property="og:title" content="Entra a La Komu en 2 cuotas de US\$ 150"/);
+    assert.match(dos, /<b>US\$ 150<\/b>/);
+    assert.match(dos, /<p class="of-nota" id="of-nota">Hoy US\$ 150 y el otro mes US\$ 150 · total US\$ 300<\/p>/, "debajo del precio va cuánto se paga hoy y el total");
+    assert.doesNotMatch(dos.replace(/<script[\s\S]*?<\/script>/g, "").replace(/<p class="of-nota"[\s\S]*?<\/p>/, ""), /US\$ 300|US\$ 110/, "fuera de ese detalle, el link de 2 cuotas solo habla de US$ 150");
+    assert.match(tres, /property="og:title" content="Entra a La Komu en 3 cuotas de US\$ 110"/);
+    assert.equal(await (await fetch(base + "/unete/?plan=9")).text(), html, "un plan que no existe muestra la página de 1 pago");
+    assert.equal(await (await fetch(base + "/unete/?plan=1")).text(), html);
+    const js = await (await fetch(base + "/assets/js/oferta.js")).text();
+    assert.match(js, /q\.get\("plan"\)/);
+    assert.doesNotMatch(js, /type = "radio"/, "sin selector");
   } finally { app.cerrar(); }
 });
 

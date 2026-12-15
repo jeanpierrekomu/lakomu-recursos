@@ -533,6 +533,13 @@ function semanaHtml(cfg) {
 </section>`;
 }
 
+/** Lo que cambia en la página de un plan en cuotas (/unete/?plan=2): el precio que se lee es el de la cuota, también en el título
+ *  y en la vista previa del link. El resto (sello, detalle con el total, preguntas) lo acomoda oferta.js. */
+export function ofertaPlanCtx(plan) {
+  const cuotas = `${String(plan.titulo || "").toLowerCase()} de ${plan.precio}`; // «2 cuotas de US$ 150»
+  return { ofPrecio: plan.precio, ofPrecioTitulo: cuotas, ofFrase: "en " + cuotas, ofAhorro: plan.titulo, ...(plan.detalle ? { ofPrecioNota: plan.detalle } : {}) };
+}
+
 /** La página de venta de la oferta (/unete/) y su página de vuelta: textos de config/evento.json › oferta, ya armados en HTML. */
 const ICONO_OFERTA = { komu: "🏘️", vivo: "🎥", reto: "🏁", llamada: "📞", chocolatada: "☕", marketplace: "🛍️" };
 export function ofertaCtx(cfg, env) {
@@ -547,6 +554,9 @@ export function ofertaCtx(cfg, env) {
     ofTitulo: o.titulo || "Entra a La Komu",
     ofBajada: o.bajada || "",
     ofPrecio: o.precioTexto || "",
+    // el título de la pestaña y la vista previa del link (lo que muestra WhatsApp al pegarlo); los links de cuotas ponen los suyos
+    ofPrecioTitulo: o.precioTexto || "",
+    ofFrase: "por " + (o.precioTexto || ""),
     ofAntes: o.antesTexto || "",
     ofAhorro: o.ahorro || "",
     ofPrecioNota: o.precioNota || "",
@@ -564,7 +574,8 @@ export function ofertaCtx(cfg, env) {
     ofPortadasHtml: (o.dentroPortadas || []).filter((x) => /^[A-Za-z0-9_-]+$/.test(x)).map((x) => `<li><img src="/assets/membresia/${x}-600.webp" alt="" width="600" height="296" loading="lazy" decoding="async"></li>`).join(""),
     ofPasosTitulo: o.pasosTitulo || "",
     ofPasosHtml: (o.pasos || []).map((p, i) => `<li><span class="of-n">${i + 1}</span><div><b>${esc(p.titulo)}</b><p>${esc(p.texto)}</p></div></li>`).join(""),
-    ofPreguntasHtml: preguntas.map((q) => `<details><summary>${esc(q.p)}</summary><p>${esc(q.r)}</p></details>`).join(""),
+    // «ver»: la pregunta es solo para el link de 1 pago ("pago") o solo para los de cuotas ("cuotas"); estas nacen ocultas y las muestra la página
+    ofPreguntasHtml: preguntas.map((q) => `<details${q.ver === "pago" || q.ver === "cuotas" ? ` data-ver="${q.ver}"${q.ver === "cuotas" ? " hidden" : ""}` : ""}><summary>${esc(q.p)}</summary><p>${esc(q.r)}</p></details>`).join(""),
     ofAntesTitulo: o.antes?.titulo || "", ofAntesTexto: o.antes?.texto || "",
     ofCerradoTitulo: o.cerrado?.titulo || "", ofCerradoTexto: o.cerrado?.texto || "",
     ofListoTitulo: o.listo?.titulo || "¡Listo!", ofListoTexto: o.listo?.texto || "",

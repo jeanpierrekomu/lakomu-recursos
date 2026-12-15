@@ -25,11 +25,11 @@ export function cobroOferta(env, id = "") {
   return plan ? { plan, link: `https://whop.com/checkout/${plan}/` } : null;
 }
 
-/** Los planes de pago que se muestran: los que tienen cobro. Si ninguno lo tiene (vista de prueba), todos, sin link. */
+/** Los planes de pago que existen (cada uno con su link de la página): los que tienen cobro. Si ninguno lo tiene (vista de prueba), todos, sin link. */
 export function planesOferta(cfg, env = {}) {
   const o = cfg.oferta || {};
   const lista = (Array.isArray(o.planes) && o.planes.length ? o.planes : [{ id: "1", titulo: "1 pago", precio: o.precioTexto || "", boton: o.boton || "", valor: o.valor }])
-    .map((p) => ({ id: String(p.id), titulo: p.titulo || "", precio: p.precio || "", detalle: p.detalle || "", etiqueta: p.etiqueta || "", boton: p.boton || o.boton || "Pagar", valor: Number(p.valor) || Number(o.valor) || 0, cobro: cobroOferta(env, p.id) }));
+    .map((p) => ({ id: String(p.id), titulo: p.titulo || "", precio: p.precio || "", detalle: p.detalle || "", etiqueta: p.etiqueta || "", boton: p.boton || o.boton || "Pagar", cuotas: Math.max(1, Math.floor(Number(p.cuotas) || 1)), valor: Number(p.valor) || Number(o.valor) || 0, cobro: cobroOferta(env, p.id) }));
   const conCobro = lista.filter((p) => p.cobro);
   return conCobro.length ? conCobro : lista;
 }
@@ -81,8 +81,8 @@ export function ofertaPublica(cfg, env = {}) {
     cupos: Math.max(1, Math.floor(Number(o.cupos) || 50)),
     abre: horas.abre, cierra: horas.cierra,
     boton: o.boton || "Quiero entrar", pago: o.pago || "",
-    planesTitulo: o.planesTitulo || "Elige cómo pagar",
-    planes: planes.map((p) => ({ id: p.id, titulo: p.titulo, precio: p.precio, detalle: p.detalle, etiqueta: p.etiqueta, boton: p.boton, valor: p.valor, link: p.cobro ? p.cobro.link : "" })),
+    // cada plan tiene su link (15-dic, pedido de Rodrigo): /unete/ muestra solo el primero y /unete/?plan=<id> solo ese
+    planes: planes.map((p) => ({ id: p.id, titulo: p.titulo, precio: p.precio, detalle: p.detalle, boton: p.boton, cuotas: p.cuotas, valor: p.valor, link: p.cobro ? p.cobro.link : "" })),
     llenos: o.llenos || "",
     cuotas: wa && o.cuotas ? { texto: o.cuotas.texto || "", boton: o.cuotas.boton || "Escribir por WhatsApp", url: `https://wa.me/${wa}?text=${encodeURIComponent(o.cuotas.mensaje || "")}` } : null,
   };

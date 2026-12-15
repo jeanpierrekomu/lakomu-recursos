@@ -9,7 +9,7 @@ import zlib from "node:zlib";
 import crypto from "node:crypto";
 import net from "node:net";
 import { fileURLToPath } from "node:url";
-import { render, minCss, contexto, ics, fotosVisibles, OCUPACION_TEXTOS } from "./render.mjs";
+import { render, minCss, contexto, ics, fotosVisibles, OCUPACION_TEXTOS, ofertaPlanCtx } from "./render.mjs";
 import { casaDe, gruposWhatsapp, gruposPorCasa, todosLosGrupos, pixelMeta } from "./casas.mjs";
 import { validarRegistro, OCUPACIONES } from "./validar.mjs";
 import { Cola } from "./cola.mjs";
@@ -129,6 +129,12 @@ export async function crearApp(env = process.env, opciones = {}) {
     const marca = sinCodigo.match(/\[(PENDIENTE|CONFIRMAR|LINK|URL)[^\]]*\]/);
     if (marca && produccion) throw new Error(`${archivo} tiene una marca sin resolver: ${marca[0]}`);
     archivos.set(ruta, empaquetar(html, TIPOS[".html"], produccion ? "public, max-age=60, stale-while-revalidate=600" : "no-cache"));
+  }
+  // Cada plan en cuotas tiene su link (15-dic, pedido de Rodrigo): /unete/?plan=2 y /unete/?plan=3 son la misma página con el precio
+  // de la cuota, también en el título y en la vista previa que arma WhatsApp al pegar el link (eso no lo puede cambiar el navegador).
+  for (const pl of planesOferta(cfg, env).filter((x) => x.cuotas > 1)) {
+    const html = render(await fsp.readFile(path.join(RAIZ, "src/pages/oferta.html"), "utf8"), { ...ctx, ...ofertaPlanCtx(pl) }, asset);
+    archivos.set("/unete/?plan=" + pl.id, empaquetar(html, TIPOS[".html"], produccion ? "public, max-age=60, stale-while-revalidate=600" : "no-cache"));
   }
   // Panel /admin: solo la cáscara (sin datos). Los números llegan por /api/admin/metricas con el ADMIN_TOKEN.
   const cssAdmin = minCss((await fsp.readFile(path.join(RAIZ, "src/styles/tokens.css"), "utf8")) + (await fsp.readFile(path.join(RAIZ, "src/styles/admin.css"), "utf8")));
@@ -1274,7 +1280,8 @@ export async function crearApp(env = process.env, opciones = {}) {
     let norm = p.toLowerCase();
     if (SIN_BARRA.includes(norm)) norm += "/";
     if (norm !== p && archivos.has(norm)) { res.writeHead(301, { location: norm + url.search }); return res.end(); }
-    const e = archivos.get(p === "/index.html" ? "/" : p);
+    const delPlan = p === "/unete/" ? archivos.get("/unete/?plan=" + (url.searchParams.get("plan") || "")) : null;
+    const e = delPlan || archivos.get(p === "/index.html" ? "/" : p);
     if (e && req.method === "GET" && (p === "/" || p === "/index.html" || p === "/bootcamp/")) visitas.contar({ ip: ipDe(req), ua: String(req.headers["user-agent"] || ""), utm_source: url.searchParams.get("utm_source") || "", utm_content: url.searchParams.get("utm_content") || "" });
     if (e) {
       const esPagina = e.tipo.startsWith("text/html");

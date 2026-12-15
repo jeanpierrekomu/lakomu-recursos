@@ -74,32 +74,25 @@ function cuenta(){
   var t = setInterval(tic, 1000); tic(); $("of-cuenta").hidden = false;
 }
 
-/* ---- planes de pago: 1 pago, 2 cuotas o 3 cuotas. /unete/?plan=2 abre con ese plan elegido ---- */
+/* ---- formas de pago: cada una tiene su link y la página muestra solo esa (15-dic, pedido de Rodrigo) ----
+   /unete/ = la primera (1 pago); /unete/?plan=2 = 2 cuotas; /unete/?plan=3 = 3 cuotas. La de 1 pago no menciona las cuotas. */
 var planes = (d && d.planes) || [], plan = planes[0] || null;
-var principal = document.querySelector("[data-of-principal]");
-function elegirPlan(id){
-  for (var i = 0; i < planes.length; i++) if (planes[i].id === id) plan = planes[i];
+(function(){ var pedido = q.get("plan"); for (var i = 0; i < planes.length; i++) if (planes[i].id === pedido) plan = planes[i]; })();
+var enCuotas = !!plan && plan.cuotas > 1;
+function pintarPlan(){
   if (!plan) return;
-  [].forEach.call(document.querySelectorAll(".of-plan"), function(l){ l.classList.toggle("on", l.getAttribute("data-plan") === plan.id); });
+  var principal = document.querySelector("[data-of-principal]");
   if (principal && planes.length > 1) { principal.textContent = plan.boton; textos[botones.indexOf(principal)] = plan.boton; }
-  var bp = document.querySelector("#of-barra p b"); if (bp && planes.length > 1) bp.textContent = plan.precio;
-}
-function pintarPlanes(){
-  if (planes.length < 2) return;
-  var caja = $("of-planes-l");
-  $("of-planes-t").textContent = d.planesTitulo || "Elige cómo pagar";
-  planes.forEach(function(p){
-    var l = document.createElement("label"); l.className = "of-plan"; l.setAttribute("data-plan", p.id);
-    var r = document.createElement("input"); r.type = "radio"; r.name = "of-plan"; r.value = p.id; r.checked = plan && p.id === plan.id;
-    r.addEventListener("change", function(){ if (r.checked) elegirPlan(p.id); });
-    var t = document.createElement("span"); t.className = "of-plan-t"; t.textContent = p.titulo;
-    var pr = document.createElement("b"); pr.textContent = p.precio;
-    var dt = document.createElement("small"); dt.textContent = p.detalle;
-    l.appendChild(r); l.appendChild(t); l.appendChild(pr); l.appendChild(dt);
-    if (p.etiqueta) { var e = document.createElement("em"); e.textContent = p.etiqueta; l.appendChild(e); }
-    caja.appendChild(l);
-  });
-  $("of-planes").hidden = false;
+  if (enCuotas) {
+    /* el precio grande es el de la cuota; debajo, cuánto se paga hoy, cuándo el resto y el total */
+    var t = $("of-t"), antes = t.querySelector("s"), precio = t.querySelector("b"), sello = t.querySelector("em");
+    if (antes) antes.hidden = true;
+    if (precio) precio.textContent = plan.precio;
+    if (sello) sello.textContent = plan.titulo;
+    if (plan.detalle) $("of-nota").textContent = plan.detalle;
+    var bp = document.querySelector("#of-barra p b"); if (bp) bp.textContent = plan.precio;
+  }
+  [].forEach.call(document.querySelectorAll("[data-ver]"), function(x){ x.hidden = x.getAttribute("data-ver") !== (enCuotas ? "cuotas" : "pago"); });
 }
 
 /* ---- pagar ---- */
@@ -112,7 +105,7 @@ function pagar(e){
   e.preventDefault();
   if (cerro || yendo) return;
   if (estado() !== "abierta") { pintar(); return; }
-  try { if (window.fbq) window.fbq("track", "InitiateCheckout", { value: (plan && plan.valor) || d.valor, currency: d.moneda, content_name: "membresia-komu" + (plan && planes.length > 1 ? "-" + plan.id : "") }); } catch(x){}
+  try { if (window.fbq) window.fbq("track", "InitiateCheckout", { value: (plan && plan.valor) || d.valor, currency: d.moneda, content_name: "membresia-komu" + (enCuotas ? "-" + plan.id : "") }); } catch(x){}
   var listo = false, fijo = plan ? plan.link : "";
   var ir = function(u){
     if (listo) return; listo = true;
@@ -150,12 +143,11 @@ function abrir(){
     $("of-cuotas-t").textContent = d.cuotas.texto; $("of-cuotas-b").textContent = d.cuotas.boton; $("of-cuotas-b").href = d.cuotas.url;
     $("of-cuotas").hidden = false;
   }
-  pintarPlanes();
-  var pedido = q.get("plan"); elegirPlan(pedido && planes.some(function(p){ return p.id === pedido; }) ? pedido : (plan ? plan.id : ""));
+  pintarPlan();
   cuenta(); barra(); pedirCupos();
   setInterval(pedirCupos, 30000);
   document.addEventListener("visibilitychange", function(){ if (!document.hidden) pedirCupos(); });
-  try { if (window.fbq) window.fbq("track", "ViewContent", { value: d.valor, currency: d.moneda, content_name: "membresia-komu" }); } catch(x){}
+  try { if (window.fbq) window.fbq("track", "ViewContent", { value: (plan && plan.valor) || d.valor, currency: d.moneda, content_name: "membresia-komu" + (enCuotas ? "-" + plan.id : "") }); } catch(x){}
 }
 
 pintar();
