@@ -126,6 +126,7 @@
           <input class="inp" id="m-nombre" type="text" placeholder="Nombre" aria-label="Nombre">
           <select class="inp" id="m-nivel" aria-label="Nivel"><option value="premium">Premium</option><option value="vip">VIP</option><option value="basico">Básico</option></select>
           <label class="m-chk"><input type="checkbox" id="m-enviar" checked> Mandarle el correo con su acceso</label>
+          <label class="m-chk"><input type="checkbox" id="m-venta"> Es una venta de la oferta (ocupa un cupo)</label>
           <button class="btn acc" type="submit">Agregar</button>
         </form>
         <p class="note" id="m-msg" role="status"></p>
@@ -133,7 +134,7 @@
       <div class="card">
         <div class="fb">
           <input class="inp" id="m-q" type="search" placeholder="Buscar por nombre o correo" aria-label="Buscar miembros">
-          <select class="inp" id="m-f" aria-label="Filtro"><option value="">Activos</option><option value="premium">Premium</option><option value="vip">VIP</option><option value="basico">Básico</option><option value="whop">Pagaron en Whop</option><option value="skool">Vienen de Skool</option><option value="baja">Dados de baja</option></select>
+          <select class="inp" id="m-f" aria-label="Filtro"><option value="">Activos</option><option value="premium">Premium</option><option value="vip">VIP</option><option value="basico">Básico</option><option value="whop">Pagaron en Whop</option><option value="venta">Ventas a mano (cuotas)</option><option value="skool">Vienen de Skool</option><option value="baja">Dados de baja</option></select>
           <span class="cnt" id="m-n"></span>
         </div>
         <div class="tw"><table class="tbl"><thead><tr><th>Persona</th><th>Nivel</th><th>Viene de</th><th>Desde</th><th>Último ingreso</th><th></th></tr></thead><tbody id="m-rows"></tbody></table></div>

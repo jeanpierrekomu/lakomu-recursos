@@ -1,0 +1,70 @@
+// La oferta de La Komu (reunión con Rodrigo del 2026-12-09): 50 cupos a US$ 300 por un año, del 15 al 21 de diciembre.
+// - /unete/: la página de venta. El botón pide a /api/oferta/pago el pago de Whop.
+// - /api/oferta: cuántos cupos quedan (un número, sin datos de nadie).
+// - /unete/listo/: a donde vuelve la persona después de pagar.
+// El alta en la zona de miembros la hace el aviso de Whop (/api/whop, MEMBRESIA_WHOP), nunca la página de vuelta.
+
+const RE_PLAN = /^plan_[A-Za-z0-9]+$/;
+const RE_LINK = /^https:\/\/(?:[a-z0-9-]+\.)?whop\.com\/[^\s]*$/i;
+
+/** A dónde se va a pagar: MEMBRESIA_LINK (plan_… o el link de Whop); si no está, el primer plan_… de MEMBRESIA_WHOP. null = todavía no hay cobro. */
+export function cobroOferta(env) {
+  const v = String(env.MEMBRESIA_LINK || "").trim();
+  if (RE_PLAN.test(v)) return { plan: v, link: `https://whop.com/checkout/${v}/` };
+  if (RE_LINK.test(v)) return { plan: (v.match(/plan_[A-Za-z0-9]+/) || [""])[0], link: v };
+  const plan = String(env.MEMBRESIA_WHOP || "").split(",").map((x) => x.trim()).find((x) => RE_PLAN.test(x));
+  return plan ? { plan, link: `https://whop.com/checkout/${plan}/` } : null;
+}
+
+/** Cuándo abre y cuándo cierra, en milisegundos. OFERTA_ABRE y OFERTA_CIERRA (en Dokploy) mandan sobre el archivo: sirven para mover la hora sin tocar el código. */
+export function horasOferta(cfg, env = {}) {
+  const o = cfg.oferta || {};
+  const abre = Date.parse(env.OFERTA_ABRE || o.abre || "");
+  const cierra = Date.parse(env.OFERTA_CIERRA || o.cierra || "");
+  return { abre: Number.isFinite(abre) ? abre : 0, cierra: Number.isFinite(cierra) ? cierra : 0 };
+}
+
+/** "antes" (todavía no se anuncia), "abierta" o "cerrada". */
+export function estadoOferta(horas, ahoraMs) {
+  if (horas.cierra && ahoraMs >= horas.cierra) return "cerrada";
+  if (horas.abre && ahoraMs < horas.abre) return "antes";
+  return "abierta";
+}
+
+/** Cupos tomados: quien pagó por Whop y quien fue dado de alta a mano como venta (cuotas por WhatsApp), mientras siga activo.
+ *  OFERTA_CUPOS_EXTRA suma ventas que todavía no están cargadas (por ejemplo, las cerradas por llamada antes de darlas de alta). */
+export function cuposTomados(lista, env = {}) {
+  const extra = Math.max(0, Math.floor(Number(env.OFERTA_CUPOS_EXTRA) || 0));
+  let n = 0;
+  for (const m of lista || []) {
+    if (!m.activo) continue;
+    const o = String(m.origen || "").split("+");
+    if ((o.includes("whop") && (m.pagos || []).length) || o.includes("venta")) n++;
+  }
+  return n + extra;
+}
+
+/** El número de WhatsApp para las cuotas, solo dígitos con el código del país (51…). "" = no se muestra. */
+export function whatsappOferta(env) {
+  const n = String(env.OFERTA_WHATSAPP || "").replace(/\D/g, "");
+  return n.length >= 9 && n.length <= 15 ? n : "";
+}
+
+/** Lo que la página necesita. null = la oferta no se muestra. Nada de aquí es secreto: va dentro del HTML. */
+export function ofertaPublica(cfg, env = {}) {
+  const o = cfg.oferta;
+  if (!o || !o.mostrar) return null;
+  const cobro = cobroOferta(env);
+  const horas = horasOferta(cfg, env);
+  const wa = whatsappOferta(env);
+  return {
+    nombre: o.nombre || "La Komu",
+    precio: o.precioTexto || "", antes: o.antesTexto || "", valor: Number(o.valor) || 0, moneda: o.moneda || "USD",
+    cupos: Math.max(1, Math.floor(Number(o.cupos) || 50)),
+    abre: horas.abre, cierra: horas.cierra,
+    boton: o.boton || "Quiero entrar", pago: o.pago || "",
+    link: cobro ? cobro.link : "",
+    llenos: o.llenos || "",
+    cuotas: wa && o.cuotas ? { texto: o.cuotas.texto || "", boton: o.cuotas.boton || "Escribir por WhatsApp", url: `https://wa.me/${wa}?text=${encodeURIComponent(o.cuotas.mensaje || "")}` } : null,
+  };
+}

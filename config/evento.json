@@ -986,6 +986,139 @@
       "fallo": "El pago no se completó. Puedes intentarlo de nuevo desde tu página de registro. Si ves un cargo en tu tarjeta, escríbenos a team@lakomu.org"
     }
   },
+  "oferta": {
+    "_nota": "BORRADOR de Hugo (14-dic), con lo que Rodrigo dijo en la reunión del 9-dic: 50 cupos a US$ 300 por un año (La Komu va a costar US$ 600 al año), 3 cuotas sin comisiones por WhatsApp, cierra el lunes 21 sin falta. Falta que Rodrigo o Jean vean los textos. El cobro va en Dokploy: MEMBRESIA_WHOP (producto y plan de Whop) y, si se quiere otro link de pago, MEMBRESIA_LINK. OFERTA_WHATSAPP = número para las cuotas (sin él, el bloque de cuotas no sale). OFERTA_ABRE y OFERTA_CIERRA mueven las horas sin tocar este archivo. Los cupos se cuentan solos: pagos de Whop y altas del panel marcadas como venta.",
+    "mostrar": true,
+    "nombre": "La Komu · Membresía de 1 año",
+    "precioTexto": "US$ 300",
+    "antesTexto": "US$ 600",
+    "valor": 300,
+    "moneda": "USD",
+    "cupos": 50,
+    "abre": "2026-12-15T20:00:00-05:00",
+    "cierra": "2026-12-21T23:59:00-05:00",
+    "cierraTexto": "lunes 21 de diciembre",
+    "ceja": "Oferta del bootcamp · hasta el lunes 21",
+    "titulo": "Tu año para empezar el camino al millón",
+    "bajada": "Ya viste el problema en el bootcamp. La Komu es donde lo resuelves, acompañado: un año de comunidad, clases y Pablo, a mitad de precio",
+    "precioNota": "Un solo pago por todo el año",
+    "ahorro": "50 % menos",
+    "boton": "Quiero entrar a La Komu",
+    "pago": "Pago seguro con Whop, con tarjeta de crédito o débito",
+    "llenos": "Los 50 cupos ya se llenaron. Abrimos unos pocos más, adelantados del próximo grupo",
+    "incluyeTitulo": "Todo lo que te llevas",
+    "incluye": [
+      {
+        "icono": "komu",
+        "titulo": "1 año de La Komu",
+        "texto": "La comunidad de educación financiera para peruanos, con más de 90 clases grabadas para ver a tu ritmo"
+      },
+      {
+        "icono": "pablo",
+        "titulo": "1 año de Pablo",
+        "texto": "Tu IA financiera, en plan Comunitario: te ayuda con tus cuentas toda la semana"
+      },
+      {
+        "icono": "vivo",
+        "titulo": "Clases en vivo cada semana",
+        "texto": "Finanzas e inversiones con Rodrigo y su equipo, para preguntar lo que quieras"
+      },
+      {
+        "icono": "reto",
+        "titulo": "Reto «Empieza tu camino al millón»",
+        "texto": "Tu primer mes, paso a paso, para que arranques ordenado"
+      },
+      {
+        "icono": "llamada",
+        "titulo": "Una llamada 1 a 1",
+        "texto": "Con Rodrigo o alguien de su equipo, para ver tu caso"
+      },
+      {
+        "icono": "chocolatada",
+        "titulo": "Entrada a la chocolatada komunitaria",
+        "texto": "El próximo evento en persona de La Komu"
+      },
+      {
+        "icono": "marketplace",
+        "titulo": "Marketplace komunitario",
+        "texto": "Descuentos y negocios de komunitarios, para komunitarios"
+      }
+    ],
+    "dentroTitulo": "Así es por dentro",
+    "dentroTexto": "Entras a la aldea: tu kasa, tus clases, el reto del primer mes y el ranking de los komunitarios",
+    "dentroPortadas": [
+      "P01_onboarding",
+      "P06_inversiones_fm",
+      "P05_emprendimiento",
+      "P07_deepdive",
+      "P11_talleres",
+      "P02_toolkit",
+      "P03_biblioteca",
+      "P16_marketplace"
+    ],
+    "pasosTitulo": "Cómo entras",
+    "pasos": [
+      {
+        "titulo": "Pagas aquí",
+        "texto": "Con tarjeta, en un minuto"
+      },
+      {
+        "titulo": "Te llega tu link",
+        "texto": "Al correo con el que pagaste, sin contraseñas"
+      },
+      {
+        "titulo": "Entras a la aldea",
+        "texto": "Eliges tu kasa y empiezas con tu primera clase"
+      }
+    ],
+    "preguntas": [
+      {
+        "p": "¿Qué pasa después de pagar?",
+        "r": "Te llega un correo con tu link para entrar a la aldea, la zona de miembros de La Komu. Entras sin contraseña y ahí están tus clases, el reto y tus beneficios"
+      },
+      {
+        "p": "¿Puedo pagar en cuotas?",
+        "r": "Sí, en 3 cuotas sin comisiones. Escríbenos por WhatsApp con el botón de arriba y lo vemos contigo",
+        "si": "cuotas"
+      },
+      {
+        "p": "Compré el Pase VIP, ¿se descuenta?",
+        "r": "Sí: tus US$ 10 se descuentan de la membresía. Escríbenos antes de pagar y te pasamos tu pago con el descuento"
+      },
+      {
+        "p": "¿Hasta cuándo puedo entrar?",
+        "r": "Hasta el lunes 21 de diciembre o hasta que se acaben los cupos, lo que pase primero. Después La Komu vuelve a su precio normal de US$ 600 al año"
+      },
+      {
+        "p": "¿Es un solo pago?",
+        "r": "Sí. Pagas una vez y tienes un año completo. No es una suscripción y no se renueva sola"
+      }
+    ],
+    "cuotas": {
+      "texto": "¿Prefieres pagarlo en 3 cuotas sin comisiones?",
+      "boton": "Escríbenos por WhatsApp",
+      "mensaje": "Hola, quiero entrar a La Komu y pagar en cuotas"
+    },
+    "antes": {
+      "titulo": "La oferta se abre en vivo",
+      "texto": "Rodrigo la anuncia en la primera noche del bootcamp. Vuelve a esta página cuando te avise"
+    },
+    "cerrado": {
+      "titulo": "La oferta del bootcamp ya cerró",
+      "texto": "Los cupos se cerraron el lunes 21 de diciembre. Si quieres saber cuándo se abre el próximo grupo, escríbenos"
+    },
+    "listo": {
+      "titulo": "¡Bienvenido a La Komu!",
+      "texto": "Tu pago ya está. En unos minutos te llega un correo con tu link para entrar a la aldea",
+      "pasos": [
+        "Revisa tu correo, también en spam y promociones: el link llega al correo con el que pagaste",
+        "Con ese link entras sin contraseña y eliges tu kasa",
+        "¿No te llega en 10 minutos? Pídelo de nuevo con el botón de abajo, con ese mismo correo"
+      ],
+      "boton": "Entrar a la aldea",
+      "fallo": "El pago no se completó. Puedes intentarlo de nuevo. Si ves un cargo en tu tarjeta, escríbenos a team@lakomu.org"
+    }
+  },
   "miembros": {
     "_leeme": "Zona de miembros (lakomu.org/miembros, 13-dic-2026). Textos de la oferta de la reunión del 9-dic; borrador de Hugo, falta que Rodrigo los vea. Los links de WhatsApp, llamada y Pablo van en Dokploy (MIEMBROS_LINK_*).",
     "portadas": {

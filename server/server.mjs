@@ -18,6 +18,7 @@ import { Recordatorios } from "./recordatorio.mjs";
 import { BotWhatsapp } from "./whatsapp.mjs";
 import { Visitas, contactosDeLista, totalDeLista, resumen, diaLima, PERIODOS, fichas } from "./metricas.mjs";
 import { Vip, cobrosVip, verificarWhop, leerPago, marcarBrevo, crearCheckout } from "./vip.mjs";
+import { cobroOferta, horasOferta, estadoOferta, cuposTomados } from "./oferta.mjs";
 import { Miembros, NIVELES, nivelValido, normCorreo, archivoValido, mandarAcceso, cookieSesion } from "./miembros.mjs";
 import { Juego, RANGOS, nombreCorto, KASAS } from "./juego.mjs";
 
@@ -120,7 +121,7 @@ export async function crearApp(env = process.env, opciones = {}) {
   const css = minCss((await fsp.readFile(path.join(RAIZ, "src/styles/tokens.css"), "utf8")) + (await fsp.readFile(path.join(RAIZ, "src/styles/landing.css"), "utf8")));
   const ctx = contexto(cfg, env, css);
   // /bootcamp/ es la misma landing: ahí apuntan los ads y las UTM desde el 2026-12-09, porque la raíz va a ser el inicio de La Komu.
-  const paginas = { "/": "index.html", "/bootcamp/": "index.html", "/gracias/": "gracias.html", "/privacidad/": "privacidad.html", "/vip/listo/": "vip.html", "/vip/": "vip-venta.html" };
+  const paginas = { "/": "index.html", "/bootcamp/": "index.html", "/gracias/": "gracias.html", "/privacidad/": "privacidad.html", "/vip/listo/": "vip.html", "/vip/": "vip-venta.html", "/unete/": "oferta.html", "/unete/listo/": "oferta-listo.html" };
   for (const [ruta, archivo] of Object.entries(paginas)) {
     const html = render(await fsp.readFile(path.join(RAIZ, "src/pages", archivo), "utf8"), ctx, asset);
     const sinCodigo = html.replace(/<(script|style)[\s\S]*?<\/\1>/g, "");
@@ -536,6 +537,34 @@ export async function crearApp(env = process.env, opciones = {}) {
   if (membresiaWhop.size && !brevoMiembros.remitente) log.warn?.("Miembros: falta MIEMBROS_REMITENTE (o RECORDATORIO_REMITENTE): nadie recibe el link para entrar");
   const sitioMiembros = () => (env.SITE_URL || "http://localhost:" + (process.env.PORT || 3000)).replace(/\/+$/, "");
   const linkEntrada = (correo, minutos) => `${sitioMiembros()}/miembros/entrar/?t=${miembros.enlace(correo, minutos)}`;
+  // ---- la oferta del bootcamp: 50 cupos a US$ 300 (reunión con Rodrigo, 2026-12-09) ----
+  const ofertaCfg = cfg.oferta || {};
+  const ofertaActiva = Boolean(ofertaCfg.mostrar);
+  const ofertaCobro = cobroOferta(env);
+  const ofertaHoras = horasOferta(cfg, env);
+  const ofertaCupos = Math.max(1, Math.floor(Number(ofertaCfg.cupos) || 50));
+  if (ofertaActiva && !ofertaCobro) log.warn?.("Oferta: falta el cobro (MEMBRESIA_LINK, o un plan_… en MEMBRESIA_WHOP): el botón de /unete/ no lleva a ningún pago");
+  if (ofertaActiva && ofertaCobro && !membresiaWhop.size) log.warn?.("Oferta: se vende, pero falta MEMBRESIA_WHOP: quien pague NO entra solo a la zona de miembros ni cuenta como cupo");
+  const ofertaResumen = () => { const tomados = cuposTomados(miembros.lista(), env); return { cupos: ofertaCupos, tomados, quedan: Math.max(0, ofertaCupos - tomados), estado: ofertaActiva ? estadoOferta(ofertaHoras, reloj()) : "antes" }; };
+  /** Cuántos cupos quedan. Solo números: nunca sale quién compró. */
+  function cuposOferta(req, res) {
+    if (!ofertaActiva) return json(res, 404, { ok: false });
+    return json(res, 200, { ok: true, ...ofertaResumen() });
+  }
+  /** El botón de /unete/: a dónde ir a pagar. Con WHOP_API_KEY el pago vuelve a /unete/listo/; sin ella, el link fijo (su vuelta se pone en Whop). */
+  async function pagoOferta(req, res) {
+    const origen = req.headers.origin;
+    if (origen && origenPermitido && produccion && origen !== origenPermitido) return json(res, 403, { ok: false });
+    req.resume();
+    if (!ofertaActiva) return json(res, 404, { ok: false });
+    const estado = estadoOferta(ofertaHoras, reloj());
+    if (estado !== "abierta") return json(res, 410, { ok: false, estado, error: estado === "antes" ? "La oferta todavía no abre" : "La oferta ya cerró" });
+    if (!pasaLimite(ipDe(req), "oferta")) return json(res, 429, { ok: false });
+    if (!ofertaCobro) return json(res, 503, { ok: false, error: "El pago todavía no está listo" });
+    const sitio = (env.SITE_URL || `http://${req.headers.host}`).replace(/\/+$/, "");
+    const url = ofertaCobro.plan ? await crearCheckout({ plan: ofertaCobro.plan, correo: "", kasa: "", volver: `${sitio}/unete/listo/` }, whop, opciones.fetchImpl) : null;
+    return json(res, 200, { ok: true, url: url || ofertaCobro.link });
+  }
   const BIENVENIDA_MIN = 7 * 1440; // el link del correo de bienvenida vale 7 días; el que se pide en la página, 30 minutos
   const pedidosEnlace = new Map(); // correo → última vez que se pidió (un correo por minuto)
   async function enviarAcceso(m, bienvenida) {
@@ -755,7 +784,7 @@ export async function crearApp(env = process.env, opciones = {}) {
     if (p === "/api/admin/miembros") {
       if (req.method === "GET") {
         const a = await miembros.archivos();
-        return jsonGzip(req, res, 200, { ok: true, miembros: miembros.lista().map(ficha), conteo: miembros.contar(), cursos: miembros.catalogo.cursos.length, archivos: a.archivos.length, faltan: a.faltan.length, correoActivo: Boolean(brevoMiembros.remitente && brevoMiembros.apiKey), whop: membresiaWhop.size > 0 });
+        return jsonGzip(req, res, 200, { ok: true, miembros: miembros.lista().map(ficha), conteo: miembros.contar(), oferta: ofertaActiva ? ofertaResumen() : null, cursos: miembros.catalogo.cursos.length, archivos: a.archivos.length, faltan: a.faltan.length, correoActivo: Boolean(brevoMiembros.remitente && brevoMiembros.apiKey), whop: membresiaWhop.size > 0 });
       }
       if (req.method !== "POST") return json(res, 405, { ok: false });
       let b;
@@ -779,7 +808,8 @@ export async function crearApp(env = process.env, opciones = {}) {
       const correo = normCorreo(b?.correo);
       if (!correo) return json(res, 400, { ok: false, error: "Falta un correo válido" });
       if (accion === "alta") {
-        await miembros.anotar({ tipo: "alta", correo, nombre: String(b.nombre || "").slice(0, 120), nivel: nivelValido(b.nivel), origen: "admin" });
+        // «venta»: una venta de la oferta cerrada fuera de la web (cuotas por WhatsApp): cuenta como cupo tomado en /unete/
+        await miembros.anotar({ tipo: "alta", correo, nombre: String(b.nombre || "").slice(0, 120), nivel: nivelValido(b.nivel), origen: b.venta ? "venta" : "admin" });
         if (b.nivel && NIVELES[b.nivel]) await miembros.anotar({ tipo: "nivel", correo, nivel: b.nivel }); // desde el panel el nivel se puede bajar
         const enviado = b.enviar ? await enviarAcceso(miembros.get(correo), true) : null;
         return json(res, 200, { ok: true, miembro: ficha(miembros.get(correo)), enviado });
@@ -986,8 +1016,8 @@ export async function crearApp(env = process.env, opciones = {}) {
     return filas;
   }
 
-  const SIN_BARRA = ["/gracias", "/privacidad", "/admin", "/bootcamp", "/vip/listo", "/vip", "/miembros"];
-  const NO_INDEXAR = ["/gracias/", "/admin/", "/privacidad/", "/vip/listo/", "/vip/", "/miembros/"];
+  const SIN_BARRA = ["/gracias", "/privacidad", "/admin", "/bootcamp", "/vip/listo", "/vip", "/miembros", "/unete/listo", "/unete"];
+  const NO_INDEXAR = ["/gracias/", "/admin/", "/privacidad/", "/vip/listo/", "/vip/", "/miembros/", "/unete/", "/unete/listo/"];
   let cerrando = false;
 
   async function manejar(req, res) {
@@ -1005,6 +1035,14 @@ export async function crearApp(env = process.env, opciones = {}) {
     if (p === "/api/vip") {
       if (req.method !== "POST") return json(res, 405, { ok: false });
       return pagoVip(req, res);
+    }
+    if (p === "/api/oferta") {
+      if (req.method !== "GET" && req.method !== "HEAD") return json(res, 405, { ok: false });
+      return cuposOferta(req, res);
+    }
+    if (p === "/api/oferta/pago") {
+      if (req.method !== "POST") return json(res, 405, { ok: false });
+      return pagoOferta(req, res);
     }
     if (p === "/api/whop") {
       if (req.method !== "POST") return json(res, 405, { ok: false });

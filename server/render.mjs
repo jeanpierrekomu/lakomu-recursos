@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { gruposWhatsapp, gruposPorCasa, pixelMeta } from "./casas.mjs";
 import { cobrosVip } from "./vip.mjs";
+import { ofertaPublica } from "./oferta.mjs";
 export { gruposWhatsapp } from "./casas.mjs";
 // Arma las páginas a partir de config/evento.json + variables de entorno. Se hace una vez al arrancar.
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -161,6 +162,7 @@ export function contexto(cfg, env, css) {
     googleCalUrl: googleCalUrl(cfg),
     compartirUrl: "https://wa.me/?text=" + encodeURIComponent(compartirTxt),
     ...botWhatsapp(cfg, env),
+    ...ofertaCtx(cfg, env),
     borradoTexto: new Intl.DateTimeFormat("es-PE", { day: "numeric", month: "long", year: "numeric", timeZone: "America/Lima" }).format(borrado),
     datosJson: JSON.stringify({ noches: noches.map((n) => ({ inicio: n.inicio, dia: n.dia, fecha: n.fecha })), duracionMin: cfg.duracionMin, desfaseMs: cfg.desfaseUTC * 3600000, horaTexto: cfg.horaTexto, cierre: cfg.sala.cierreRegistro || "", cerradoTexto: cfg.sala.cerradoTexto || "cupos cerrados", cerradoDetalle: cfg.sala.cerradoDetalle || "", waObligatorio: cfg.formulario.whatsappObligatorio }).replace(/</g, "\\u003c"),
     jsonld: JSON.stringify({
@@ -473,6 +475,47 @@ function semanaHtml(cfg) {
     <p class="semana-nota">${esc(w.nota)}</p></div>
   </div>
 </section>`;
+}
+
+/** La página de venta de la oferta (/unete/) y su página de vuelta: textos de config/evento.json › oferta, ya armados en HTML. */
+const ICONO_OFERTA = { komu: "🏘️", vivo: "🎥", reto: "🏁", llamada: "📞", chocolatada: "☕", marketplace: "🛍️" };
+export function ofertaCtx(cfg, env) {
+  const o = cfg.oferta || {};
+  const pub = ofertaPublica(cfg, env);
+  const ico = (i) => (i === "pablo" ? `<img src="/assets/img/logo-pablo.webp" alt="" width="34" height="34" loading="lazy" decoding="async">` : `<span aria-hidden="true">${ICONO_OFERTA[i] || "⭐"}</span>`);
+  const preguntas = (o.preguntas || []).filter((q) => !q.si || (q.si === "cuotas" && pub?.cuotas));
+  return {
+    ofertaJson: JSON.stringify(pub).replace(/</g, "\\u003c"),
+    ofNombre: o.nombre || "La Komu",
+    ofCeja: o.ceja || "",
+    ofTitulo: o.titulo || "Entra a La Komu",
+    ofBajada: o.bajada || "",
+    ofPrecio: o.precioTexto || "",
+    ofAntes: o.antesTexto || "",
+    ofAhorro: o.ahorro || "",
+    ofPrecioNota: o.precioNota || "",
+    ofCupos: Math.max(1, Math.floor(Number(o.cupos) || 50)),
+    ofCierraTexto: o.cierraTexto || "",
+    ofBoton: o.boton || "Quiero entrar",
+    ofPago: o.pago || "",
+    ofValor: Number(o.valor) || 0,
+    ofMoneda: o.moneda || "USD",
+    ofIncluyeTitulo: o.incluyeTitulo || "Lo que incluye",
+    ofIncluyeHtml: (o.incluye || []).map((b) => `<li><i class="of-ico">${ico(b.icono)}</i><div><b>${esc(b.titulo)}</b><p>${esc(b.texto)}</p></div></li>`).join(""),
+    ofIncluyeN: (o.incluye || []).length,
+    ofDentroTitulo: o.dentroTitulo || "",
+    ofDentroTexto: o.dentroTexto || "",
+    ofPortadasHtml: (o.dentroPortadas || []).filter((x) => /^[A-Za-z0-9_-]+$/.test(x)).map((x) => `<li><img src="/assets/membresia/${x}-600.webp" alt="" width="600" height="296" loading="lazy" decoding="async"></li>`).join(""),
+    ofPasosTitulo: o.pasosTitulo || "",
+    ofPasosHtml: (o.pasos || []).map((p, i) => `<li><span class="of-n">${i + 1}</span><div><b>${esc(p.titulo)}</b><p>${esc(p.texto)}</p></div></li>`).join(""),
+    ofPreguntasHtml: preguntas.map((q) => `<details><summary>${esc(q.p)}</summary><p>${esc(q.r)}</p></details>`).join(""),
+    ofAntesTitulo: o.antes?.titulo || "", ofAntesTexto: o.antes?.texto || "",
+    ofCerradoTitulo: o.cerrado?.titulo || "", ofCerradoTexto: o.cerrado?.texto || "",
+    ofListoTitulo: o.listo?.titulo || "¡Listo!", ofListoTexto: o.listo?.texto || "",
+    ofListoPasos: (o.listo?.pasos || []).map((t) => `<li>${esc(t)}</li>`).join(""),
+    ofListoBoton: o.listo?.boton || "Entrar",
+    ofListoFallo: o.listo?.fallo || "El pago no se completó",
+  };
 }
 
 /** Lo que gracias necesita del Pase VIP: solo las kasas con cobro (VIP_WHOP_<KASA>) y con «incluye». null = no se muestra. */

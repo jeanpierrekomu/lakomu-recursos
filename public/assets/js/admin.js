@@ -462,7 +462,7 @@ function pMiembros(){
   if (!M) { $("#m-rows").innerHTML = '<tr><td colspan="6" class="note">Cargando…</td></tr>'; cargarMiembros(); return; }
   var c = M.conteo;
   $("#n-mie").textContent = nf.format(c.total); $("#n-mie").hidden = !c.total;
-  $("#m-kpis").innerHTML = kpi({l: "Miembros activos", n: nf.format(c.total), d: nf.format(c.basico) + " básico"}) + kpi({l: "Premium y VIP", n: nf.format(c.premium + c.vip), d: nf.format(c.vip) + " VIP"}) + kpi({l: "Cursos", n: nf.format(M.cursos), d: esc(M.faltan ? M.faltan + " archivos por subir" : nf.format(M.archivos) + " archivos")}) + kpi({l: "Correo de acceso", n: M.correoActivo ? "Activo" : "Apagado", d: M.whop ? "Whop conectado" : "falta MEMBRESIA_WHOP"});
+  $("#m-kpis").innerHTML = kpi({l: "Miembros activos", n: nf.format(c.total), d: nf.format(c.basico) + " básico"}) + kpi({l: "Premium y VIP", n: nf.format(c.premium + c.vip), d: nf.format(c.vip) + " VIP"}) + kpi({l: "Cursos", n: nf.format(M.cursos), d: esc(M.faltan ? M.faltan + " archivos por subir" : nf.format(M.archivos) + " archivos")}) + kpi({l: "Correo de acceso", n: M.correoActivo ? "Activo" : "Apagado", d: M.whop ? "Whop conectado" : "falta MEMBRESIA_WHOP"}) + (M.oferta ? kpi({l: "Cupos de la oferta", n: nf.format(M.oferta.tomados) + " de " + nf.format(M.oferta.cupos), d: M.oferta.estado === "abierta" ? "quedan " + nf.format(M.oferta.quedan) : M.oferta.estado === "antes" ? "todavía no abre" : "ya cerró"}) : "");
   var q = $("#m-q").value.trim().toLowerCase(), f = $("#m-f").value;
   var filas = M.miembros.filter(function(m){
     if (f === "baja" ? m.activo : !m.activo) return false;
@@ -484,8 +484,8 @@ $("#m-f").addEventListener("change", function(){ if (M) pMiembros(); });
 $("#m-alta").addEventListener("submit", function(e){
   e.preventDefault();
   var msg = $("#m-msg");
-  accionMiembro({accion: "alta", correo: $("#m-correo").value, nombre: $("#m-nombre").value, nivel: $("#m-nivel").value, enviar: $("#m-enviar").checked})
-    .then(function(j){ msg.textContent = "Listo: " + j.miembro.correo + (j.enviado === "ok" ? " · le llegó el correo con su acceso." : j.enviado ? " · el correo NO salió (" + j.enviado + "): usa «Link»." : "."); $("#m-correo").value = ""; $("#m-nombre").value = ""; M = null; pMiembros(); })
+  accionMiembro({accion: "alta", correo: $("#m-correo").value, nombre: $("#m-nombre").value, nivel: $("#m-nivel").value, enviar: $("#m-enviar").checked, venta: $("#m-venta").checked})
+    .then(function(j){ msg.textContent = "Listo: " + j.miembro.correo + (j.enviado === "ok" ? " · le llegó el correo con su acceso." : j.enviado ? " · el correo NO salió (" + j.enviado + "): usa «Link»." : "."); $("#m-correo").value = ""; $("#m-nombre").value = ""; $("#m-venta").checked = false; M = null; pMiembros(); })
     .catch(function(x){ msg.textContent = x.message; });
 });
 $("#m-rows").addEventListener("click", function(e){
