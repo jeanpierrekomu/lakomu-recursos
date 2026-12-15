@@ -16,10 +16,16 @@ var CLAVE = "lk_admin", PER = "lk_admin_periodo";
 var token = "", periodo = "todo", vista = "res", metrica = "registros";
 try { token = sessionStorage.getItem(CLAVE) || ""; periodo = sessionStorage.getItem(PER) || "todo"; } catch(e){}
 var D = null, R = null, G = null, gViejo = false, gCargando = false, gTab = "ok", gVer = 200;
+/* CRM: C es el seguimiento guardado en el servidor ({estados, fichas por correo}) */
+var C = null, cCargando = false, cViejo = false, cFiltro = "todos", cVer = 200;
+/* cYo: el nombre de quien está anotando (se queda en este navegador); cAbierta: la fila con el historial abierto; cHist: historiales ya leídos */
+var YO = "lk_crm_yo", cYo = "", cAbierta = "", cHist = {}, cNombres = null;
+try { cYo = localStorage.getItem(YO) || ""; } catch(e){}
 
 var VISTAS = {
   res: ["Resumen", function(){ var a = D && D.avance; return a && a.faltanDias > 0 ? "Faltan " + a.faltanDias + (a.faltanDias === 1 ? " día" : " días") + " para la primera noche del bootcamp (" + dLargo(a.metaFecha) + ")." : "Cómo va el registro al bootcamp."; }],
   reg: ["Registrados", "Quiénes se registraron, con su WhatsApp para escribirles. «A medias» son los que dejaron sus datos y no terminaron."],
+  crm: ["CRM", "El seguimiento de cada registrado: en qué va, qué día toca volver a escribirle y una nota para el equipo."],
   cas: ["Casas y grupos", "Cuántos hay en cada casa y qué tan llenos están los grupos de WhatsApp."],
   qui: ["Quiénes son", "Lo que contestaron al registrarse."],
   fue: ["De dónde llegan", "De dónde vino cada registro, según la UTM del link, y cuántos de cada fuente se registran."],
@@ -42,8 +48,8 @@ function cargar(forzar){
       if (!j.ok) throw new Error(j.error || "No se pudo cargar.");
       try { sessionStorage.setItem(CLAVE, token); } catch(e){}
       D = j; abrir();
-      if (forzar) R = null;
-      gViejo = forzar ? "forzar" : true; /* la lista de personas se vuelve a pedir al verla (el servidor la guarda 2 minutos) */
+      if (forzar) { R = null; C = null; }
+      gViejo = forzar ? "forzar" : true; cViejo = true; /* la lista de personas se vuelve a pedir al verla (el servidor la guarda 2 minutos) */
       dibujar();
     });
   }).catch(function(e){
@@ -70,7 +76,7 @@ function cargarRegistrados(forzar){
     if (!j.ok) throw new Error(j.error || "No se pudo leer la lista.");
     G = j; gViejo = false;
   }).catch(function(e){ if (e) avisar(e.message || "No se pudo leer la lista."); })
-    .then(function(){ gCargando = false; if (vista === "reg" && D) pRegistrados(); });
+    .then(function(){ gCargando = false; if (vista === "reg" && D) pRegistrados(); if (vista === "crm" && D) pCrm(); });
 }
 
 function avisar(t){ var a = $("#aviso"); a.textContent = t || ""; a.hidden = !t; }
@@ -79,7 +85,7 @@ function avisar(t){ var a = $("#aviso"); a.textContent = t || ""; a.hidden = !t;
 function mostrarPuerta(){ $("#lock").hidden = false; $("#app").hidden = true; setTimeout(function(){ $("#lk-p").focus(); }, 0); }
 function abrir(){ $("#lock").hidden = true; $("#app").hidden = false; }
 function cerrar(msg){
-  token = ""; D = null; R = null; G = null;
+  token = ""; D = null; R = null; G = null; C = null;
   try { sessionStorage.removeItem(CLAVE); } catch(e){}
   $("#lk-p").value = ""; $("#lk-e").textContent = msg || "";
   mostrarPuerta();
@@ -92,7 +98,7 @@ function ir(v, sinHash){
   $$(".nv").forEach(function(b){ if (b.dataset.v === v) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
   $$("[data-view]").forEach(function(s){ s.hidden = s.dataset.view !== v; });
   $("#csv").hidden = v !== "esp" && v !== "reg";
-  $("#rng").hidden = v === "mie";
+  $("#rng").hidden = v === "mie" || v === "crm"; /* miembros y el seguimiento no van por periodo */
   if (!sinHash && location.hash !== "#" + v) history.replaceState(null, "", v === "res" ? location.pathname : "#" + v);
   ocultarTip();
   if (D) dibujar();
@@ -184,7 +190,7 @@ function dibujar(){
   var alertas = D.grupos.filter(function(g){ return g.casa && g.n >= g.max * 0.9; }).length;
   $("#n-cas").textContent = alertas; $("#n-cas").hidden = !alertas;
   $("#n-reg").textContent = nf.format(D.avance.total); $("#n-reg").hidden = !D.avance.total;
-  ({res: pResumen, reg: pRegistrados, cas: pCasas, qui: pQuienes, fue: pFuentes, vis: pVisitas, esp: pEsperan, mie: pMiembros})[vista]();
+  ({res: pResumen, reg: pRegistrados, crm: pCrm, cas: pCasas, qui: pQuienes, fue: pFuentes, vis: pVisitas, esp: pEsperan, mie: pMiembros})[vista]();
 }
 
 /* registro a medias: dejaron sus datos y no terminaron (no cuentan como registrados) */
@@ -386,6 +392,201 @@ function pRegistrados(){
   if (gTab !== "medias" && su.length) $("#r-nota").innerHTML += "<br><b>" + nf.format(su.length) + (su.length === 1 ? " Pase VIP pagado" : " Pases VIP pagados") + " con un correo que no está en esta lista:</b> " +
     su.slice(0, 50).map(function(x){ return esc(x.e || "sin correo (pago " + x.p + ")") + (x.k ? " (" + esc(nombreKasa(x.k)) + (x.d ? ", " + esc(dLargo(x.d)) : "") + ")" : ""); }).join(" · ") + ". Búscalos en Whop › Pagos.";
 }
+
+/* ---------- CRM: el seguimiento de cada registrado ---------- */
+function cargarCrm(){
+  if (cCargando) return;
+  cCargando = true; cViejo = false;
+  pedir("/api/admin/crm").then(function(r){
+    if (r.status === 401) { cerrar("La clave cambió. Vuelve a entrar."); throw null; }
+    return r.json();
+  }).then(function(j){
+    if (!j.ok) throw new Error(j.error || "No se pudo leer el seguimiento.");
+    C = j; cHist = {};
+  }).catch(function(e){ if (e) avisar(e.message || "No se pudo leer el seguimiento."); })
+    .then(function(){ cCargando = false; if (vista === "crm" && D && C) pCrm(); });
+}
+function hoyLima(){ return new Date(Date.now() - 5 * 3600e3).toISOString().slice(0, 10); }
+/* quien ya pagó la membresía (lo dice la lista de miembros: Whop o una venta anotada) sale como «Pagó», lo haya marcado alguien o no */
+function pagoDe(e){ return (C && C.pagos && C.pagos[e]) || null; }
+function fichaCrm(e){
+  var x = (C && C.fichas[e]) || {s: "nuevo", f: "", n: "", q: ""}, p = pagoDe(e);
+  return p && !p.v && x.s !== "pago" ? {s: "pago", f: x.f, n: x.n, q: x.q, t: x.t} : x;
+}
+function textoPago(e){
+  var p = pagoDe(e); if (!p) return "";
+  var cuotas = p.c ? p.c[0] + " de " + p.c[1] + " cuotas" : "";
+  if (p.v) return "Cuota vencida" + (cuotas ? ": pagó " + cuotas : "") + " (ya no tiene acceso)";
+  return (p.o === "venta" ? "Pagó · venta anotada en Miembros" : "Pagó en la web") + (cuotas ? " · " + cuotas : "");
+}
+function cerrada(x){ return x.s === "pago" || x.s === "no"; }
+/* ya llegó el día de volver a escribirle y todavía no pagó ni dijo que no */
+function tocaHoy(x){ return Boolean(x.f) && x.f <= hoyLima() && !cerrada(x); }
+function diasSin(x){ var t = Date.parse(x.t || ""); return isNaN(t) ? 0 : Math.floor((Date.now() - t) / 864e5); }
+/* olvidada: está en curso, no tiene día para volver a escribirle y nadie la mueve hace 3 días o más */
+function olvidada(x){ return x.s !== "nuevo" && !cerrada(x) && !x.f && diasSin(x) >= 3; }
+/* orden de la lista: vencidas, las de hoy, en curso sin fecha, sin contactar, con fecha más adelante y, al final, las cerradas */
+function urgencia(x){ var h = hoyLima(); if (cerrada(x)) return 5; if (x.f) return x.f < h ? 0 : x.f === h ? 1 : 4; return x.s === "nuevo" ? 3 : 2; }
+function diaCorto(f){ try { return new Date(f + "T12:00:00Z").toLocaleDateString("es-PE", {day: "numeric", month: "short", timeZone: "UTC"}); } catch(e){ return f; } }
+function horaCorta(t){ var d = new Date(t); if (isNaN(d)) return ""; try { return d.toLocaleString("es-PE", {day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "America/Lima"}); } catch(e){ return d.toLocaleString(); } }
+function nombreEstado(s){ var n = s; C.estados.forEach(function(e){ if (e[0] === s) n = e[1]; }); return n; }
+/* la línea chica debajo del correo: quién la lleva y si se está quedando */
+function metaCrm(x, e){
+  var p = [], pago = textoPago(e);
+  if (pago) p.push(pago);
+  if (x.q) p.push("A cargo de " + x.q);
+  if (olvidada(x)) p.push("sin mover hace " + diasSin(x) + " días");
+  else if (x.f && x.f < hoyLima() && !cerrada(x)) p.push("se pasó la fecha");
+  return p.join(" · ");
+}
+function cuentaCrm(){
+  var c = {todos: G.registrados.length, hoy: 0, olv: 0}, nombres = {};
+  C.estados.forEach(function(e){ c[e[0]] = 0; });
+  G.registrados.forEach(function(r){ var x = fichaCrm(r.e); c[x.s] = (c[x.s] || 0) + 1; if (tocaHoy(x)) c.hoy++; if (olvidada(x)) c.olv++; if (x.q) nombres[x.q] = 1; });
+  $("#k-est").innerHTML = [["todos", "Todos"], ["hoy", "Toca hoy"], ["olv", "Olvidados"]].concat(C.estados).map(function(e){
+    return "<button type=\"button\" data-s=\"" + esc(e[0]) + "\" aria-pressed=\"" + (cFiltro === e[0]) + "\"" + (e[0] === "olv" ? " title=\"En curso, sin fecha para volver a escribirles y sin moverse hace 3 días o más\"" : "") + ">" + esc(e[1]) + " <span>" + nf.format(c[e[0]] || 0) + "</span></button>";
+  }).join("");
+  $("#n-crm").textContent = nf.format(c.hoy); $("#n-crm").hidden = !c.hoy;
+  var enLista = {}, fuera = 0;
+  G.registrados.forEach(function(r){ enLista[r.e] = 1; });
+  Object.keys(C.pagos || {}).forEach(function(e){ if (!enLista[e] && !C.pagos[e].v) fuera++; });
+  $("#k-fuera").hidden = !fuera;
+  $("#k-fuera").textContent = fuera ? nf.format(fuera) + (fuera === 1 ? " persona pagó" : " personas pagaron") + " la membresía con un correo que no está entre los registrados del bootcamp: " + (fuera === 1 ? "está" : "están") + " en Miembros, no en esta lista." : "";
+  /* los nombres del equipo que ya llevan a alguien: para el filtro y para sugerirlos al escribir */
+  if (cYo) nombres[cYo] = 1;
+  var lista = Object.keys(nombres).sort(function(a, b){ return a.localeCompare(b); }), firma = lista.join("\n");
+  if (firma !== cNombres) {
+    cNombres = firma;
+    var sel = $("#k-r"), antes = sel.value;
+    sel.innerHTML = "<option value=\"\">Todo el equipo</option><option value=\"-\">Sin responsable</option>" + lista.map(function(n){ return "<option value=\"" + esc(n) + "\">" + esc(n) + "</option>"; }).join("");
+    sel.value = antes; if (sel.value !== antes) sel.value = "";
+    $("#k-nombres").innerHTML = lista.map(function(n){ return "<option value=\"" + esc(n) + "\">"; }).join("");
+  }
+}
+/* el historial de una persona: en cada línea solo lo que cambió esa vez */
+function htmlHistorial(e){
+  var h = cHist[e];
+  if (!h) return "<p class=\"k-hv\">Cargando el historial…</p>";
+  if (h === "error") return "<p class=\"k-hv\">No se pudo leer el historial.</p>";
+  var filas = [];
+  h.forEach(function(x, i){
+    var a = h[i + 1] || {s: "nuevo", f: "", n: "", q: ""}, c = [];
+    if (x.s !== a.s) c.push("pasó a <b>" + esc(nombreEstado(x.s)) + "</b>");
+    if (x.f !== a.f) c.push(x.f ? "volver a escribirle el <b>" + esc(diaCorto(x.f)) + "</b>" : "quitó la fecha");
+    if ((x.q || "") !== (a.q || "")) c.push(x.q ? "a cargo de <b>" + esc(x.q) + "</b>" : "quedó sin responsable");
+    if (x.n !== a.n) c.push(x.n ? "nota: «" + esc(x.n) + "»" : "borró la nota");
+    if (c.length) filas.push("<li><span class=\"dt\">" + esc(horaCorta(x.t)) + "</span><span>" + (x.p ? "<b>" + esc(x.p) + "</b>: " : "") + c.join(" · ") + "</span></li>");
+  });
+  return filas.length ? "<ol class=\"k-hist\">" + filas.join("") + "</ol>" : "<p class=\"k-hv\">Todavía no hay movimientos.</p>";
+}
+function htmlFicha(e){
+  var x = fichaCrm(e);
+  return "<tr class=\"ficha\"><td colspan=\"6\"><div class=\"k-fi\"><label class=\"k-rl\"><span>A cargo de</span><input class=\"inp k-resp\" type=\"text\" maxlength=\"40\" list=\"k-nombres\" autocomplete=\"off\" value=\"" + esc(x.q || "") + "\" placeholder=\"Nadie todavía\"></label><div class=\"k-hc\">" + htmlHistorial(e) + "</div></div></td></tr>";
+}
+function cargarHistorial(e){
+  fetch("/api/admin/crm/historial", {method: "POST", headers: {Authorization: "Bearer " + token, "content-type": "application/json"}, cache: "no-store", body: JSON.stringify({correo: e})})
+    .then(function(r){ return r.json(); })
+    .then(function(j){ cHist[e] = j.ok ? j.historial : "error"; }, function(){ cHist[e] = "error"; })
+    .then(function(){ var tr = filaCrm(e), f = tr && tr.nextElementSibling; if (cAbierta === e && f && f.classList.contains("ficha")) f.querySelector(".k-hc").innerHTML = htmlHistorial(e); });
+}
+function filaCrm(e){ var hallada = null; $$("#k-rows tr[data-e]").forEach(function(tr){ if (tr.getAttribute("data-e") === e) hallada = tr; }); return hallada; }
+/* forzar: cuando lo pide la persona (un filtro, la búsqueda). Si es el refresco automático y alguien está escribiendo en una fila, no se repinta. */
+function pCrm(forzar){
+  var rows = $("#k-rows");
+  if (!G || gViejo) cargarRegistrados(gViejo === "forzar");
+  if (!C || cViejo) cargarCrm();
+  if (!G || !C) { rows.innerHTML = "<tr><td class=\"none\" colspan=\"6\">Cargando…</td></tr>"; return; }
+  var selK = $("#k-k");
+  if (selK.options.length === 1) (D.casas || []).forEach(function(c){ var o = document.createElement("option"); o.value = c.id; o.textContent = c.nombre; selK.appendChild(o); });
+  cuentaCrm();
+  if (!forzar && rows.contains(document.activeElement)) return;
+  var llano = function(t){ t = String(t).toLowerCase(); try { t = t.normalize("NFD").replace(/[̀-ͯ]/g, ""); } catch(e){} return t; };
+  var q = llano($("#k-q").value.trim()), qd = q.replace(/\D/g, ""), k = selK.value, qr = $("#k-r").value;
+  var lista = [];
+  G.registrados.forEach(function(r, i){
+    var x = fichaCrm(r.e);
+    if (cFiltro === "hoy" ? !tocaHoy(x) : cFiltro === "olv" ? !olvidada(x) : cFiltro !== "todos" && x.s !== cFiltro) return;
+    if (k && r.k !== k) return;
+    if (qr === "-" ? x.q : qr && x.q !== qr) return;
+    if (q && !(llano(r.n + " " + r.e + " " + (x.n || "") + " " + (x.q || "")).indexOf(q) >= 0 || (qd.length >= 3 && String(r.w).replace(/\D/g, "").indexOf(qd) >= 0))) return;
+    lista.push({r: r, x: x, u: urgencia(x), i: i});
+  });
+  lista.sort(function(a, b){ return a.u - b.u || (a.x.f || "").localeCompare(b.x.f || "") || a.i - b.i; });
+  $("#k-n").textContent = nf.format(lista.length) + (lista.length === 1 ? " persona" : " personas");
+  var hayAbierta = false;
+  rows.innerHTML = lista.length ? lista.slice(0, cVer).map(function(o){
+    var r = o.r, x = o.x, wa = String(r.w || "").replace(/\D/g, ""), nom = r.n || r.e, meta = metaCrm(x, r.e), ab = cAbierta === r.e, pg = pagoDe(r.e), fijo = pg && !pg.v;
+    if (ab) hayAbierta = true;
+    return "<tr data-e=\"" + esc(r.e) + "\" class=\"" + (tocaHoy(x) ? "toca" : "") + (o.u === 0 ? " venc" : "") + (pg && pg.v ? " cuota" : "") + "\">" +
+      "<td class=\"c-main\"><b>" + esc(r.n || "(sin nombre)") + "</b>" + (r.v ? "<em class=\"vip\">VIP</em>" : "") + "<small>" + esc(r.e) + "</small>" +
+        "<span class=\"k-meta\"" + (meta ? "" : " hidden") + ">" + esc(meta) + "</span>" +
+        "<button class=\"k-h\" type=\"button\" aria-expanded=\"" + ab + "\">" + (ab ? "ocultar historial" : "historial") + "</button></td>" +
+      "<td data-l=\"WhatsApp\">" + (wa.length >= 7 ? "<a class=\"wa\" href=\"https://wa.me/" + esc(wa) + "\" target=\"_blank\" rel=\"noopener\" title=\"Abrir el chat\">" + esc(r.w) + "</a>" : "—") + "</td>" +
+      "<td data-l=\"Kasa\" title=\"" + (r.k ? esc(nombreKasa(r.k)) : "") + "\">" + (r.k ? esc(nombreKasa(r.k).replace(/^[ck]asa del\s+/i, "")) : "—") + "</td>" +
+      "<td data-l=\"Estado\"><select class=\"inp k-s\" data-s=\"" + esc(x.s) + "\"" + (fijo ? " disabled title=\"Ya pagó: lo dice la lista de miembros\"" : "") + " aria-label=\"Estado de " + esc(nom) + "\">" + C.estados.map(function(e){ return "<option value=\"" + esc(e[0]) + "\"" + (e[0] === x.s ? " selected" : "") + ">" + esc(e[1]) + "</option>"; }).join("") + "</select></td>" +
+      "<td data-l=\"Volver a escribirle\"><input class=\"inp k-f\" type=\"date\" value=\"" + esc(x.f || "") + "\" aria-label=\"Día para volver a escribirle a " + esc(nom) + "\"></td>" +
+      "<td data-l=\"Nota\"><input class=\"inp k-n\" type=\"text\" maxlength=\"500\" value=\"" + esc(x.n || "") + "\" placeholder=\"Agregar una nota\" aria-label=\"Nota sobre " + esc(nom) + "\"></td></tr>" +
+      (ab ? htmlFicha(r.e) : "");
+  }).join("") : "<tr><td class=\"none\" colspan=\"6\">" + (G.registrados.length ? "Nadie con ese filtro." : "Todavía no hay registrados.") + "</td></tr>";
+  if (hayAbierta && !cHist[cAbierta]) cargarHistorial(cAbierta);
+  $("#k-mas").hidden = lista.length <= cVer;
+  $("#k-mas").textContent = "Ver " + nf.format(Math.min(200, lista.length - cVer)) + " más";
+}
+/* abre o cierra el historial de una fila sin repintar la tabla */
+function alternarHistorial(tr){
+  var e = tr.getAttribute("data-e"), abrir = cAbierta !== e;
+  $$("#k-rows tr.ficha").forEach(function(f){ f.parentNode.removeChild(f); });
+  $$("#k-rows .k-h").forEach(function(b){ b.setAttribute("aria-expanded", "false"); b.textContent = "historial"; });
+  cAbierta = abrir ? e : "";
+  if (!abrir) return;
+  var b = tr.querySelector(".k-h"); b.setAttribute("aria-expanded", "true"); b.textContent = "ocultar historial";
+  tr.insertAdjacentHTML("afterend", htmlFicha(e));
+  if (!cHist[e] || cHist[e] === "error") { delete cHist[e]; cargarHistorial(e); }
+}
+/* guarda SOLO el campo que se acaba de cambiar (cual: estado, sigue, nota o quien); lo demás lo conserva el servidor como esté
+   guardado en ese momento, así dos personas con el panel abierto no se borran cosas. La tabla no se repinta para no sacar el
+   cursor de donde está: la fila se pone al día con lo que devuelve el servidor. */
+function guardarCrm(tr, cual){
+  var e = tr.getAttribute("data-e"), sel = tr.querySelector(".k-s"), inF = tr.querySelector(".k-f"), inN = tr.querySelector(".k-n"), antes = C.fichas[e], fi = tr.nextElementSibling;
+  var campo = fi && fi.classList.contains("ficha") ? fi.querySelector(".k-resp") : null;
+  var valor = cual === "estado" ? sel.value : cual === "sigue" ? inF.value : cual === "nota" ? inN.value.trim() : campo ? campo.value.trim().slice(0, 40) : "";
+  var a = antes || {s: "nuevo", f: "", n: "", q: ""}, x = {s: a.s, f: a.f, n: a.n, q: a.q || "", t: new Date().toISOString()};
+  x[{estado: "s", sigue: "f", nota: "n", quien: "q"}[cual]] = valor;
+  /* quien la mueve primero se la queda, salvo que alguien ya la lleve (el servidor hace lo mismo con lo que tenga guardado) */
+  if (cual !== "quien" && !x.q && cYo && (x.s !== "nuevo" || x.f || x.n)) x.q = cYo;
+  var cambios = {}; cambios[cual] = valor;
+  /* todo: además pone en la fila lo que otra persona haya cambiado mientras tanto (menos el campo donde está el cursor) */
+  var pinta = function(todo){
+    var y = fichaCrm(e);
+    if (todo) {
+      if (document.activeElement !== sel) sel.value = y.s;
+      if (document.activeElement !== inF) inF.value = y.f || "";
+      if (document.activeElement !== inN) inN.value = y.n || "";
+    }
+    sel.setAttribute("data-s", y.s);
+    tr.classList.toggle("toca", tocaHoy(y)); tr.classList.toggle("venc", urgencia(y) === 0);
+    var m = tr.querySelector(".k-meta"), t = metaCrm(y, e); m.textContent = t; m.hidden = !t;
+    if (campo && document.activeElement !== campo) campo.value = y.q || "";
+    cuentaCrm();
+  };
+  C.fichas[e] = x; tr.classList.remove("ok", "mal"); pinta(false);
+  fetch("/api/admin/crm", {method: "POST", headers: {Authorization: "Bearer " + token, "content-type": "application/json"}, cache: "no-store", body: JSON.stringify({correo: e, cambios: cambios, por: cYo})}).then(function(r){
+    if (r.status === 401) { cerrar("La clave cambió. Vuelve a entrar."); throw null; }
+    return r.json().catch(function(){ throw new Error("No se pudo guardar. Intenta de nuevo."); });
+  }).then(function(j){
+    if (!j.ok) throw new Error(j.error || "No se pudo guardar.");
+    if (!C) return;
+    C.fichas[e] = j.ficha; avisar(""); pinta(true);
+    tr.classList.add("ok"); setTimeout(function(){ tr.classList.remove("ok"); }, 1200);
+    delete cHist[e]; if (cAbierta === e) cargarHistorial(e);
+  }).catch(function(err){
+    if (!err) return;
+    if (C) { if (antes) C.fichas[e] = antes; else delete C.fichas[e]; pinta(true); }
+    tr.classList.add("mal");
+    avisar((err.message || "No se pudo guardar.") + " El cambio de esa fila no quedó guardado.");
+  });
+}
+
 function csvRegistrados(){
   var celda = function(x){ var v = String(x == null ? "" : x); if (/^[=+\-@\t\r]/.test(v) && !/^\+\d[\d ]{5,20}$/.test(v)) v = "'" + v; return "\"" + v.replace(/"/g, "\"\"") + "\""; };
   var P = pregs();
@@ -439,6 +640,22 @@ $("#r-rows").addEventListener("click", function(e){
   var k = b.getAttribute("data-e"); gAbiertos[k] = !gAbiertos[k]; pRegistrados();
 });
 $("#r-mas").addEventListener("click", function(){ gVer += 200; pRegistrados(); });
+/* CRM */
+$("#k-est").addEventListener("click", function(e){ var b = e.target.closest("button[data-s]"); if (!b) return; cFiltro = b.dataset.s; cVer = 200; if (G && C) pCrm(true); });
+$("#k-q").addEventListener("input", function(){ cVer = 200; if (G && C) pCrm(true); });
+$("#k-k").addEventListener("change", function(){ cVer = 200; if (G && C) pCrm(true); });
+$("#k-r").addEventListener("change", function(){ cVer = 200; if (G && C) pCrm(true); });
+$("#k-mas").addEventListener("click", function(){ cVer += 200; pCrm(true); });
+$("#k-yo").value = cYo;
+$("#k-yo").addEventListener("change", function(){ cYo = this.value.trim().slice(0, 40); this.value = cYo; try { localStorage.setItem(YO, cYo); } catch(e){} if (G && C) cuentaCrm(); });
+$("#k-rows").addEventListener("change", function(e){
+  var tr = e.target.closest("tr"); if (!tr || !C) return;
+  var t = e.target, cual = t.classList.contains("k-s") ? "estado" : t.classList.contains("k-f") ? "sigue" : t.classList.contains("k-n") ? "nota" : t.classList.contains("k-resp") ? "quien" : "";
+  if (!cual) return;
+  if (tr.classList.contains("ficha")) guardarCrm(tr.previousElementSibling, cual);
+  else if (tr.hasAttribute("data-e")) guardarCrm(tr, cual);
+});
+$("#k-rows").addEventListener("click", function(e){ var b = e.target.closest(".k-h"); if (b && C) alternarHistorial(b.closest("tr")); });
 $("#csv").addEventListener("click", function(){
   if (vista === "reg") { if (G) bajar(new Blob([csvRegistrados()], {type: "text/csv;charset=utf-8"}), (gTab === "medias" ? "a-medias" : "registrados") + "-bootcamp.csv"); return; }
   pedir("/api/admin/respuestas.csv").then(function(r){ if (!r.ok) throw new Error("No se pudo descargar."); return r.blob(); }).then(function(b){

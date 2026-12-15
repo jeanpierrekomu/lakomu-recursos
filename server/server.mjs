@@ -21,6 +21,7 @@ import { Vip, cobrosVip, verificarWhop, leerPago, marcarBrevo, crearCheckout } f
 import { planesOferta, horasOferta, estadoOferta, cuposTomados, cobroOferta } from "./oferta.mjs";
 import { Miembros, NIVELES, nivelValido, normCorreo, archivoValido, mandarAcceso, cookieSesion, claveMala } from "./miembros.mjs";
 import { Juego, RANGOS, nombreCorto, KASAS } from "./juego.mjs";
+import { Crm, ESTADOS as ESTADOS_CRM } from "./crm.mjs";
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const TIPOS = { ".jpeg": "image/jpeg", ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".json": "application/json", ".svg": "image/svg+xml", ".webp": "image/webp", ".jpg": "image/jpeg", ".png": "image/png", ".woff2": "font/woff2", ".ics": "text/calendar; charset=utf-8", ".txt": "text/plain; charset=utf-8", ".ico": "image/x-icon",
@@ -174,6 +175,9 @@ export async function crearApp(env = process.env, opciones = {}) {
   miembros.ponerOcultas(cfg.miembros?.ocultar);
   const juego = new Juego({ dir: env.DATA_DIR || path.join(RAIZ, "data"), log, ahora: () => (opciones.ahora ? opciones.ahora() : Date.now()) });
   await juego.iniciar();
+  // CRM del panel: el seguimiento de cada registrado (estado, próximo contacto y nota).
+  const crm = new Crm({ dir: env.DATA_DIR || path.join(RAIZ, "data"), log, ahora: () => (opciones.ahora ? opciones.ahora() : Date.now()) });
+  await crm.iniciar();
   if (!opciones.sinWorker) cola.arrancar();
   // Correo «te falta un paso» para el registro a medias. Se apaga sin RECORDATORIO_REMITENTE.
   const remitente = String(env.RECORDATORIO_REMITENTE || "").trim();
@@ -1202,6 +1206,44 @@ export async function crearApp(env = process.env, opciones = {}) {
         // null: no hay lista de incompletos configurada
         aMedias: cola.brevo.listIdIncompletos ? fichas(medias || [], { ...cfgF, attrFecha: null, aparte: ya }) : null,
       });
+    }
+    // CRM, historial de una persona: POST {correo} (el correo va en el cuerpo para que no quede en los registros de acceso).
+    if (p === "/api/admin/crm/historial") {
+      { const a = autorizado(req); if (a !== true) return rechazoAdmin(res, a); }
+      if (req.method !== "POST") return json(res, 405, { ok: false });
+      let body;
+      try { body = JSON.parse((await leerCuerpo(req, 1024)) || "{}"); } catch (e) { if (e.status === 413) cortar(req, res); return json(res, e.status || 400, { ok: false }); }
+      const historial = await crm.historial(body && body.correo);
+      if (!historial) return json(res, 400, { ok: false });
+      return json(res, 200, { ok: true, historial });
+    }
+    // CRM: se lee con GET y se guarda con POST {correo, cambios: {estado?, sigue?, nota?, quien?}, por}: solo cambia lo que llega.
+    // (También acepta la ficha entera, {correo, estado, sigue, nota, quien, por}.) Con la misma clave del panel.
+    if (p === "/api/admin/crm") {
+      { const a = autorizado(req); if (a !== true) return rechazoAdmin(res, a); }
+      if (req.method === "POST") {
+        let body;
+        try { body = JSON.parse((await leerCuerpo(req, 4096)) || "{}"); } catch (e) { if (e.status === 413) cortar(req, res); return json(res, e.status || 400, { ok: false }); }
+        const ficha = await (body && body.cambios !== undefined ? crm.cambiar(body) : crm.guardar(body));
+        if (!ficha) return json(res, 400, { ok: false, error: "No se pudo guardar: revisa el estado y la fecha." });
+        return json(res, 200, { ok: true, ficha });
+      }
+      if (req.method !== "GET") return json(res, 405, { ok: false });
+      await crm.refrescar();
+      await miembros.refrescar();
+      // quién ya pagó la membresía (15-dic): sale de la lista de miembros (pagos de Whop y ventas anotadas a mano), no de lo que
+      // alguien marque en el panel. {o: "whop" | "venta", c: [cuotas pagadas, total] o null, v: true si se le cortó por cuota vencida}
+      const pagos = {};
+      for (const m of miembros.lista()) {
+        const o = String(m.origen || "").split("+");
+        const deWhop = o.includes("whop") && (m.pagos || []).length > 0;
+        if (!deWhop && !o.includes("venta")) continue;
+        const vencida = !m.activo && m.baja === "cuota";
+        if (!m.activo && !vencida) continue;
+        const c = miembros.cuotas(m, cuotasDe, cuotaMs);
+        pagos[m.correo] = { o: deWhop ? "whop" : "venta", c: c ? [c.pagadas, c.total] : null, v: vencida };
+      }
+      return jsonGzip(req, res, 200, { ok: true, estados: ESTADOS_CRM, fichas: crm.todas(), pagos });
     }
     if (p === "/api/admin/respuestas") {
       { const a = autorizado(req); if (a !== true) return rechazoAdmin(res, a); }

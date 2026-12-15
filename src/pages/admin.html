@@ -24,6 +24,7 @@
   <symbol id="i-ojo" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></g></symbol>
   <symbol id="i-chat" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M4 5.5h16v10H10l-4.5 4v-4H4z"/><path d="M8 9.5h8M8 12.5h5" stroke-linecap="round"/></g></symbol>
   <symbol id="i-lista" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="5.5" cy="7" r="1.3"/><circle cx="5.5" cy="12" r="1.3"/><circle cx="5.5" cy="17" r="1.3"/><path d="M9.5 7h10M9.5 12h10M9.5 17h10"/></g></symbol>
+  <symbol id="i-crm" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M4 5h16l-6.2 7.4v5.4L10.2 20v-7.6z"/></g></symbol>
   <symbol id="i-bajar" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></g></symbol>
 </svg>
 
@@ -53,6 +54,7 @@
       <button class="nv" data-v="res" aria-current="page"><svg class="ic"><use href="#i-dash"/></svg><span>Resumen</span></button>
       <p class="nl">Registros</p>
       <button class="nv" data-v="reg"><svg class="ic"><use href="#i-lista"/></svg><span>Registrados</span><em id="n-reg" hidden></em></button>
+      <button class="nv" data-v="crm"><svg class="ic"><use href="#i-crm"/></svg><span>CRM</span><em class="al" id="n-crm" hidden></em></button>
       <button class="nv" data-v="cas"><svg class="ic"><use href="#i-casa"/></svg><span>Casas y grupos</span><em class="al" id="n-cas" hidden></em></button>
       <button class="nv" data-v="qui"><svg class="ic"><use href="#i-gente"/></svg><span>Quiénes son</span></button>
       <p class="nl">Marketing</p>
@@ -140,6 +142,25 @@
         <div class="tw"><table class="tbl"><thead><tr><th>Persona</th><th>Nivel</th><th>Viene de</th><th>Desde</th><th>Último ingreso</th><th></th></tr></thead><tbody id="m-rows"></tbody></table></div>
       </div>
       <p class="note">Cada miembro entra con su correo y su contraseña, que crea con el botón que le llega al correo. «Link» copia un link que entra directo, sin contraseña (vale 7 días), para mandárselo por WhatsApp a quien no le llega el correo. Los cursos y los videos se suben con <span class="mono">scripts/miembros-subir.mjs</span>.</p>
+    </section>
+
+    <!-- CRM: el seguimiento de cada registrado (estado, cuándo volver a escribirle y una nota) -->
+    <section class="stack" data-view="crm" hidden>
+      <div class="card">
+        <label class="k-yo"><span>Estás anotando como</span><input class="inp" id="k-yo" type="text" maxlength="40" autocomplete="off" placeholder="tu nombre"></label>
+        <div class="rng r-tab k-est" id="k-est" role="group" aria-label="Filtrar por estado"></div>
+        <div class="fb">
+          <input class="inp" id="k-q" type="search" placeholder="Buscar por nombre, correo o WhatsApp" aria-label="Buscar personas">
+          <select class="inp" id="k-k" aria-label="Kasa"><option value="">Todas las kasas</option></select>
+          <select class="inp" id="k-r" aria-label="Quién la lleva"><option value="">Todo el equipo</option><option value="-">Sin responsable</option></select>
+          <span class="cnt" id="k-n"></span>
+        </div>
+        <div class="tw"><table class="tbl crm seg"><thead><tr><th>Persona</th><th>WhatsApp</th><th>Kasa</th><th>Estado</th><th>Volver a escribirle</th><th>Nota</th></tr></thead><tbody id="k-rows"></tbody></table></div>
+        <div class="r-mas"><button class="btn sm ghost" id="k-mas" type="button" hidden>Ver más</button></div>
+        <p class="note" id="k-fuera" hidden></p>
+        <datalist id="k-nombres"></datalist>
+      </div>
+      <p class="note">Cada cambio se guarda solo y lo ve todo el equipo; si dos personas editan a la misma, se guarda lo de las dos. Quien ya pagó la membresía (en la web o como venta anotada en Miembros) sale como <b>Pagó</b> sin que nadie lo marque. Arriba salen primero las personas con la fecha vencida y las de hoy. <b>Toca hoy</b> son aquellas cuya fecha para volver a escribirles ya llegó; <b>Olvidados</b>, las que están en curso, sin fecha y sin moverse hace 3 días o más. Quien mueve primero a una persona queda a cargo; se cambia en su historial. La lista de personas sale de Brevo; el seguimiento se guarda en el servidor. Son datos personales: no los compartas fuera del equipo.</p>
     </section>
 
     <!-- Casas y grupos -->
