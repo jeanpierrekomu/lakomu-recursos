@@ -472,7 +472,7 @@
       <section class="caja"><div class="caja-tit"><h2>Tu cuenta</h2></div><div class="ajustes">
         <div class="ajuste"><div><b>Nombre</b><small>${esc(D.yo.nombre || "Sin nombre")} · así sales en el ranking</small></div><button class="btn linea sm" type="button" id="b-nombre">Cambiar</button></div>
         <div class="ajuste"><div><b>Kasa</b><small>${kasa ? esc(KASA[kasa]) : "Todavía no eliges"}</small></div><button class="btn linea sm" type="button" id="b-kasa">${kasa ? "Cambiar" : "Elegir"}</button></div>
-        <div class="ajuste"><div><b>Apariencia</b><small>Clara, oscura o como esté tu celular</small></div><div class="tabs" role="group" aria-label="Apariencia">${[["claro", "Clara"], ["oscuro", "Oscura"], ["auto", "Automática"]].map(([k, t]) => `<button type="button" data-tema="${k}" class="${tema === k ? "si" : ""}" aria-pressed="${tema === k}">${t}</button>`).join("")}</div></div>
+        <div class="ajuste"><div><b>Apariencia</b><small>Clara, oscura o como esté tu celular</small></div><div class="tabs" role="group" aria-label="Apariencia">${[["claro", "Clara"], ["oscuro", "Oscura"], ["auto", "Automática"]].map(([k, t]) => `<button type="button" data-ap="${k}" class="${tema === k ? "si" : ""}" aria-pressed="${tema === k}">${t}</button>`).join("")}</div></div>
         <div class="ajuste"><div><b>Correo</b><small>${esc(D.yo.correo)}</small></div><button class="btn linea sm" type="button" id="b-salir2">Cerrar sesión</button></div>
       </div></section>
       <h2 class="sec-tit">Tu membresía</h2>
@@ -488,7 +488,7 @@
     $("#b-kasa").onclick = () => bienvenida(1);
     $("#b-nombre").onclick = cambiarNombre;
     $("#b-salir2").onclick = salir;
-    document.querySelectorAll("[data-tema]").forEach((b) => (b.onclick = () => { ponerTema(b.dataset.tema); document.querySelectorAll("[data-tema]").forEach((x) => { x.classList.toggle("si", x === b); x.setAttribute("aria-pressed", x === b); }); }));
+    document.querySelectorAll("[data-ap]").forEach((b) => (b.onclick = () => { ponerTema(b.dataset.ap); document.querySelectorAll("[data-ap]").forEach((x) => { x.classList.toggle("si", x === b); x.setAttribute("aria-pressed", x === b); }); }));
   }
 
   // ---------- clases ----------
