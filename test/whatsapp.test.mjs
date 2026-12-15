@@ -583,3 +583,29 @@ test("bot (15-dic): WHATSAPP_BOT_ASISTIRE_TODOS prende «a todos» solo en el n�
   assert.ok(app.bots[1].asistire.textoTodos.startsWith("hola 👋 te paso el link para entrar al bootcamp camino al millón:\n" + SALA + "\n\nID de reunión: 111 2222 3333\nCódigo de acceso: 9999\n\nempezamos"), app.bots[1].asistire.textoTodos);
   app.cerrar();
 });
+
+test("bot (15-dic): un chat @lid sin teléfono conocido igual recibe el link de la sala (y nada más), y /healthz cuenta a quién no le tocó", async () => {
+  const f = falso({ registrados: { "51911111111": ana } });
+  f.escribe("777000111@lid", "hola");        // Wazend no le sabe el número
+  f.escribe("777000222@lid", "asistiré");    // ídem, y lo pide
+  f.escribe("51911111111@c.us", "hola");
+  f.chats["120363000000000000@g.us"] = [{ id: "g1", fromMe: false, body: "hola grupo", timestamp: 6 }];
+  f.chats["51900000002@c.us"] = [{ id: "x1", fromMe: true, body: "hola, te escribe Darío", timestamp: 5 }];
+  const b = await bot(f, { asistire: { link: SALA, todos: true } });
+  await b.vuelta();
+  const a = (chat) => f.enviados.filter((e) => e.chatId === chat);
+  assert.equal(a("777000111@lid").length, 1);
+  assert.ok(a("777000111@lid")[0].text.includes(SALA));
+  assert.equal(a("777000222@lid").length, 1);
+  assert.equal(a("51911111111@c.us").length, 1);
+  b.vistos.clear();
+  await b.vuelta(); await b.vuelta();
+  assert.equal(f.enviados.length, 3, "no repite, y al @lid no le manda la bienvenida del grupo");
+  assert.deepEqual(b.estado().revision, { chats: 5, sinUltimo: 0, noSonPersonas: 1, sinTelefono: 2, ventas: 0, yaTienen: 3, nuncaEscribieron: 1, equipo: 0 });
+  // sin el aviso, un @lid sin teléfono se sigue saltando como antes
+  const g = falso();
+  g.escribe("777000111@lid", "hola");
+  const g1 = await bot(g, { gruposSinRegistro: ["emprendedor 1"] });
+  await g1.vuelta();
+  assert.equal(g.enviados.length, 0);
+});

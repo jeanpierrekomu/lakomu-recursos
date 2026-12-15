@@ -209,6 +209,8 @@ export class BotWhatsapp {
     } : null;
     for (const k of ["texto", "textoTodos"]) if (this.asistire && !this.asistire[k].includes(linkSala)) this.asistire[k] += "\n" + linkSala; // el texto siempre lleva el link
     this.quedan = false;           // quedó gente de «a todos» para la vuelta siguiente
+    // Para saber a quién no le llegó y por qué (solo cuentas, en /healthz): chats de la última lectura y, acumulado, los que se saltaron.
+    this.rev = { chats: 0, sinUltimo: new Set(), noSonPersonas: new Set(), sinTelefono: new Set(), ventas: new Set(), yaTienen: new Set(), nuncaEscribieron: new Set(), equipo: new Set() };
     this.enviosSala = [];          // fechas de los links de la sala de la última hora
     // Frases que apagan el bot en ese chat (sin tildes ni mayúsculas): el mensaje que trae quien escribe desde la página de venta.
     // A esa persona no le toca la bienvenida del bootcamp: la atiende alguien del equipo.
@@ -386,9 +388,12 @@ export class BotWhatsapp {
   /** Manda (con «escribiendo…»). Si el chat ya tiene ese mensaje (p. ej. un envío anterior que dio timeout), no repite. */
   async mandar(num, texto, marca) {
     const s = this.wz.sesion;
-    const existe = await this.waha("GET", `/api/contacts/check-exists?phone=${encodeURIComponent(num)}&session=${encodeURIComponent(s)}`);
-    if (existe.numberExists === false) throw new Error("el número no tiene WhatsApp");
-    const chat = existe.chatId || `${num}@c.us`;
+    let chat = num;
+    if (!String(num).includes("@")) { // con «@» ya es el chat (un @lid sin teléfono conocido)
+      const existe = await this.waha("GET", `/api/contacts/check-exists?phone=${encodeURIComponent(num)}&session=${encodeURIComponent(s)}`);
+      if (existe.numberExists === false) throw new Error("el número no tiene WhatsApp");
+      chat = existe.chatId || `${num}@c.us`;
+    }
     if (await this.yaTiene(chat, marca)) return "ya_estaba";
     try {
       await this.waha("POST", "/api/startTyping", { session: s, chatId: chat });
@@ -441,20 +446,26 @@ export class BotWhatsapp {
     for (const c of chats) {
       if (yaVisto.has(c.id)) continue;
       yaVisto.add(c.id);
+      this.rev.chats = yaVisto.size;
       if (this.ahora() >= this.corte || !this.enHorario() || (!this.conCupo() && !this.conCupoSala())) return;
       const lm = c.lastMessage || {};
       // Lo último lo mandamos nosotros: no hay nada nuevo que responder. Salvo (15-dic) que sea la bienvenida de las últimas 24 h:
       // quien escribió «asistiré» antes de que el link de la sala estuviera puesto recibió la bienvenida, y también le toca el link.
       // Con «a todos» se revisan todos los chats, también los que quedaron con un mensaje nuestro.
       const pendienteSala = lm.fromMe === true && Boolean(this.asistire) && (todos || (String(lm.body || "").includes(MARCA_LINK) && this.reciente(lm.timestamp)));
-      if (lm.fromMe !== false && !pendienteSala) continue;
       const chatId = String(c.id || "");
+      if (todos && lm.fromMe !== true && lm.fromMe !== false) this.rev.sinUltimo.add(chatId);
+      if (lm.fromMe !== false && !pendienteSala) continue;
       const v = this.vistos.get(chatId), idMsg = lm.id || lm.timestamp || lm.body;
       if (v && v.msg === idMsg && v.hasta > this.ahora()) continue; // ya revisado y sin nada que hacer
-      const num = await this.numeroDeChat(chatId);
-      if (!num) continue;
+      const numReal = await this.numeroDeChat(chatId);
+      // Un chat @lid al que Wazend no le sabe el teléfono: no se puede buscar en Brevo, pero el link de la sala sí se le manda al chat.
+      const soloLid = !numReal && Boolean(this.asistire) && chatId.endsWith("@lid");
+      if (!numReal && !soloLid) { if (todos) this.rev.noSonPersonas.add(chatId); continue; }
+      if (soloLid) this.rev.sinTelefono.add(chatId);
+      const num = numReal || chatId;
       if (pendienteSala && todos) { // sin pedir el chat: quien ya la tiene, o el tope de esta vuelta
-        if (this.datos.hechos[hash(num)]?.z === this.asistire.id) continue;
+        if (this.datos.hechos[hash(num)]?.z === this.asistire.id) { this.rev.yaTienen.add(chatId); continue; }
         if (sinPedir >= this.asistire.porVuelta) { this.quedan = true; continue; }
       }
       const nada = () => this.vistos.set(chatId, { msg: idMsg, hasta: this.ahora() + 10 * 60000 });
@@ -462,6 +473,7 @@ export class BotWhatsapp {
       if (this.noResponder.length && msgs.some((m) => !m.fromMe && this.noResponder.some((f) => sinTildes(m.body).includes(f)))) {
         if (!this.deVentas.has(num)) { this.deVentas.add(num); this.log.info(`whatsapp: ${this.wz.sesion}: …${num.slice(-4)} escribe por la membresía (página de venta): lo atiende una persona`); }
         this.vistos.set(chatId, { msg: idMsg, hasta: this.ahora() + 6 * 3600000 });
+        this.rev.ventas.add(chatId);
         continue;
       }
       const nuestro = (marca) => msgs.filter((m) => m.fromMe && String(m.body || "").includes(marca));
@@ -470,6 +482,11 @@ export class BotWhatsapp {
       const tieneSala = Boolean(this.asistire) && (this.datos.hechos[hz]?.z === this.asistire.id || nuestro(this.asistire.link).length > 0);
       const pide = Boolean(this.asistire) && msgs.some((m) => !m.fromMe && pideAsistir(m.body));
       const aTodos = todos && !pide && msgs.some((m) => !m.fromMe) && !this.excluidoNum(num); // le escribió alguna vez a este número
+      if (todos) {
+        if (tieneSala) this.rev.yaTienen.add(chatId);
+        else if (!msgs.some((m) => !m.fromMe)) this.rev.nuncaEscribieron.add(chatId);
+        else if (this.excluidoNum(num)) this.rev.equipo.add(chatId);
+      }
       if (this.asistire && !tieneSala && (pide || aTodos)) {
         if (!this.conCupoSala()) continue; // tope de la hora: le toca en una vuelta siguiente
         if (aTodos && sinPedir >= this.asistire.porVuelta) { this.quedan = true; continue; }
@@ -482,6 +499,7 @@ export class BotWhatsapp {
           const hecho = this.datos.hechos[hz] || (this.datos.hechos[hz] = {});
           if (hecho.z !== this.asistire.id) this.datos.salas = (this.datos.salas || 0) + 1;
           hecho.z = this.asistire.id;
+          this.rev.yaTienen.add(chatId);
           await this.guardar();
           this.log.info(`whatsapp: ${this.wz.sesion}: link de la sala${aTodos ? " (a todos)" : ""} → …${num.slice(-4)} (${r})`);
         } catch (e) {
@@ -492,7 +510,7 @@ export class BotWhatsapp {
         await this.dormir(pz[0] + Math.random() * (pz[1] - pz[0]));
         continue;
       }
-      if (pendienteSala) { this.vistos.set(chatId, { msg: idMsg, hasta: this.ahora() + 6 * 3600000 }); continue; } // no pidió la sala: nada más que hacer
+      if (pendienteSala || soloLid) { this.vistos.set(chatId, { msg: idMsg, hasta: this.ahora() + (pendienteSala ? 6 * 3600000 : 10 * 60000) }); continue; } // no pidió la sala (o no hay teléfono para lo demás): nada más que hacer
       if (!this.conCupo()) continue; // lo que sigue (bienvenida, tarea) va con su propio tope
       const bienv = nuestro(MARCA_LINK);              // ya tiene el link de su grupo (bienvenida o respuesta de recuperado)
       const recuperado = nuestro(MARCA_RECUP).length > 0; // Rodrigo le escribió primero el 12-dic
@@ -563,6 +581,6 @@ export class BotWhatsapp {
   estado() {
     if (!this.configurado()) return "sin configurar";
     if (!this.prendido) return "apagado";
-    return { numero: this.wz.sesion, bienvenidas: this.datos.bienvenidas, sinRegistro: this.datos.sinRegistro, recuperados: this.datos.recuperados, mensajes2: this.datos.segundos, ...(this.asistire ? { salas: this.datos.salas || 0, salasUltimaHora: this.enviosSala.filter((t) => t > this.ahora() - 3600000).length } : {}), sesion: this.sesionOk === null ? "sin revisar" : this.sesionOk ? "conectada" : "desconectada", ultimaHora: this.envios.filter((t) => t > this.ahora() - 3600000).length, enHorario: this.enHorario(), ultimaVuelta: this.ultima, corte: this.ahora() >= this.corte };
+    return { numero: this.wz.sesion, bienvenidas: this.datos.bienvenidas, sinRegistro: this.datos.sinRegistro, recuperados: this.datos.recuperados, mensajes2: this.datos.segundos, ...(this.asistire?.todos ? { revision: Object.fromEntries(Object.entries(this.rev).map(([k, v]) => [k, typeof v === "number" ? v : v.size])) } : {}), ...(this.asistire ? { salas: this.datos.salas || 0, salasUltimaHora: this.enviosSala.filter((t) => t > this.ahora() - 3600000).length } : {}), sesion: this.sesionOk === null ? "sin revisar" : this.sesionOk ? "conectada" : "desconectada", ultimaHora: this.envios.filter((t) => t > this.ahora() - 3600000).length, enHorario: this.enHorario(), ultimaVuelta: this.ultima, corte: this.ahora() >= this.corte };
   }
 }
