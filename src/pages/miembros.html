@@ -7,11 +7,13 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#101130">
+<meta name="color-scheme" content="dark light">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="{{@/assets/img/favicon.svg}}" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preload" href="/assets/fonts/outfit-var.woff2" as="font" type="font/woff2" crossorigin>
 <style>{{{css}}}</style>
+<script src="{{@/assets/js/miembros-tema.js}}"></script>
 <script src="{{@/assets/js/miembros.js}}" defer></script>
 </head>
 <body>
@@ -21,7 +23,7 @@
   <form id="f-entrar" class="puerta-caja" novalidate>
     <img class="puerta-logo" src="{{@/assets/img/logo-komu.png}}" alt="La Komu" width="120" height="40">
     <p class="ceja">Zona de miembros</p>
-    <h1>Bienvenido a la aldea</h1>
+    <h1>Bienvenido a La Komu</h1>
     <p class="puerta-bajada">Escribe el correo con el que pagaste tu membresía (o el de Skool). Te mandamos un link para entrar, sin contraseña.</p>
     <p id="aviso-vencido" class="puerta-aviso" hidden>Ese link llegó incompleto o ya venció. Ábrelo de nuevo desde el mensaje original, o pide uno nuevo aquí.</p>
     <label class="campo"><span>Tu correo</span><input id="i-correo" type="email" autocomplete="email" inputmode="email" required placeholder="tu@correo.com"></label>
@@ -49,7 +51,7 @@
       <a href="#/clases" data-nav="clases"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="13" rx="1"/><path d="m10 9 5 2.5-5 2.5z"/></svg><span>Clases</span></a>
       <a href="#/reto" data-nav="reto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h11l-2 4 2 4H5"/></svg><span>Reto</span></a>
       <a href="#/ranking" data-nav="ranking"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg><span>Ranking</span></a>
-      <a href="#/membresia" data-nav="membresia"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16v12H4zM2 8h20V5H2zM12 5v15"/><path d="M12 5c-2-3-6-3-6 0M12 5c2-3 6-3 6 0"/></svg><span>Tu membresía</span></a>
+      <a href="#/calendario" data-nav="calendario"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M8 14h2M14 14h2M8 17h2"/></svg><span>Calendario</span></a>
     </nav>
     <div class="lado-pie">
       <button id="b-salir" class="lnk" type="button">Cerrar sesión</button>
@@ -59,11 +61,10 @@
     <header class="tope">
       <a class="tope-logo" href="#/"><img src="{{@/assets/img/logo-komu.png}}" alt="La Komu" width="90" height="30"></a>
       <div class="tope-stats">
-        <a href="#/niveles" class="stat" id="t-nivel" title="Tu nivel"></a>
-        <span class="stat racha" id="t-racha" title="Días seguidos entrando"></span>
-        <span class="stat pts" id="t-pts" title="Tus puntos"></span>
+        <button class="stat racha" id="t-racha" type="button" aria-label="Tu racha y tu próximo paso"></button>
+        <a class="stat pts" id="t-pts" href="#/niveles" aria-label="Tus puntos y tu nivel"></a>
       </div>
-      <button class="avatar" id="t-yo" type="button" aria-label="Tu cuenta"><span id="t-ini"></span></button>
+      <a class="avatar" id="t-yo" href="#/perfil" aria-label="Tu perfil"><span id="t-ini"></span><b class="avatar-nv" id="t-nv"></b></a>
     </header>
     <main id="vista" class="vista" tabindex="-1"></main>
   </div>

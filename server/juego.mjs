@@ -4,19 +4,11 @@
 import fsp from "node:fs/promises";
 import path from "node:path";
 
-/** Los 9 niveles de La Komu en Skool, con los puntos que hacen falta en la plataforma nueva. */
-export const RANGOS = [
-  { n: 1, titulo: "Mantequilla", emoji: "🐣", desde: 0 },
-  { n: 2, titulo: "Novato", emoji: "🧸", desde: 30 },
-  { n: 3, titulo: "Aprendiz", emoji: "📚", desde: 100 },
-  { n: 4, titulo: "Komunitario", emoji: "⭐️", desde: 250 },
-  { n: 5, titulo: "Crack", emoji: "🔥", desde: 500 },
-  { n: 6, titulo: "Pudiente", emoji: "💸", desde: 900 },
-  { n: 7, titulo: "Maistro", emoji: "📈", desde: 1500 },
-  { n: 8, titulo: "Cerebro 1%", emoji: "🧠", desde: 2400 },
-  { n: 9, titulo: "F.M Certificado", emoji: "💎", desde: 3600 },
-];
-export const PUNTOS = { leccion: 10, curso: 50, dia: 5, racha7: 25 };
+/** Los 9 niveles, sin nombre (pedido de Rodrigo, 2026-12-14): «Nivel 1», «Nivel 2»… con los puntos que hacen falta para cada uno. */
+export const RANGOS = [0, 30, 100, 250, 500, 900, 1500, 2400, 3600].map((desde, i) => ({ n: i + 1, titulo: "Nivel " + (i + 1), desde }));
+export const PUNTOS = { leccion: 10, curso: 50, dia: 5, racha7: 25, paso: 5, reto: 50 };
+/** Cuánto del video hay que ver para que cuente, y a qué velocidad como mucho (2x en el reproductor). */
+export const VER = { parte: 0.7, velocidad: 2 };
 /** Misiones de la primera semana. Las «auto» se cumplen solas; las demás las marca la persona al hacerlas. */
 export const MISIONES = [
   { id: "perfil", titulo: "Elige tu kasa y tu meta", texto: "Para saber por dónde empezar contigo", pts: 20, auto: true },
@@ -65,7 +57,7 @@ export class Juego {
   de(correo) {
     let s = this.mapa.get(correo);
     if (!s) {
-      s = { marcas: [], pts: 0, vistas: new Set(), cursos: new Set(), misiones: new Set(), dias: new Set(), ultimoDia: "", racha: 0, mejorRacha: 0, perfil: null, mes: {}, semilla: null, historial: [] };
+      s = { marcas: [], pts: 0, vistas: new Set(), cursos: new Set(), misiones: new Set(), dias: new Set(), ultimoDia: "", racha: 0, mejorRacha: 0, perfil: null, mes: {}, semilla: null, historial: [], inicios: new Map(), pasos: new Set(), pasosPagados: new Set(), retos: new Set() };
       this.mapa.set(correo, s);
     }
     return s;
@@ -111,6 +103,20 @@ export class Juego {
       this.sumar(s, m.pts, x.fecha, "Misión: " + m.titulo);
     } else if (x.tipo === "perfil") {
       s.perfil = { kasa: KASAS.includes(x.kasa) ? x.kasa : null, meta: String(x.meta || "").slice(0, 200) };
+    } else if (x.tipo === "inicio") {
+      // la primera vez que le dio play a una clase: sin eso (y sin el tiempo que dura) no se puede marcar como vista
+      if (!s.inicios.has(x.leccion)) s.inicios.set(String(x.leccion), Date.parse(x.fecha) || 0);
+    } else if (x.tipo === "paso") {
+      // un punto del checklist de su kasa: se puede desmarcar, pero los puntos se dan una sola vez
+      const id = String(x.id || "");
+      if (!id) return;
+      if (x.hecho === false) { s.pasos.delete(id); return; }
+      s.pasos.add(id);
+      if (!s.pasosPagados.has(id)) { s.pasosPagados.add(id); this.sumar(s, PUNTOS.paso, x.fecha, "Paso de tu reto"); }
+    } else if (x.tipo === "reto") {
+      if (s.retos.has(x.reto)) return;
+      s.retos.add(String(x.reto));
+      this.sumar(s, PUNTOS.reto, x.fecha, "Reto de tu kasa cumplido");
     } else if (x.tipo === "puntos") {
       this.sumar(s, Math.round(Number(x.pts) || 0), x.fecha, String(x.motivo || "Puntos del equipo").slice(0, 120));
     }
@@ -167,6 +173,28 @@ export class Juego {
     }
   }
 
+  /** Le dio play a una clase (solo cuenta la primera vez). */
+  async empezo(correo, leccionId) {
+    if (this.de(correo).inicios.has(leccionId)) return;
+    await this.anotar({ tipo: "inicio", correo, leccion: leccionId });
+  }
+  /** Segundos que todavía le faltan para poder marcar una clase con video de `seg` segundos: hay que ver el 70 %, como mucho a 2x. 0 = ya puede. */
+  faltaVer(correo, leccionId, seg) {
+    const s = this.de(correo);
+    if (s.vistas.has(leccionId) || !(seg > 0)) return 0;
+    const minimo = (seg * VER.parte) / VER.velocidad - 5; // 5 s de margen por el reloj del navegador
+    const ini = s.inicios.get(leccionId);
+    if (!ini) return Math.max(1, Math.ceil(minimo));
+    return Math.max(0, Math.ceil(minimo - (this.ahora() - ini) / 1000));
+  }
+  /** Marca o desmarca un punto del checklist de su kasa. `todos` son los ids del checklist, para saber si lo completó. */
+  async paso(correo, reto, id, hecho, todos) {
+    const s = this.de(correo);
+    if (hecho === s.pasos.has(id)) return;
+    await this.anotar({ tipo: "paso", correo, reto, id, hecho });
+    if (hecho && todos.length && todos.every((x) => s.pasos.has(x)) && !s.retos.has(reto)) await this.anotar({ tipo: "reto", correo, reto });
+  }
+
   /** Cuántas clases marcó como vistas desde `desdeMs` (tope contra inflar puntos). */
   vistasDesde(correo, desdeMs) {
     let n = 0;
@@ -187,7 +215,7 @@ export class Juego {
       pts: s.pts, mesPts: s.mes[hoy.slice(0, 7)] || 0,
       rango: r, siguiente: sig, progreso: sig ? (s.pts - r.desde) / (sig.desde - r.desde) : 1,
       racha, mejorRacha: s.mejorRacha, semana,
-      vistas: [...s.vistas], cursos: [...s.cursos],
+      vistas: [...s.vistas], cursos: [...s.cursos], pasos: [...s.pasos], retos: [...s.retos],
       misiones: MISIONES.map((m) => ({ ...m, hecha: s.misiones.has(m.id) })),
       perfil: s.perfil, historial: s.historial.slice(-8).reverse(),
       deSkool: Boolean(s.semilla), skoolPts: s.semilla ? Math.max(0, Number(s.semilla.pts) || 0) : 0,
@@ -205,6 +233,15 @@ export class Juego {
     }
     filas.sort((a, b) => b.pts - a.pts || a.nombre.localeCompare(b.nombre));
     return filas.map((f, i) => ({ ...f, pos: i + 1 }));
+  }
+  /** El ranking por kasas: qué kasa va primera y, dentro de cada una, su top. Quien no eligió kasa no entra. */
+  porKasa(nombreDe, cual = "mes", cuantos = 10) {
+    const filas = this.ranking(nombreDe, cual);
+    const copa = this.copa((c) => Boolean(nombreDe(c)), cual);
+    return copa.map((k) => {
+      const suyas = filas.filter((f) => f.kasa === k.kasa).map((f, i) => ({ ...f, pos: i + 1 }));
+      return { ...k, top: suyas.slice(0, cuantos), todas: suyas };
+    }).sort((a, b) => b.pts - a.pts || KASAS.indexOf(a.kasa) - KASAS.indexOf(b.kasa)).map((k, i) => ({ ...k, puesto: i + 1 }));
   }
   /** La copa de las kasas: los puntos (del mes o de siempre) de todos los miembros de cada kasa. */
   copa(esMiembro, cual = "mes") {

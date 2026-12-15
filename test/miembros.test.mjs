@@ -214,8 +214,10 @@ test("juego: puntos por clase vista, curso terminado, día y misiones; sube de n
     j = (await (await fetch(base + "/api/miembros/yo", { headers: { cookie } })).json()).juego;
     assert.equal(j.racha, 3);
     assert.equal(j.misiones.find((m) => m.id === "racha-3").hecha, true);
-    assert.equal(j.pts, 245 + 5 + 5 + 15); // 270 → Komunitario
-    assert.equal(j.rango.titulo, "Komunitario");
+    assert.equal(j.pts, 245 + 5 + 5 + 15); // 270 → nivel 4
+    assert.equal(j.rango.n, 4);
+    assert.equal(j.rango.titulo, "Nivel 4", "los niveles ya no tienen nombre");
+    assert.equal(j.rango.emoji, undefined);
     // un día sin entrar corta la racha
     ahora += 2 * 86400000;
     j = (await (await fetch(base + "/api/miembros/yo", { headers: { cookie } })).json()).juego;
@@ -294,9 +296,12 @@ test("kasa: propone la del bootcamp (CASA en Brevo), la copa suma por kasa y el 
   await pedir("/api/miembros/juego", caro, { accion: "vista", curso: "onboarding", leccion: "l1" }); // +10 clase, +10 misión, +50 curso, +30 misión
   const rk = await (await pedir("/api/miembros/ranking?cual=mes", ana)).json();
   const copa = Object.fromEntries(rk.kasas.map((k) => [k.kasa, k]));
-  assert.deepEqual(copa.inversionista, { kasa: "inversionista", pts: 50, miembros: 2 });
-  assert.deepEqual(copa.ahorrador, { kasa: "ahorrador", pts: 125, miembros: 1 });
-  assert.deepEqual(copa.emprendedor, { kasa: "emprendedor", pts: 0, miembros: 0 });
+  const resumen = (k) => ({ kasa: k.kasa, puesto: k.puesto, pts: k.pts, miembros: k.miembros, top: k.top.length });
+  assert.deepEqual(resumen(copa.inversionista), { kasa: "inversionista", puesto: 2, pts: 50, miembros: 2, top: 2 });
+  assert.deepEqual(resumen(copa.ahorrador), { kasa: "ahorrador", puesto: 1, pts: 125, miembros: 1, top: 1 });
+  assert.deepEqual(resumen(copa.emprendedor), { kasa: "emprendedor", puesto: 3, pts: 0, miembros: 0, top: 0 });
+  assert.equal(copa.inversionista.yo.pos, 1, "su puesto dentro de su kasa");
+  assert.equal(copa.ahorrador.yo, null);
   assert.equal(rk.top.find((f) => f.yo).kasa, "inversionista");
 
   // el nombre: se limpia, y es el que sale en el ranking
@@ -407,4 +412,97 @@ test("link corto: entra igual que el largo, aguanta mayúsculas, vence, y no sir
     // sin «corto» no se crea ninguno
     assert.equal((await (await admin("/api/admin/miembros", { method: "POST", body: JSON.stringify({ accion: "enlace", correo: "ana@x.com" }) })).json()).corto, undefined);
   } finally { app.cerrar(); }
+});
+
+test("una clase con video cuenta al 70 %: hace falta darle play y que pase el tiempo (a 2x como mucho); adelantarla no sirve", async () => {
+  let ahora = Date.parse("2026-12-14T15:00:00Z");
+  const { base, admin, app } = await levantar();
+  app.juego.ahora = () => ahora;
+  try {
+    for (const [n, b] of [["v.mp4", "video"]]) assert.equal((await admin("/api/admin/miembros/archivo/" + n, { method: "PUT", body: b })).status, 200);
+    const cat = { cursos: [{ id: "uno", titulo: "Uno", texto: "", nivel: "basico", secciones: [{ titulo: null, lecciones: [
+      { id: "a", titulo: "Con video", video: "v.mp4", seg: 1000, recursos: [{ titulo: "Mejora tu plan", url: "https://www.skool.com/lakomu/plans" }, { titulo: "Plantilla", url: "https://docs.google.com/x" }] },
+      { id: "b", titulo: "Solo texto", texto: "hola" },
+    ] }] }] };
+    assert.equal((await admin("/api/admin/miembros/cursos", { method: "PUT", body: JSON.stringify(cat) })).status, 200);
+    await admin("/api/admin/miembros", { method: "POST", body: JSON.stringify({ accion: "alta", correo: "ana@x.com", nombre: "Ana", nivel: "basico" }) });
+    const { cookie } = await entrar(base, "https://lakomu.test/miembros/entrar/?t=" + app.miembros.enlace("ana@x.com"));
+    const jugar = (b) => fetch(base + "/api/miembros/juego", { method: "POST", headers: { cookie, "content-type": "application/json" }, body: JSON.stringify(b) });
+    // nada manda de vuelta a Skool
+    const cursos = (await (await fetch(base + "/api/miembros/cursos", { headers: { cookie } })).json()).cursos;
+    assert.deepEqual(cursos[0].secciones[0].lecciones[0].recursos.map((r) => r.titulo), ["Plantilla"]);
+    // sin darle play no se puede marcar
+    let r = await jugar({ accion: "vista", curso: "uno", leccion: "a" });
+    assert.equal(r.status, 425);
+    assert.ok((await r.json()).falta > 300);
+    // le da play y la adelanta hasta el final: tampoco
+    assert.equal((await jugar({ accion: "viendo", curso: "uno", leccion: "a" })).status, 200);
+    ahora += 60000;
+    assert.equal((await jugar({ accion: "vista", curso: "uno", leccion: "a" })).status, 425);
+    // un segundo «play» no reinicia el reloj
+    await jugar({ accion: "viendo", curso: "uno", leccion: "a" });
+    // a 2x, el 70 % de 1.000 s son 350 s
+    ahora += 290000;
+    r = await (await jugar({ accion: "vista", curso: "uno", leccion: "a" })).json();
+    assert.equal(r.ok, true);
+    assert.equal(r.ganados, 10 + 10, "la clase y la misión de la primera clase");
+    // una clase sin video (solo texto) se marca a mano, como antes
+    assert.equal((await (await jugar({ accion: "vista", curso: "uno", leccion: "b" })).json()).ganados, 10 + 50 + 30);
+    assert.equal((await jugar({ accion: "viendo", curso: "uno", leccion: "nada" })).status, 404);
+    // el play sobrevive a un reinicio
+    await app.juego.leer();
+    assert.equal(app.juego.faltaVer("ana@x.com", "a", 1000), 0);
+  } finally { await app.cerrar(); }
+});
+
+test("reto por kasa: cada quien marca los pasos de su kasa (+5 la primera vez); el ranking sale por kasas, con el top de cada una", async () => {
+  const { base, admin, app } = await levantar();
+  try {
+    await subirTodo(admin);
+    await admin("/api/admin/miembros", { method: "POST", body: JSON.stringify({ accion: "importar", lista: [
+      { correo: "ana@x.com", nombre: "Ana Torres", nivel: "premium", origen: "skool" },
+      { correo: "beto@x.com", nombre: "Beto Ruiz", nivel: "premium", origen: "skool" },
+      { correo: "caro@x.com", nombre: "Caro", nivel: "premium", origen: "skool" },
+    ] }) });
+    const sesion = async (correo) => { const { cookie } = await entrar(base, "https://lakomu.test/miembros/entrar/?t=" + app.miembros.enlace(correo)); return { cookie, jugar: (b) => fetch(base + "/api/miembros/juego", { method: "POST", headers: { cookie, "content-type": "application/json" }, body: JSON.stringify(b) }) }; };
+    const ana = await sesion("ana@x.com"), beto = await sesion("beto@x.com"), caro = await sesion("caro@x.com");
+    await fetch(base + "/api/miembros/yo", { headers: { cookie: caro.cookie } });
+    // sin kasa no hay reto que marcar
+    assert.equal((await ana.jugar({ accion: "paso", id: "inv-base-colchon" })).status, 404);
+    await ana.jugar({ accion: "perfil", kasa: "inversionista", meta: "" });
+    await beto.jugar({ accion: "perfil", kasa: "ahorrador", meta: "" });
+    // el club trae el checklist de la kasa
+    const club = (await (await fetch(base + "/api/miembros/cursos", { headers: { cookie: ana.cookie } })).json()).club;
+    const ids = club.retoKasa.inversionista.secciones.flatMap((s) => s.items.map((i) => i.id));
+    assert.ok(ids.length > 15 && new Set(ids).size === ids.length, "ids únicos");
+    // marcar suma 5 una sola vez; desmarcar no quita puntos y volver a marcar no suma de nuevo
+    let r = await (await ana.jugar({ accion: "paso", id: ids[0] })).json();
+    assert.equal(r.ganados, 5);
+    assert.deepEqual(r.juego.pasos, [ids[0]]);
+    r = await (await ana.jugar({ accion: "paso", id: ids[0], hecho: false })).json();
+    assert.equal(r.ganados, 0);
+    assert.deepEqual(r.juego.pasos, []);
+    assert.equal((await (await ana.jugar({ accion: "paso", id: ids[0] })).json()).ganados, 0);
+    // un paso de otra kasa (o inventado) no existe para ella; la kasa sin checklist no tiene pasos
+    assert.equal((await ana.jugar({ accion: "paso", id: "no-existe" })).status, 404);
+    assert.equal((await beto.jugar({ accion: "paso", id: ids[0] })).status, 404);
+    // completarlo todo: +50 del reto, una sola vez
+    let total = 0;
+    for (const id of ids.slice(1)) total += (await (await ana.jugar({ accion: "paso", id })).json()).ganados;
+    assert.equal(total, (ids.length - 1) * 5 + 50);
+    assert.deepEqual(app.juego.estado("ana@x.com").retos, ["inversionista"]);
+    // ranking por kasas: la de Ana va primera; cada kasa con su top y sin correos; quien no eligió kasa no sale en ninguna
+    const rk = await (await fetch(base + "/api/miembros/ranking?cual=siempre", { headers: { cookie: ana.cookie } })).json();
+    assert.deepEqual(rk.kasas.map((k) => [k.kasa, k.puesto]), [["inversionista", 1], ["ahorrador", 2], ["emprendedor", 3]]);
+    assert.equal(rk.kasas[0].top[0].nombre, "Ana T.");
+    assert.equal(rk.kasas[0].yo.pos, 1);
+    assert.equal(rk.kasas[1].top[0].nombre, "Beto R.");
+    assert.equal(rk.kasas[1].yo, null);
+    assert.equal(rk.kasas[2].top.length, 0);
+    assert.ok(!JSON.stringify(rk.kasas).includes("Caro") && !JSON.stringify(rk).includes("@"));
+    assert.ok(rk.kasas[0].pts > rk.kasas[1].pts);
+    // sobrevive a un reinicio
+    await app.juego.leer();
+    assert.equal(app.juego.estado("ana@x.com").pasos.length, ids.length);
+  } finally { await app.cerrar(); }
 });

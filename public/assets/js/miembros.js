@@ -1,5 +1,5 @@
-// Zona de miembros de La Komu, «la aldea»: la puerta (correo → link), el inicio con tu nivel, racha, misiones y la semana en vivo,
-// las clases (copiadas de Skool), el reto del primer mes, el ranking y lo que incluye tu membresía.
+// Zona de miembros de La Komu: la puerta (correo → link), el inicio con tu próximo paso y tu racha, las clases, el reto de tu kasa,
+// el ranking por kasas, el calendario y tu perfil (con lo que incluye tu membresía).
 (() => {
   const $ = (s, r = document) => r.querySelector(s);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -35,9 +35,12 @@
   let seguirSola = false; // la siguiente clase arranca sola cuando se llegó por la cuenta regresiva
 
   /** Texto de las lecciones (de Skool): párrafos, listas, «## » títulos, «> » citas y links. Todo escapado. */
+  /** Una línea con **negritas** y [links](https://…), escapada. */
+  const enLinea = (s) => esc(s).replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, (_, t, u) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`)
+    .replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g, (_, a, u) => `${a}<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
+  /** Lo mismo sin marcas, para títulos cortos. */
+  const plano = (s) => String(s || "").replace(/\*\*([^*]+)\*\*/g, "$1").replace(/\[([^\]]+)\]\([^)]+\)/g, "$1");
   function texto(md) {
-    const enLinea = (s) => esc(s).replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, (_, t, u) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`)
-      .replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g, (_, a, u) => `${a}<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
     const tipo = (l) => (/^>/.test(l) ? "cita" : /^[-*•] /.test(l) ? "ul" : /^\d+[.)] /.test(l) ? "ol" : /^#{1,3} /.test(l) ? "h" : "p");
     const out = [];
     for (const b of String(md || "").split(/\n{2,}/)) {
@@ -114,49 +117,79 @@
     if (!r.ok) { $("#cargando span").textContent = "Algo falló. Recarga la página."; return; }
     D = await r.json();
     D.club = D.club || {};
+    D.juego.pasos = D.juego.pasos || [];
     if (location.search) history.replaceState(null, "", location.pathname + location.hash);
     $("#cargando").hidden = true;
     $("#puerta").hidden = true;
     $("#app").hidden = false;
-    $("#t-ini").textContent = (primerNombre()[0] || D.yo.correo[0] || "?").toUpperCase();
-    $("#t-yo").onclick = cuenta;
+    $("#t-racha").onclick = hojaDia;
     pintarTope();
+    barraQueSeEsconde();
     addEventListener("hashchange", ruta);
     ruta();
     if (!D.juego.perfil?.kasa) setTimeout(() => encolar(() => bienvenida(0)), 350);
   }
 
+  const inicial = () => (primerNombre()[0] || D.yo.correo[0] || "?").toUpperCase();
+  const fuego = (n) => `<span class="fueguito" aria-hidden="true">🔥</span>${n}`;
+  /** Arriba va la racha (al tocarla se abre «tu día») y las monedas; el nivel va en el ícono de la persona. */
   function pintarTope() {
     const j = D.juego;
-    $("#t-nivel").innerHTML = `<span>${j.rango.emoji}</span><span class="txt">${esc(j.rango.titulo)}</span><span class="nv">Nv ${j.rango.n}</span>`;
-    $("#t-nivel").setAttribute("aria-label", `Nivel ${j.rango.n}: ${j.rango.titulo}`);
-    const ra = $("#t-racha");
-    ra.innerHTML = `🔥 ${j.racha}<span class="txt">&nbsp;${j.racha === 1 ? "día" : "días"}</span>`;
-    ra.classList.toggle("viva", j.racha > 0);
+    for (const ra of document.querySelectorAll("#t-racha,.racha-chip")) {
+      ra.innerHTML = fuego(j.racha);
+      ra.classList.toggle("viva", j.racha > 0);
+      ra.setAttribute("aria-label", `Racha de ${j.racha} ${j.racha === 1 ? "día" : "días"}. Ver tu día`);
+    }
     $("#t-pts").innerHTML = `${moneda()} ${pts(j.pts)}`;
+    $("#t-ini").textContent = inicial();
+    $("#t-nv").textContent = j.rango.n;
+    $("#t-yo").setAttribute("aria-label", `Tu perfil. Nivel ${j.rango.n}`);
   }
+  /** En el celular la barra de abajo se esconde al bajar y vuelve apenas se sube (quita poco espacio de la pantalla). */
+  function barraQueSeEsconde() {
+    const lado = $(".lado");
+    let antes = scrollY;
+    addEventListener("scroll", () => {
+      const y = scrollY, d = y - antes;
+      if (Math.abs(d) < 6) return;
+      antes = y;
+      lado.classList.toggle("oculta", d > 0 && y > 80 && !capaAbierta());
+    }, { passive: true });
+  }
+  /** Claro, oscuro o como esté el celular. */
+  const temaGuardado = () => guarda.get("lk_tema") || "auto";
+  function ponerTema(t) {
+    if (t === "auto") guarda.del("lk_tema"); else guarda.set("lk_tema", t);
+    const oscuro = t === "oscuro" || (t !== "claro" && !matchMedia("(prefers-color-scheme: light)").matches);
+    document.documentElement.dataset.tema = oscuro ? "oscuro" : "claro";
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", oscuro ? "#101130" : "#FBF3E2");
+  }
+  matchMedia("(prefers-color-scheme: light)").addEventListener?.("change", () => { if (temaGuardado() === "auto") ponerTema("auto"); });
 
   // ---------- rutas ----------
   function ruta() {
     if (alSalir) { alSalir(); alSalir = null; }
-    document.querySelector(".cuenta-menu")?.remove();
+    $(".lado").classList.remove("oculta");
     const h = location.hash || "#/";
     const m = h.match(/^#\/curso\/([^/]+)(?:\/([^/]+))?/);
     let nav = "inicio";
     const aInicio = () => { if (h !== "#/" && h !== "#") history.replaceState(null, "", location.pathname + "#/"); inicio(); };
+    let bajarA = null;
     if (m) {
       const c = D.cursos.find((x) => x.id === decodeURIComponent(m[1]));
-      if (c) { curso(c, m[2] && decodeURIComponent(m[2])); nav = c.id === D.club.reto?.curso ? "reto" : "clases"; }
+      if (c) { curso(c, m[2] && decodeURIComponent(m[2])); nav = !retoDeKasa() && c.id === D.club.reto?.curso ? "reto" : "clases"; }
       else aInicio();
     } else if (h.startsWith("#/clases")) { if (navAntes !== "clases") { filtro = "todas"; busca = ""; } clases(); nav = "clases"; }
-    else if (h.startsWith("#/reto")) { reto(); nav = "reto"; }
+    else if (h.startsWith("#/reto")) { reto(); nav = "reto"; const s = h.match(/^#\/reto\/(\d+)/); if (s) bajarA = "#sec-" + s[1]; }
     else if (h.startsWith("#/ranking")) { ranking("mes"); nav = "ranking"; }
-    else if (h.startsWith("#/niveles")) { niveles(); nav = "ranking"; }
-    else if (h.startsWith("#/membresia")) { membresia(); nav = "membresia"; }
+    else if (h.startsWith("#/niveles")) { niveles(); nav = ""; }
+    else if (h.startsWith("#/calendario")) { calendario(); nav = "calendario"; }
+    else if (h.startsWith("#/perfil") || h.startsWith("#/membresia")) { perfil(); nav = ""; }
     else aInicio();
     navAntes = nav;
-    document.querySelectorAll(".menu a").forEach((a) => a.classList.toggle("activo", a.dataset.nav === nav));
-    scrollTo({ top: 0 });
+    document.querySelectorAll(".menu a").forEach((a) => { const si = a.dataset.nav === nav; a.classList.toggle("activo", si); if (si) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+    const destino = bajarA && document.querySelector(bajarA);
+    if (destino) destino.scrollIntoView({ block: "start" }); else scrollTo({ top: 0 });
     $("#vista").focus({ preventScroll: true });
   }
 
@@ -168,6 +201,30 @@
     for (const c of orden) { const l = lecciones(c).find((x) => !visto(x.id)); if (l) return { c, l }; }
     return null;
   }
+  /** El checklist de la kasa de la persona (config › miembros.retoKasa); null si su kasa todavía no tiene uno. */
+  const retoDeKasa = () => { const k = D.juego.perfil?.kasa; const r = k && D.club.retoKasa?.[k]; return r?.secciones?.length ? r : null; };
+  const pasoHecho = (id) => D.juego.pasos.includes(id);
+  const itemsReto = (r) => r.secciones.flatMap((s) => s.items || []);
+  /** Lo que toca hoy, en orden: seguir el video que dejó a medias, el próximo punto de su reto, elegir kasa, la próxima clase. */
+  function pasosDeHoy() {
+    const out = [];
+    const sig = siguienteClase();
+    const aMedias = sig && avance(sig.c).h > 0;
+    const deClase = (x, ceja) => ({ tipo: "clase", c: x.c, l: x.l, ic: "▶️", ceja, titulo: x.l.titulo, sub: `${x.c.titulo}${x.l.seg ? " · " + dur(x.l.seg) : ""}`, pts: 10, href: enlace(x.c, x.l) });
+    if (aMedias) out.push(deClase(sig, "Sigue donde te quedaste"));
+    if (!D.juego.perfil?.kasa) out.push({ tipo: "kasa", ic: "🛡️", ceja: "Tu primer paso", titulo: "Elige tu kasa", sub: "Así sabemos por dónde empezar contigo", pts: 20, acc: "perfil" });
+    const rk = retoDeKasa();
+    if (rk) {
+      const i = rk.secciones.findIndex((s) => (s.items || []).some((x) => !pasoHecho(x.id)));
+      if (i >= 0) { const it = rk.secciones[i].items.find((x) => !pasoHecho(x.id)); out.push({ tipo: "paso", ic: "🏁", ceja: "Tu reto · " + rk.secciones[i].titulo, titulo: plano(it.texto), sub: "Márcalo cuando lo cumplas", pts: 5, href: "#/reto/" + i }); }
+    } else {
+      const c = D.cursos.find((x) => x.id === D.club.reto?.curso && x.abierto);
+      const l = c && lecciones(c).find((x) => !visto(x.id));
+      if (l && !(aMedias && sig.c === c)) out.push({ tipo: "clase", c, l, ic: "🏁", ceja: "Tu reto", titulo: l.titulo, sub: `${D.club.reto.titulo || c.titulo}${l.seg ? " · " + dur(l.seg) : ""}`, pts: 10, href: enlace(c, l) });
+    }
+    if (sig && !aMedias && !out.some((x) => x.l === sig.l)) out.push(deClase(sig, "Tu próxima clase"));
+    return out;
+  }
 
   // ---------- inicio ----------
   function inicio() {
@@ -176,58 +233,75 @@
     const h = new Date().getHours();
     const saludo = h < 12 ? "Buenos días" : h < 19 ? "Buenas tardes" : "Buenas noches";
     const kasa = j.perfil?.kasa;
-    const sig = siguienteClase();
+    const hoy = pasosDeHoy();
+    const uno = hoy[0];
     const misiones = misionesVisibles();
     const hechas = misiones.filter((m) => m.hecha).length;
+    const tarjetaHoy = () => {
+      if (!uno) return `<div class="caja s8"><h2>¡Estás al día!</h2><p class="sub">No te queda nada pendiente. Las clases nuevas aparecen aquí apenas las subamos.</p></div>`;
+      if (uno.tipo === "clase") { const a = avance(uno.c); return `<a class="caja seguir s8" href="${uno.href}">
+          <div class="seguir-img"><img src="${esc(portada(uno.c))}" alt=""><span class="play"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z"/></svg></span></div>
+          <div class="seguir-txt"><p class="ceja">${esc(uno.ceja)}</p><h3>${esc(uno.titulo)}</h3><p>${esc(uno.sub)} · <b class="pts-chip">+10 pts</b></p>${a.h ? `<div class="seguir-av"><div class="bloques fina" style="--p:${a.p.toFixed(3)}"><i></i></div><small>${a.h} de ${a.t}</small></div>` : ""}<span class="btn oro sm">Ver clase</span></div></a>`; }
+      const dentro = `<span class="ico-paso">${uno.tipo === "paso" && kasa ? `<img src="${escudo(kasa)}" alt="">` : `<span style="font-size:28px">${uno.ic}</span>`}</span><div class="seguir-txt"><p class="ceja">${esc(uno.ceja)}</p><h3>${esc(uno.titulo)}</h3><p>${esc(uno.sub)} · <b class="pts-chip">+${uno.pts} pts</b></p><span class="btn oro sm">${uno.tipo === "paso" ? "Ir a mi reto" : "Elegir"}</span></div>`;
+      return uno.href ? `<a class="caja seguir sin-img s8" href="${uno.href}">${dentro}</a>` : `<button class="caja seguir sin-img s8" type="button" data-acc="${uno.acc}" style="text-align:left;font:inherit;color:inherit">${dentro}</button>`;
+    };
     $("#vista").innerHTML = `
       <section class="hero">
         <img src="${innerWidth < 700 ? IMG.heroM : IMG.hero}" alt="" fetchpriority="high">
         <div class="hero-in">
           ${kasa ? `<img class="escudo" src="${escudo(kasa)}" alt="Escudo de la ${esc(KASA[kasa])}">` : escudoVacio()}
           <div>
-            <h1>${saludo}${primerNombre() ? ", " + esc(primerNombre()) : ""}</h1>
+            <div class="saludo"><h1>${saludo}${primerNombre() ? ", " + esc(primerNombre()) : ""}</h1><button class="racha-chip" type="button" data-acc="dia"></button></div>
             <p class="kasa">${kasa ? `<b>${esc(KASA[kasa])}</b>` : `<button class="lnk" type="button" data-acc="perfil">Elige tu kasa</button>`} · Miembro ${esc(NIVEL[D.yo.nivel] || "")}</p>
-            <div class="nivel-linea"><span>Nivel ${j.rango.n} · <b>${esc(j.rango.titulo)} ${j.rango.emoji}</b></span><span>${pts(j.pts)} pts</span></div>
-            <div class="bloques" style="--p:${Math.min(1, j.progreso).toFixed(3)}"><i></i></div>
-            <p class="hero-sig">${j.siguiente ? `Te faltan <b>${pts(j.siguiente.desde - j.pts)} pts</b> para ${esc(j.siguiente.titulo)} ${j.siguiente.emoji}` : "Llegaste al nivel más alto."} · <a href="#/niveles">ver niveles</a></p>
           </div>
         </div>
       </section>
       <div class="rejilla">
-        ${sig ? `<a class="caja seguir s8" href="${enlace(sig.c, sig.l)}">
-          <div class="seguir-img"><img src="${esc(portada(sig.c))}" alt=""><span class="play"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z"/></svg></span></div>
-          <div class="seguir-txt"><p class="ceja">${avance(sig.c).h ? "Sigue donde te quedaste" : "Tu próxima clase"}</p><h3>${esc(sig.l.titulo)}</h3><p>${esc(sig.c.titulo)}${sig.l.seg ? " · " + dur(sig.l.seg) : ""} · <b class="pts-chip">+10 pts</b></p>${avance(sig.c).h ? `<div class="seguir-av"><div class="bloques fina" style="--p:${avance(sig.c).p.toFixed(3)}"><i></i></div><small>${avance(sig.c).h} de ${avance(sig.c).t}</small></div>` : ""}<span class="btn oro sm">Ver clase</span></div>
-        </a>` : `<div class="caja s8"><h2>¡Viste todo!</h2><p class="sub">No te queda ninguna clase pendiente. Las nuevas aparecen aquí apenas las subamos.</p></div>`}
+        ${tarjetaHoy()}
         <div class="caja s4 racha-caja">
           <div class="racha-num ${j.racha ? "viva" : ""}"><span class="fuego">🔥</span><div><b>${j.racha} ${j.racha === 1 ? "día" : "días"}</b><span>${j.racha > 1 ? "seguidos entrando. ¡No la cortes!" : j.racha ? "Vuelve mañana para seguir tu racha" : "Entra mañana y empieza tu racha"}</span></div></div>
-          <div class="semana-dots">${j.semana.map((d, i) => `<div class="${d.entro ? "si" : ""} ${i === 6 ? "hoy" : ""}"><i>${d.entro ? "✓" : ""}</i>${DIAS[new Date(d.dia + "T12:00:00Z").getUTCDay()]}</div>`).join("")}</div>
-          <p class="muted" style="margin:0;font-size:13px">Cada día que entras suma 5 pts; cada 7 días seguidos, 25 más.</p>
+          <div class="semana-dots">${semanaHtml()}</div>
+          <button class="btn linea sm" type="button" data-acc="dia">Ver mi día${hoy.length > 1 ? ` · ${hoy.length} pasos` : ""}</button>
         </div>
         <div class="pila s7">
         <section class="caja">
-          <div class="caja-tit"><h2>Tus misiones</h2><span class="pts-chip">${hechas} de ${misiones.length}</span></div>
+          <div class="caja-tit"><h2>Tus primeros pasos</h2><span class="pts-chip">${hechas} de ${misiones.length}</span></div>
           <div class="misiones-prog"><div class="bloques fina" style="--p:${(hechas / Math.max(1, misiones.length)).toFixed(3)}"><i></i></div></div>
           <ul class="misiones">${misiones.map(mision).join("")}</ul>
-        </section>
-        <section class="caja">
-          <div class="caja-tit"><h2>Tu membresía</h2><a href="#/membresia">Ver todo →</a></div>
-          <ul class="lista-incluye en3">${(D.club.beneficios || []).map((b) => `<li><span>${icono(b.icono)}</span><span><b>${esc(b.titulo)}</b><br><small class="muted">${esc(b.texto)}</small></span></li>`).join("")}</ul>
         </section>
         </div>
         <div class="pila s5">
           <section class="caja">
-            <div class="caja-tit"><h2>Esta semana en vivo</h2></div>
+            <div class="caja-tit"><h2>Esta semana en vivo</h2><a href="#/calendario">Calendario →</a></div>
             ${agendaHtml()}
           </section>
           <section class="caja">
-            <div class="caja-tit"><h2>Ranking del mes</h2><a href="#/ranking">Ver todo →</a></div>
+            <div class="caja-tit"><h2>${kasa ? "El ranking de tu kasa" : "Ranking"}</h2><a href="#/ranking">Ver todo →</a></div>
             <div id="rank-mini"><p class="rank-vacio">Cargando…</p></div>
           </section>
         </div>
-
       </div>`;
+    pintarTope();
     enlazarMisiones();
     rankMini();
+  }
+  const semanaHtml = () => D.juego.semana.map((d, i) => `<div class="${d.entro ? "si" : ""} ${i === 6 ? "hoy" : ""}"><i>${d.entro ? "✓" : ""}</i>${DIAS[new Date(d.dia + "T12:00:00Z").getUTCDay()]}</div>`).join("");
+
+  /** «Tu día»: se abre al tocar la racha. Lo que toca hoy (el reto o el video que dejó), y cómo va su nivel. */
+  function hojaDia() {
+    const j = D.juego, hoy = pasosDeHoy();
+    const cerrar = abrirCapa(`<button class="cerrar" type="button" id="b-x" aria-label="Cerrar">✕</button><div class="hoja">
+      <div class="racha-num ${j.racha ? "viva" : ""}"><span class="fuego">🔥</span><div><b>${j.racha} ${j.racha === 1 ? "día" : "días"} de racha</b><span>${j.racha > 1 ? "Cada día que entras suma 5 pts; cada 7 seguidos, 25 más" : "Entra mañana también: cada día suma 5 pts"}</span></div></div>
+      <div class="semana-dots">${semanaHtml()}</div>
+      <h3>${hoy.length ? "Tus próximos pasos de hoy" : "Hoy"}</h3>
+      <div class="hoja-pasos">${hoy.length ? hoy.map((x) => `<a href="${x.href || "#/"}" ${x.acc ? `data-acc="${x.acc}"` : ""}><span class="ic">${x.ic}</span><span><b>${esc(x.titulo)}</b><small>${esc(x.ceja)} · +${x.pts} pts</small></span><span class="ir">→</span></a>`).join("") : `<p class="rank-vacio">Estás al día. Date una vuelta por las clases.</p>`}</div>
+      <h3>Tu nivel</h3>
+      <div class="nivel-linea"><b>Nivel ${j.rango.n}</b><span>${pts(j.pts)} pts</span></div>
+      <div class="bloques" style="--p:${Math.min(1, j.progreso).toFixed(3)}"><i></i></div>
+      <p class="peque" style="margin:10px 0 0">${j.siguiente ? `Te faltan <b>${pts(j.siguiente.desde - j.pts)} pts</b> para el Nivel ${j.siguiente.n}` : "Llegaste al nivel más alto"} · <a href="#/niveles">cómo se suman</a></p></div>`);
+    $("#b-x").onclick = () => cerrar();
+    $("#capa").querySelectorAll("a").forEach((a) => (a.onclick = (e) => { cerrar(true); if (a.dataset.acc === "perfil") { e.preventDefault(); bienvenida(1); } }));
+    $("#b-x").focus();
   }
 
   function icono(i) {
@@ -242,16 +316,16 @@
     const link = linkMision(m.id);
     let acc = "";
     if (!m.hecha) {
-      const retoAbierto = D.cursos.find((x) => x.id === D.club.reto?.curso)?.abierto;
       if (m.id === "perfil") acc = `<button class="btn linea sm" data-acc="perfil" type="button">Elegir</button>`;
       else if (m.id === "primera-clase") { const c = D.cursos.find((x) => x.id === D.club.primeraClase?.curso); if (c) acc = `<a class="btn linea sm" href="${enlace(c)}">Ver</a>`; }
-      else if (m.id === "primer-curso") acc = `<a class="btn linea sm" href="${retoAbierto ? "#/reto" : "#/clases"}">Ir</a>`;
+      else if (m.id === "primer-curso") acc = `<a class="btn linea sm" href="#/clases">Ir</a>`;
       else if (!m.auto && link) acc = guarda.get("lk_fui_" + m.id) ? `<a class="btn linea sm" href="${esc(link)}" target="_blank" rel="noopener">Ir</a><button class="btn oro sm" data-hecho="${m.id}" type="button">Ya lo hice</button>` : `<a class="btn oro sm" href="${esc(link)}" target="_blank" rel="noopener" data-fui="${m.id}">Ir</a>`;
     }
     return `<li class="mision ${m.hecha ? "hecha" : ""}"><span class="ck">${m.hecha ? "✓" : ""}</span><div><div class="m-tit">${esc(m.titulo)}</div><div class="m-txt">${esc(m.texto)}</div></div><div class="mision-acc"><span class="pts-chip">+${m.pts}</span>${acc}</div></li>`;
   }
   function enlazarMisiones() {
     document.querySelectorAll("[data-acc=perfil]").forEach((b) => (b.onclick = () => bienvenida(1)));
+    document.querySelectorAll("[data-acc=dia]").forEach((b) => (b.onclick = hojaDia));
     // primero va (el link se abre en otra pestaña); al volver ya puede marcarla
     document.querySelectorAll("[data-fui]").forEach((a) => (a.onclick = () => { guarda.set("lk_fui_" + a.dataset.fui, "1"); setTimeout(() => { if (!/^#\/curso\//.test(location.hash)) ruta(); }, 600); }));
     document.querySelectorAll("[data-hecho]").forEach((b) => (b.onclick = async () => {
@@ -261,35 +335,62 @@
     }));
   }
 
-  // ---------- agenda: las clases en vivo de la semana (hora de Lima, UTC-5) ----------
+  // ---------- agenda y calendario: las clases en vivo (hora de Lima, UTC-5) ----------
   const L = (ms) => new Date(ms - 5 * 3600000); // reloj de Lima leído con getUTC*
-  function proximas() {
-    const ahora = Date.now(), lima = L(ahora);
-    return (D.club.agenda || []).map((a) => {
+  function proximas(semanas = 1) {
+    const ahora = Date.now(), lima = L(ahora), out = [];
+    for (const a of D.club.agenda || []) {
       const [hh, mm] = String(a.hora || "20:00").split(":").map(Number);
       const dif = (a.dia - lima.getUTCDay() + 7) % 7;
       let ini = Date.UTC(lima.getUTCFullYear(), lima.getUTCMonth(), lima.getUTCDate() + dif, hh + 5, mm || 0);
       if (ini + 90 * 60000 < ahora) ini += 7 * 86400000; // ya pasó (con hora y media de clase): la de la otra semana
-      return { ...a, ini };
-    }).sort((x, y) => x.ini - y.ini);
+      for (let s = 0; s < semanas; s++) out.push({ ...a, ini: ini + s * 7 * 86400000 });
+    }
+    return out.sort((x, y) => x.ini - y.ini);
   }
+  const horaLima = (dl) => `${((dl.getUTCHours() + 11) % 12) + 1}${dl.getUTCMinutes() ? ":" + String(dl.getUTCMinutes()).padStart(2, "0") : ""} ${dl.getUTCHours() < 12 ? "a. m." : "p. m."}`;
   function cuando(ini) {
     const min = Math.round((ini - Date.now()) / 60000);
     const dl = L(ini), hoy = L(Date.now()).toISOString().slice(0, 10), manana = L(Date.now() + 86400000).toISOString().slice(0, 10);
-    const hora = `${((dl.getUTCHours() + 11) % 12) + 1}${dl.getUTCMinutes() ? ":" + String(dl.getUTCMinutes()).padStart(2, "0") : ""} ${dl.getUTCHours() < 12 ? "a. m." : "p. m."}`;
+    const hora = horaLima(dl);
     if (min <= 0) return "En vivo ahora";
     if (min < 60) return `Empieza en ${min} min`;
     if (dl.toISOString().slice(0, 10) === hoy) return `Hoy, ${hora} · en ${Math.floor(min / 60)} h ${min % 60} min`;
     if (dl.toISOString().slice(0, 10) === manana) return `Mañana, ${hora}`;
-    return `El ${DIAS_LARGO[dl.getUTCDay()]}, ${hora}`;
+    if (min < 7 * 1440) return `El ${DIAS_LARGO[dl.getUTCDay()]}, ${hora}`;
+    return `${DIAS_LARGO[dl.getUTCDay()][0].toUpperCase() + DIAS_LARGO[dl.getUTCDay()].slice(1)} ${dl.getUTCDate()}, ${hora}`;
   }
+  const claseHtml = (a, prox, extra = "") => { const dl = L(a.ini); return `<div class="clase ${prox ? "prox" : ""}"><div class="dia">${DIAS[dl.getUTCDay()]}<b>${dl.getUTCDate()}</b></div><div>${prox ? `<div class="vivo-tag">${esc(cuando(a.ini))}</div>` : ""}<h3>${esc(a.titulo)}</h3><p>${prox ? esc(a.texto) : esc(cuando(a.ini))}</p>${extra}</div></div>`; };
   function agendaHtml() {
     const ps = proximas();
     if (!ps.length) return `<p class="rank-vacio">Pronto publicamos el calendario.</p>`;
-    return `<div class="agenda">${ps.map((a, i) => { const dl = L(a.ini); return `<div class="clase ${i === 0 ? "prox" : ""}"><div class="dia">${DIAS[dl.getUTCDay()]}<b>${dl.getUTCDate()}</b></div><div>${i === 0 ? `<div class="vivo-tag">${esc(cuando(a.ini))}</div>` : ""}<h3>${esc(a.titulo)}</h3><p>${i === 0 ? esc(a.texto) : esc(cuando(a.ini))}</p></div></div>`; }).join("")}</div>${D.club.agendaNota ? `<p class="agenda-nota">${esc(D.club.agendaNota)}</p>` : ""}`;
+    return `<div class="agenda">${ps.map((a, i) => claseHtml(a, i === 0)).join("")}</div>${D.club.agendaNota ? `<p class="agenda-nota">${esc(D.club.agendaNota)}</p>` : ""}`;
+  }
+  /** Link para guardar la clase en Google Calendar, repetida cada semana. */
+  function aCalendario(a) {
+    const z = (ms) => new Date(ms).toISOString().replace(/[-:]|\.\d{3}/g, "");
+    return "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" + encodeURIComponent("La Komu · " + a.titulo) + "&dates=" + z(a.ini) + "/" + z(a.ini + 3600000) + "&details=" + encodeURIComponent((a.texto || "") + "\n\nEl link de la clase llega por el grupo de miembros.") + "&recur=" + encodeURIComponent("RRULE:FREQ=WEEKLY");
+  }
+  function calendario() {
+    document.title = "Calendario · La Komu";
+    const ps = proximas(3);
+    const v = $("#vista");
+    if (!ps.length) { v.innerHTML = `<div class="cabeza"><div><p class="ceja">Clases en vivo</p><h1>Calendario</h1></div></div><div class="vacio">Pronto publicamos el calendario.</div>`; return; }
+    // semanas de lunes a domingo, en Lima
+    const lunes = (ms) => { const d = L(ms); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); };
+    const esta = lunes(Date.now());
+    const nombre = (n) => (n === 0 ? "Esta semana" : n === 1 ? "La próxima semana" : `En ${n} semanas`);
+    let antes = -1, html = "";
+    ps.forEach((a, i) => {
+      const n = Math.round((lunes(a.ini) - esta) / (7 * 86400000));
+      if (n !== antes) { html += `${antes >= 0 ? "</div>" : ""}<h2 class="cal-sem">${nombre(n)}</h2><div class="agenda">`; antes = n; }
+      html += claseHtml(a, i === 0, n === 0 || i === 0 ? `<a class="lnk" href="${esc(aCalendario(a))}" target="_blank" rel="noopener">Guardar en mi calendario ↗</a>` : "");
+    });
+    v.innerHTML = `<div class="cabeza"><div><p class="ceja">Clases en vivo · hora de Lima</p><h1>Calendario</h1><p>Lo que viene en La Komu. ${esc(D.club.agendaNota || "")}</p></div></div>
+      <section class="caja">${html}</div></section>`;
   }
 
-  // ---------- ranking ----------
+  // ---------- ranking por kasas ----------
   async function traerRanking(cual) {
     if (rankCache[cual] && Date.now() - rankCache[cual].t < 60000) return rankCache[cual].d;
     const r = await fetch("/api/miembros/ranking?cual=" + cual, { cache: "no-store" }).catch(() => null);
@@ -298,82 +399,96 @@
     rankCache[cual] = { t: Date.now(), d };
     return d;
   }
-  const filaRank = (f) => `<li class="${f.yo ? "yo" : ""}"><span class="pos">${f.pos}</span><span class="quien">${escudoMini(f.kasa)}<span>${esc(f.nombre)}${f.yo ? " (tú)" : ""}</span><small>${f.rango.emoji} ${esc(f.rango.titulo)}</small></span><span class="p">${pts(f.pts)}</span></li>`;
+  const PUESTO = ["1.er lugar", "2.º lugar", "3.er lugar"];
+  const filaRank = (f) => `<li class="${f.yo ? "yo" : ""}"><span class="pos">${f.pos}</span><span class="quien"><span>${esc(f.nombre)}${f.yo ? " (tú)" : ""}</span><small>Nv ${f.rango.n}</small></span><span class="p">${pts(f.pts)}</span></li>`;
+  /** El top de una kasa; si la persona es de esa kasa y no está entre los que se ven, su fila va al final. */
+  const listaKasa = (k, cuantos) => { const top = k.top.slice(0, cuantos); return top.length ? `<ol class="rank">${top.map(filaRank).join("")}${k.yo && !top.some((f) => f.yo) ? filaRank(k.yo) : ""}</ol>` : `<p class="rank-vacio">Todavía nadie de esta kasa suma puntos. ¡Sé el primero!</p>`; };
   async function rankMini() {
     const d = await traerRanking("mes");
     const caja = $("#rank-mini");
     if (!caja) return;
-    if (!d || !d.top.length) { caja.innerHTML = `<p class="rank-vacio">Todavía nadie suma puntos este mes. ¡Sé el primero!</p>`; return; }
-    caja.innerHTML = `<ol class="rank">${d.top.slice(0, 5).map(filaRank).join("")}${d.yo && d.yo.pos > 5 ? filaRank(d.yo) : ""}</ol>${copaHtml(d, true)}`;
-  }
-  /** La copa de las kasas: los puntos de todos los de cada kasa, sumados. */
-  function copaHtml(d, mini) {
-    const ks = d.kasas || [];
-    if (!ks.some((k) => k.pts > 0)) return "";
-    const max = Math.max(...ks.map((k) => k.pts), 1), mia = D.juego.perfil?.kasa;
-    const orden = ks.slice().sort((a, b) => b.pts - a.pts);
-    if (mini) { const pos = orden.findIndex((k) => k.kasa === mia); return `<a class="copa-mini" href="#/ranking">${orden.map((k) => `<span class="${k.kasa === mia ? "mia" : ""}">${escudoMini(k.kasa)}${pts(k.pts)}</span>`).join("")}<small>${pos === 0 ? "Tu kasa va primera 🏆" : pos > 0 ? `Tu kasa va ${pos + 1}.ª en la copa` : "La copa de las kasas"}</small></a>`; }
-    return `<section class="caja copa"><div class="caja-tit"><h2>La copa de las kasas</h2><span class="pts-chip">${d.cual === "mes" ? "Este mes" : "De siempre"}</span></div><p class="sub">Cada punto que sumas también suma para tu kasa.</p>
-      <div class="copa-filas">${orden.map((k, i) => `<div class="copa-fila ${k.kasa === mia ? "mia" : ""}"><img src="${escudo(k.kasa)}" alt=""><div><div class="fila"><b>${i === 0 ? "🏆 " : ""}${esc(KASA[k.kasa])}${k.kasa === mia ? " · la tuya" : ""}</b><span>${pts(k.pts)} pts</span></div><div class="bloques fina" style="--p:${(k.pts / max).toFixed(3)}"><i></i></div><small>${k.miembros} ${k.miembros === 1 ? "komunitario" : "komunitarios"}</small></div></div>`).join("")}</div></section>`;
+    if (!d) { caja.innerHTML = `<p class="rank-vacio">No se pudo cargar el ranking.</p>`; return; }
+    const mia = D.juego.perfil?.kasa, ks = d.kasas || [];
+    const k = ks.find((x) => x.kasa === mia);
+    const tira = ks.some((x) => x.pts > 0) ? `<a class="copa-mini" href="#/ranking">${ks.map((x) => `<span class="${x.kasa === mia ? "mia" : ""}">${escudoMini(x.kasa)}${pts(x.pts)}</span>`).join("")}<small>${k ? (k.puesto === 1 ? "Tu kasa va primera 🏆" : `Tu kasa va ${k.puesto}.ª`) : "Las 3 kasas"}</small></a>` : "";
+    caja.innerHTML = (k ? listaKasa(k, 5) : `<p class="rank-vacio">Elige tu kasa para entrar al ranking. <button class="lnk" type="button" data-acc="perfil">Elegirla</button></p>`) + tira;
+    caja.querySelectorAll("[data-acc=perfil]").forEach((b) => (b.onclick = () => bienvenida(1)));
   }
   async function ranking(cual) {
     document.title = "Ranking · La Komu";
     const v = $("#vista");
-    v.innerHTML = `<div class="cabeza"><div><p class="ceja">La aldea</p><h1>Ranking</h1><p>Los komunitarios que más se mueven. Suma viendo clases, entrando cada día y cumpliendo misiones.</p></div><a class="btn linea sm" href="#/niveles">Ver los niveles</a></div>
+    v.innerHTML = `<div class="cabeza"><div><p class="ceja">Las 3 kasas</p><h1>Ranking</h1><p>Cada punto que sumas también suma para tu kasa: clases, días seguidos, tu reto y tus primeros pasos.</p></div><a class="btn linea sm" href="#/niveles">Cómo se suman los puntos</a></div>
       <div class="tabs"><button type="button" data-cual="mes" class="${cual === "mes" ? "si" : ""}">Este mes</button><button type="button" data-cual="siempre" class="${cual === "siempre" ? "si" : ""}">De siempre</button></div>
       <div id="rank-full"><p class="rank-vacio">Cargando…</p></div>`;
     v.querySelectorAll("[data-cual]").forEach((b) => (b.onclick = () => ranking(b.dataset.cual)));
     const d = await traerRanking(cual);
     const caja = $("#rank-full");
     if (!caja) return;
-    if (!d || !d.top.length) { caja.innerHTML = `<div class="vacio">Todavía nadie suma puntos${cual === "mes" ? " este mes" : ""}. ¡Sé el primero!</div>`; return; }
-    const [a, b, c] = d.top;
-    const pod = (f, cls, med) => (f ? `<div class="${cls}"><span class="medalla">${med}</span>${f.kasa ? `<img class="podio-escudo" src="${escudo(f.kasa)}" alt="">` : ""}<b>${esc(f.nombre)}${f.yo ? " (tú)" : ""}</b><small>${f.rango.emoji} ${esc(f.rango.titulo)}</small><span class="p">${pts(f.pts)}</span></div>` : `<div class="${cls} libre"><span class="medalla">${med}</span><b>¿Tú?</b><small>Este lugar está libre</small></div>`);
-    caja.innerHTML = `<div class="podio">${pod(b, "p2", "🥈")}${pod(a, "p1", "🥇")}${pod(c, "p3", "🥉")}</div>
-      ${copaHtml(d)}
-      ${d.top.length > 3 || !d.yo || d.yo.pos > d.top.length ? `<div class="caja">${d.top.length > 3 || (d.yo && d.yo.pos > d.top.length) ? `<ol class="rank">${d.top.slice(3).map(filaRank).join("")}${d.yo && d.yo.pos > d.top.length ? filaRank(d.yo) : ""}</ol>` : ""}
-      ${!d.yo ? `<p class="rank-vacio" style="margin-top:12px">Todavía no sumas puntos${cual === "mes" ? " este mes" : ""}: mira una clase y entras al ranking.</p>` : ""}</div>` : ""}`;
+    if (!d) { caja.innerHTML = `<div class="vacio">No se pudo cargar el ranking. Recarga la página.</div>`; return; }
+    const mia = D.juego.perfil?.kasa, ks = d.kasas || [];
+    const hayPts = ks.some((k) => k.pts > 0);
+    const pod = (k) => (k ? `<div class="kasa-pod p${k.puesto} ${k.kasa === mia ? "mia" : ""}"><span class="puesto">${hayPts ? PUESTO[k.puesto - 1] : "Sin puntos aún"}</span><img src="${escudo(k.kasa)}" alt=""><b>${esc(KASA[k.kasa])}</b><span class="p">${pts(k.pts)} pts</span><small>${k.miembros} ${k.miembros === 1 ? "komunitario" : "komunitarios"}</small>${k.kasa === mia ? "<em>Tu kasa</em>" : ""}</div>` : "");
+    // primero la kasa de la persona (quién va ganando adentro); después las otras, en su orden
+    const orden = [...ks.filter((k) => k.kasa === mia), ...ks.filter((k) => k.kasa !== mia)];
+    caja.innerHTML = `<div class="kasas-podio">${pod(ks[1])}${pod(ks[0])}${pod(ks[2])}</div>
+      ${mia ? "" : `<div class="vacio" style="margin-bottom:22px">Todavía no tienes kasa: elígela para sumar con tu equipo. <button class="lnk" type="button" data-acc="perfil">Elegir mi kasa</button></div>`}
+      ${orden.map((k) => `<section class="caja kasa-top ${k.kasa === mia ? "mia" : ""}"><div class="kasa-top-cab"><img src="${escudo(k.kasa)}" alt=""><div><h2>${esc(KASA[k.kasa])}${k.kasa === mia ? " · la tuya" : ""}</h2><small>${hayPts ? PUESTO[k.puesto - 1] + " · " : ""}Top ${Math.max(1, Math.min(10, k.top.length))} ${cual === "mes" ? "del mes" : "de siempre"}</small></div><span class="p">${pts(k.pts)} pts</span></div>${listaKasa(k, 10)}</section>`).join("")}`;
+    caja.querySelectorAll("[data-acc=perfil]").forEach((b) => (b.onclick = () => bienvenida(1)));
   }
 
   // ---------- niveles ----------
   function niveles() {
     document.title = "Niveles · La Komu";
     const j = D.juego;
-    $("#vista").innerHTML = `<div class="cabeza"><div><p class="ceja">Tu camino</p><h1>Niveles de La Komu</h1><p>${j.deSkool ? "Tu nivel de Skool vino contigo. " : ""}Tienes <b>${pts(j.pts)} pts</b>: eres <b>${esc(j.rango.titulo)}</b> ${j.rango.emoji}</p></div></div>
+    $("#vista").innerHTML = `<div class="cabeza"><div><p class="ceja">Tu camino</p><h1>Niveles</h1><p>${j.deSkool ? "Tu nivel de Skool vino contigo. " : ""}Tienes <b>${pts(j.pts)} pts</b>: estás en el <b>Nivel ${j.rango.n}</b>${j.siguiente ? ` y te faltan ${pts(j.siguiente.desde - j.pts)} para el ${j.siguiente.n}` : ""}.</p></div></div>
       <div class="rejilla">
-        <section class="caja s7"><ol class="escalera">${D.rangos.slice().reverse().map((r) => `<li class="escalon ${r.n === j.rango.n ? "ahora" : r.n < j.rango.n ? "ya" : ""}"><span class="emo">${r.emoji}</span><div><h3>${esc(r.titulo)}</h3><small>Nivel ${r.n}${r.n === j.rango.n ? " · estás aquí" : ""}</small></div><span class="req">${r.desde ? pts(r.desde) + " pts" : "Al entrar"}</span></li>`).join("")}</ol></section>
+        <section class="caja s7"><ol class="escalera">${D.rangos.slice().reverse().map((r) => `<li class="escalon ${r.n === j.rango.n ? "ahora" : r.n < j.rango.n ? "ya" : ""}"><span class="nv-num">${r.n}</span><div><h3>Nivel ${r.n}</h3><small>${r.n === j.rango.n ? "Estás aquí" : r.n < j.rango.n ? "Ya lo pasaste" : `Te faltan ${pts(r.desde - j.pts)} pts`}</small></div><span class="req">${r.desde ? pts(r.desde) + " pts" : "Al entrar"}</span></li>`).join("")}</ol></section>
         <section class="caja s5"><h2>Cómo se suman puntos</h2><p class="sub">Mientras más usas La Komu, más subes.</p>
           <div class="como">
-            <div><b>+10</b><span>por cada clase que ves</span></div>
+            <div><b>+10</b><span>por cada clase que ves (cuenta al ver el 70 % del video)</span></div>
             <div><b>+50</b><span>por terminar un curso entero</span></div>
             <div><b>+5</b><span>por cada día que entras</span></div>
             <div><b>+25</b><span>por cada 7 días seguidos</span></div>
-            <div><b>+10 a +30</b><span>por cada misión cumplida</span></div>
-            <div><b>Pronto</b><span>por ir a las clases en vivo y por usar a Pablo</span></div>
+            <div><b>+5</b><span>por cada paso de tu reto</span></div>
+            <div><b>+10 a +30</b><span>por tus primeros pasos</span></div>
           </div>
           ${j.historial.length ? `<h2 style="margin-top:22px">Lo último que sumaste</h2><ul class="lista-incluye" style="margin-top:10px">${j.historial.map((x) => `<li><span class="pts-chip">${x.pts > 0 ? "+" : ""}${pts(x.pts)}</span><span>${esc(x.motivo)}</span></li>`).join("")}${j.skoolPts ? `<li><span class="pts-chip">+${pts(j.skoolPts)}</span><span>Tu nivel de Skool, que vino contigo</span></li>` : ""}</ul>` : ""}
         </section>
       </div>`;
   }
 
-  // ---------- membresía ----------
-  function membresia() {
-    document.title = "Tu membresía · La Komu";
-    const j = D.juego, links = D.club.links || {};
+  // ---------- perfil: tu cuenta, tu nivel y lo que incluye tu membresía ----------
+  function perfil() {
+    document.title = "Tu perfil · La Komu";
+    const j = D.juego, links = D.club.links || {}, kasa = j.perfil?.kasa;
     const desde = D.yo.desde ? new Date(D.yo.desde).toLocaleDateString("es-PE", { day: "numeric", month: "long", year: "numeric" }) : "";
-    $("#vista").innerHTML = `<div class="cabeza"><div><p class="ceja">Miembro ${esc(NIVEL[D.yo.nivel] || "")}${j.deSkool ? " · komunitario desde Skool" : desde ? " desde el " + esc(desde) : ""}</p><h1>Tu membresía</h1><p>Todo lo que incluye tu año en La Komu, y cómo usarlo.</p></div></div>
+    const tema = temaGuardado();
+    $("#vista").innerHTML = `<section class="perfil-cab">
+        <div class="perfil-av">${esc(inicial())}<b class="avatar-nv">${j.rango.n}</b></div>
+        <div><h1>${esc(D.yo.nombre || "Komunitario")}</h1><p>Miembro ${esc(NIVEL[D.yo.nivel] || "")}${j.deSkool ? " · komunitario desde Skool" : desde ? " desde el " + esc(desde) : ""}${kasa ? " · " + esc(KASA[kasa]) : ""}</p></div>
+        ${kasa ? `<img class="escudo" src="${escudo(kasa)}" alt="">` : ""}
+        <div class="perfil-nv"><div class="nivel-linea"><b>Nivel ${j.rango.n}</b><span>${pts(j.pts)} pts · 🔥 ${j.racha} ${j.racha === 1 ? "día" : "días"}</span></div><div class="bloques" style="--p:${Math.min(1, j.progreso).toFixed(3)}"><i></i></div><small>${j.siguiente ? `Te faltan ${pts(j.siguiente.desde - j.pts)} pts para el Nivel ${j.siguiente.n}` : "Llegaste al nivel más alto"} · <a href="#/niveles">ver los niveles</a></small></div>
+      </section>
+      <section class="caja"><div class="caja-tit"><h2>Tu cuenta</h2></div><div class="ajustes">
+        <div class="ajuste"><div><b>Nombre</b><small>${esc(D.yo.nombre || "Sin nombre")} · así sales en el ranking</small></div><button class="btn linea sm" type="button" id="b-nombre">Cambiar</button></div>
+        <div class="ajuste"><div><b>Kasa</b><small>${kasa ? esc(KASA[kasa]) : "Todavía no eliges"}</small></div><button class="btn linea sm" type="button" id="b-kasa">${kasa ? "Cambiar" : "Elegir"}</button></div>
+        <div class="ajuste"><div><b>Apariencia</b><small>Clara, oscura o como esté tu celular</small></div><div class="tabs" role="group" aria-label="Apariencia">${[["claro", "Clara"], ["oscuro", "Oscura"], ["auto", "Automática"]].map(([k, t]) => `<button type="button" data-tema="${k}" class="${tema === k ? "si" : ""}" aria-pressed="${tema === k}">${t}</button>`).join("")}</div></div>
+        <div class="ajuste"><div><b>Correo</b><small>${esc(D.yo.correo)}</small></div><button class="btn linea sm" type="button" id="b-salir2">Cerrar sesión</button></div>
+      </div></section>
+      <h2 class="sec-tit">Tu membresía</h2>
       <div class="beneficios">${(D.club.beneficios || []).map((b) => {
         const hecho = b.mision && j.misiones.find((m) => m.id === b.mision)?.hecha;
         const link = b.link ? links[b.link] : "";
         let boton = "";
         if (b.curso) { const c = D.cursos.find((x) => x.id === b.curso); if (c && !c.lecciones) boton = `<span class="muted peque">Pronto</span>`; else if (c && !c.abierto) boton = `<span class="muted peque">🔒 Solo ${esc(NIVEL[c.nivel] || "Premium")}</span>`; else if (c) boton = `<a class="btn linea sm" href="${c.id === D.club.reto?.curso ? "#/reto" : enlace(c)}">${esc(b.boton)}</a>`; }
-        else if (b.ir === "agenda") boton = `<a class="btn linea sm" href="#membresia-agenda">${esc(b.boton)}</a>`;
+        else if (b.ir === "agenda") boton = `<a class="btn linea sm" href="#/calendario">${esc(b.boton)}</a>`;
         else if (b.mision && !hecho) boton = link ? `<a class="btn oro sm" href="${esc(link)}" target="_blank" rel="noopener">${esc(b.boton)}</a>` : `<span class="muted" style="font-size:13px">Te escribimos para coordinarlo</span>`;
         return `<div class="beneficio ${hecho ? "hecho" : ""}"><span class="ico">${icono(b.icono)}</span><h3>${esc(b.titulo)}</h3><p>${esc(b.texto)}</p>${boton}</div>`;
-      }).join("")}</div>
-      <div class="caja" style="margin-top:22px" id="membresia-agenda"><h2>Esta semana en vivo</h2><p class="sub">Hora de Lima.</p>${agendaHtml()}</div>`;
-    const ag = $("[href='#membresia-agenda']");
-    if (ag) ag.onclick = (e) => { e.preventDefault(); $("#membresia-agenda").scrollIntoView({ behavior: "smooth" }); };
+      }).join("")}</div>`;
+    $("#b-kasa").onclick = () => bienvenida(1);
+    $("#b-nombre").onclick = cambiarNombre;
+    $("#b-salir2").onclick = salir;
+    document.querySelectorAll("[data-tema]").forEach((b) => (b.onclick = () => { ponerTema(b.dataset.tema); document.querySelectorAll("[data-tema]").forEach((x) => { x.classList.toggle("si", x === b); x.setAttribute("aria-pressed", x === b); }); }));
   }
 
   // ---------- clases ----------
@@ -423,7 +538,8 @@
   function curso(c, lid) {
     const v = $("#vista");
     document.title = c.titulo + " · La Komu";
-    const volver = c.id === D.club.reto?.curso ? `<a class="volver" href="#/reto">← El reto</a>` : `<a class="volver" href="#/clases">← Clases</a>`;
+    const esReto = !retoDeKasa() && c.id === D.club.reto?.curso;
+    const volver = esReto ? `<a class="volver" href="#/reto">← El reto</a>` : `<a class="volver" href="#/clases">← Clases</a>`;
     if (!c.abierto) {
       v.innerHTML = `${volver}<div class="pronto" style="aspect-ratio:auto;padding:60px 20px"><div><span style="font-size:42px">🔒</span><b>${esc(c.titulo)}</b>Este curso es para miembros ${esc(NIVEL[c.nivel] || "Premium")}. Si quieres subir de plan, escríbele al equipo de La Komu.<a class="btn linea" href="#/clases">Ver las clases que sí tienes</a></div></div>`;
       return;
@@ -441,7 +557,7 @@
       ? `<div class="reproductor"><video id="video" controls playsinline preload="metadata" controlslist="nodownload" src="${esc(l.video)}"></video>
           <button class="rep-tapa" id="rep-tapa" type="button" aria-label="Reproducir la clase">${portadaGrande(c) ? `<img src="${esc(portadaGrande(c))}" alt="">` : ""}<span class="play"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z"/></svg></span>${l.seg ? `<span class="rep-dur">${dur(l.seg)}</span>` : ""}</button>
           <div class="rep-sig" id="rep-sig" hidden></div></div>
-        <div class="rep-barra"><div class="rep-vel" role="group" aria-label="Velocidad">${[1, 1.25, 1.5, 2].map((x) => `<button type="button" data-vel="${x}" class="${x === vel ? "si" : ""}">${String(x).replace(".", ",")}x</button>`).join("")}</div><span class="rep-nota" id="rep-nota">${visto(l.id) ? "" : "Se marca sola cuando la terminas · +10 pts"}</span></div>`
+        <div class="rep-barra"><div class="rep-vel" role="group" aria-label="Velocidad">${[1, 1.25, 1.5, 2].map((x) => `<button type="button" data-vel="${x}" class="${x === vel ? "si" : ""}">${String(x).replace(".", ",")}x</button>`).join("")}</div><span class="rep-visto" id="rep-visto"><span class="bloques fina" style="--p:${visto(l.id) ? 1 : 0}"><i></i></span><span id="rep-nota">${visto(l.id) ? "Clase vista" : "Se marca sola al ver el 70 % · +10 pts"}</span></span></div>`
       : ext
         ? `<div class="reproductor"><iframe src="${esc(ext.src)}" title="${esc(l.titulo)}" loading="lazy" allow="accelerometer; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div><div class="rep-barra"><span class="rep-nota">Esta clase está en ${ext.donde}. Cuando la termines, márcala como vista.</span><a class="lnk" href="${esc(l.videoExterno)}" target="_blank" rel="noopener">Abrir en ${ext.donde} ↗</a></div>`
         : l.videoExterno
@@ -457,33 +573,35 @@
           ${l.texto ? `<div class="texto">${texto(l.texto)}</div>` : ""}
           ${l.recursos?.length ? `<div class="recursos"><h2>Recursos</h2>${l.recursos.map((r) => `<a href="${esc(r.url)}" target="_blank" rel="noopener"><span>📎</span><span>${esc(r.titulo)}</span></a>`).join("")}</div>` : ""}
           <div class="acciones">
-            ${visto(l.id) ? `<span class="vista-ok">✓ Clase vista</span>` : l.pendiente && !l.video ? `<span class="muted peque">Se podrá marcar cuando esté el video</span>` : `<button class="btn crema" id="b-vista" type="button">Marcar como vista · +10 pts</button>`}
-            <div class="der">${ant ? `<a class="btn linea" href="${enlace(c, ant)}">← Anterior</a>` : ""}${sig ? `<a class="btn oro" href="${enlace(c, sig)}">Siguiente →</a>` : `<a class="btn linea" href="${c.id === D.club.reto?.curso ? "#/reto" : "#/clases"}">Volver ${c.id === D.club.reto?.curso ? "al reto" : "a las clases"}</a>`}</div>
+            ${visto(l.id) ? `<span class="vista-ok">✓ Clase vista</span>` : l.video ? `<span class="muted peque" id="nota-vista">Tus 10 pts llegan solos al ver el 70 % del video</span>` : l.pendiente ? `<span class="muted peque">Se podrá marcar cuando esté el video</span>` : `<button class="btn crema" id="b-vista" type="button">Marcar como vista · +10 pts</button>`}
+            <div class="der">${ant ? `<a class="btn linea" href="${enlace(c, ant)}">← Anterior</a>` : ""}${sig ? `<a class="btn oro" href="${enlace(c, sig)}">Siguiente →</a>` : `<a class="btn linea" href="${esReto ? "#/reto" : "#/clases"}">Volver ${esReto ? "al reto" : "a las clases"}</a>`}</div>
           </div>
         </article>
       </div>`;
     document.querySelector(".indice a.activa")?.scrollIntoView({ block: "nearest" });
-    let enviando = false;
+    let enviando = false, noAntes = 0;
     const marcar = async (origen) => {
-      if (visto(l.id) || enviando) return;
+      if (visto(l.id) || enviando || Date.now() < noAntes) return;
       enviando = true;
       const yaTerminado = D.juego.cursos.includes(c.id);
-      const r = await jugar({ accion: "vista", curso: c.id, leccion: l.id }, origen);
+      // 425 = el servidor todavía no da por vista la clase (no pasó el tiempo mínimo): se vuelve a intentar sola, sin avisos
+      const r = await jugar({ accion: "vista", curso: c.id, leccion: l.id }, origen, origen === vid ? (st, j) => { noAntes = Date.now() + (st === 425 ? Math.min(120, Number(j?.falta) || 20) : 30) * 1000; } : null);
       enviando = false;
       if (!r) return;
       if (!yaTerminado && D.juego.cursos.includes(c.id)) setTimeout(() => encolar(() => terminaste(c)), 900);
       if (!document.contains(origen)) return; // ya se fue a otra clase
-      const bv = $("#b-vista");
+      const bv = $("#b-vista") || $("#nota-vista");
       if (bv) bv.outerHTML = `<span class="vista-ok">✓ Clase vista</span>`;
-      const nota = $("#rep-nota"); if (nota) nota.textContent = "";
+      const nota = $("#rep-nota"); if (nota) nota.textContent = "Clase vista";
+      $("#rep-visto .bloques")?.style.setProperty("--p", 1);
       const ck = document.querySelector(`.indice a[data-l="${CSS.escape(l.id)}"] .ck`);
       if (ck) { ck.classList.add("si"); ck.textContent = "✓"; }
       const a2 = avance(c), cab = $(".indice-cab");
       if (cab) { cab.querySelector(".fila").innerHTML = `<span>${a2.h} de ${a2.t} vistas</span><span>${Math.round(a2.p * 100)}%</span>`; cab.querySelector(".bloques").style.setProperty("--p", a2.p.toFixed(3)); }
     };
+    const vid = $("#video");
     const bv = $("#b-vista");
     if (bv) bv.onclick = () => marcar(bv);
-    const vid = $("#video");
     if (!vid) return;
     const tapa = $("#rep-tapa"), cajaSig = $("#rep-sig"), clave = "lk_pos_" + l.id;
     const arrancar = () => { tapa.hidden = true; const p = vid.play(); if (p?.catch) p.catch(() => {}); };
@@ -503,17 +621,37 @@
       guarda.set("lk_vel", b.dataset.vel);
       document.querySelectorAll("[data-vel]").forEach((x) => x.classList.toggle("si", x === b));
     }));
+    // La clase cuenta cuando se vio el 70 % del video de verdad: se suman los segundos reproducidos (a 1x o a 2x), no la posición.
+    // Adelantar la barra no suma, y el servidor además mide el tiempo desde el primer play.
+    const META = 0.7, claveV = "lk_visto_" + l.id;
+    let vistos = Number(guarda.get(claveV)) || 0, tAntes = null, guardado = vistos, dioPlay = false;
+    const pintaVisto = () => {
+      const d = vid.duration || l.seg || 0, nota = $("#rep-nota"), barra = $("#rep-visto .bloques");
+      if (!d || !nota || visto(l.id)) return;
+      const p = Math.min(1, vistos / d);
+      barra?.style.setProperty("--p", p.toFixed(3));
+      nota.textContent = p >= META ? "Ya casi: un momento más y se marca" : p > 0.01 ? `Llevas ${Math.round(p * 100)} % · se marca sola al 70 %` : "Se marca sola al ver el 70 % · +10 pts";
+    };
+    vid.addEventListener("seeking", () => { tAntes = null; });
+    vid.addEventListener("play", () => {
+      tAntes = vid.currentTime;
+      if (!dioPlay && !visto(l.id)) { dioPlay = true; jugar({ accion: "viendo", curso: c.id, leccion: l.id }, null, () => { dioPlay = false; }); }
+    });
+    vid.addEventListener("loadedmetadata", pintaVisto);
     let ultimo = 0;
     vid.addEventListener("timeupdate", () => {
-      // al pasar el 90 % del video se marca sola
-      if (vid.duration && vid.currentTime / vid.duration > 0.9) marcar(vid);
-      if (Math.abs(vid.currentTime - ultimo) > 5) { ultimo = vid.currentTime; guarda.set(clave, String(Math.floor(vid.currentTime))); }
+      const t = vid.currentTime;
+      if (tAntes != null && !vid.seeking && !vid.paused) { const d = t - tAntes; if (d > 0 && d < 3) vistos += d; }
+      tAntes = t;
+      if (vistos - guardado >= 4) { guardado = vistos; guarda.set(claveV, String(Math.floor(vistos))); pintaVisto(); }
+      if (!visto(l.id) && vid.duration && vistos >= vid.duration * META) marcar(vid);
+      if (Math.abs(t - ultimo) > 5) { ultimo = t; guarda.set(clave, String(Math.floor(t))); }
     });
     let reloj5 = null;
     const parar = () => { clearInterval(reloj5); reloj5 = null; cajaSig.hidden = true; };
     vid.addEventListener("ended", () => {
       guarda.del(clave);
-      marcar(vid);
+      if (vid.duration && vistos >= vid.duration * META) marcar(vid);
       if (!sig) return;
       if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
       let n = 8;
@@ -528,6 +666,8 @@
 
   // ---------- reto ----------
   function reto() {
+    const rk = retoDeKasa();
+    if (rk) return retoKasa(rk);
     document.title = "Reto · La Komu";
     const r = D.club.reto || {};
     const c = D.cursos.find((x) => x.id === r.curso);
@@ -546,20 +686,69 @@
         <div class="nivel-linea"><span>${a.h} de ${a.t} pasos</span><span>${Math.round(a.p * 100)}%</span></div><div class="bloques" style="--p:${a.p.toFixed(3)}"><i></i></div></div>
         ${hecho ? `<div class="reto-dia"><b>🏁</b><span>Reto cumplido</span></div>` : D.juego.deSkool ? "" : `<div class="reto-dia"><b>${dia}</b><span>día de ${dias}</span></div>`}</section>
       <ol class="camino">${c.secciones.map((s) => `${s.titulo ? `<li class="paso-sec">${esc(s.titulo)}</li>` : ""}${s.lecciones.map((x) => { n++; return `<li class="paso ${visto(x.id) ? "hecho" : x === actual ? "actual" : ""}"><span class="nodo">${visto(x.id) ? "✓" : n}</span><a class="tit" href="${enlace(c, x)}">${esc(x.titulo)}<small>${x.seg ? dur(x.seg) + " · " : ""}${visto(x.id) ? "Vista" : "+10 pts"}</small></a>${x === actual ? `<a class="btn oro sm" href="${enlace(c, x)}">${a.h ? "Seguir" : "Empezar"}</a>` : "<span></span>"}</li>`; }).join("")}`).join("")}
-        <li class="paso ${hecho ? "hecho" : ""}"><span class="nodo">🏁</span><span class="tit"><b>${hecho ? "¡Terminaste el reto!" : "La meta"}</b><small>+50 pts y la misión «Termina tu primer curso»</small></span><span></span></li></ol>`;
+        <li class="paso ${hecho ? "hecho" : ""}"><span class="nodo">🏁</span><span class="tit"><b>${hecho ? "¡Terminaste el reto!" : "La meta"}</b><small>+50 pts por terminar el curso</small></span><span></span></li></ol>`;
+  }
+  /** El reto de su kasa: un checklist por pasos; dentro de cada paso, las clases que lo explican. Cada quien ve solo el de su kasa. */
+  function retoKasa(rk) {
+    document.title = "Tu reto · La Komu";
+    const kasa = D.juego.perfil.kasa;
+    const todos = itemsReto(rk);
+    const hechos = () => todos.filter((x) => pasoHecho(x.id)).length;
+    const claseDe = (ref) => { const c = D.cursos.find((x) => x.id === ref.curso); const l = c?.abierto ? lecciones(c).find((x) => x.id === ref.leccion) : null; return c ? { c, l } : null; };
+    const item = (x) => { const si = pasoHecho(x.id); return `<li><div class="paso-item ${si ? "si" : ""}" role="checkbox" tabindex="0" aria-checked="${si}" data-paso="${esc(x.id)}"><span class="ck">${si ? "✓" : ""}</span><span class="t">${enLinea(x.texto)}</span></div></li>`; };
+    const cuenta = (s) => `${(s.items || []).filter((x) => pasoHecho(x.id)).length} de ${(s.items || []).length}`;
+    const h = hechos();
+    $("#vista").innerHTML = `<section class="reto-cab con-escudo"><img class="escudo" src="${escudo(kasa)}" alt="">
+        <div><p class="ceja">El reto de la ${esc(KASA[kasa])}</p><h1>${esc(rk.titulo)}</h1><p>${esc(rk.bajada || "")}</p>
+          <div class="nivel-linea"><span id="reto-cuenta">${h} de ${todos.length} pasos</span><span id="reto-pct">${Math.round((h / todos.length) * 100)}%</span></div><div class="bloques" id="reto-barra" style="--p:${(h / todos.length).toFixed(3)}"><i></i></div></div>
+        <div class="reto-dia" id="reto-meta" ${h === todos.length ? "" : "hidden"}><b>🏁</b><span>Reto cumplido</span></div></section>
+      ${rk.texto ? `<div class="texto" style="margin:0 0 22px">${texto(rk.texto)}</div>` : ""}
+      ${rk.secciones.map((s, i) => {
+        const cls = (s.clases || []).map(claseDe).filter(Boolean);
+        return `<section class="caja check-sec" id="sec-${i}"><div class="caja-tit"><h2><span class="n">${i + 1}</span>${esc(s.titulo)}</h2><span class="pts-chip" data-cuenta="${i}">${cuenta(s)}</span></div>
+          ${s.texto ? `<div class="texto">${texto(s.texto)}</div>` : ""}
+          <ul class="pasos-lista">${(s.items || []).map(item).join("")}</ul>
+          ${cls.length ? `<div class="clases-paso"><h3>Las clases de este paso</h3><div>${cls.map(({ c, l }) => (l ? `<a href="${enlace(c, l)}"><span class="pl ${visto(l.id) ? "ok" : ""}">${visto(l.id) ? "✓" : `<svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z"/></svg>`}</span><span><b>${esc(l.titulo)}</b><small>${esc(c.titulo)}${l.seg ? " · " + dur(l.seg) : ""}</small></span><span class="pts-chip">${visto(l.id) ? "Vista" : "+10"}</span></a>` : `<a href="${enlace(c)}"><span class="pl ok">🔒</span><span><b>${esc(c.titulo)}</b><small>Solo ${esc(NIVEL[c.nivel] || "Premium")}</small></span><span></span></a>`)).join("")}</div></div>` : ""}
+        </section>`;
+      }).join("")}
+      ${rk.ia?.prompt ? `<section class="caja ia"><h2>${esc(rk.ia.titulo || "Hazlo guiado con tu IA")}</h2><p class="sub">${esc(rk.ia.texto || "")}</p><pre id="ia-prompt" tabindex="0">${esc(rk.ia.prompt)}</pre><button class="btn linea sm" type="button" id="b-copiar">Copiar el prompt</button></section>` : ""}
+      ${rk.nota ? `<p class="reto-nota">${esc(rk.nota)}</p>` : ""}`;
+    const alternar = async (el) => {
+      if (el.dataset.yendo) return;
+      el.dataset.yendo = "1";
+      const hecho = !pasoHecho(el.dataset.paso), eraTodo = hechos() === todos.length;
+      const r = await jugar({ accion: "paso", id: el.dataset.paso, hecho }, el);
+      delete el.dataset.yendo;
+      if (!r || !document.contains(el)) return;
+      el.classList.toggle("si", hecho); el.setAttribute("aria-checked", hecho); el.querySelector(".ck").textContent = hecho ? "✓" : "";
+      const n = hechos();
+      $("#reto-cuenta").textContent = `${n} de ${todos.length} pasos`; $("#reto-pct").textContent = Math.round((n / todos.length) * 100) + "%";
+      $("#reto-barra").style.setProperty("--p", (n / todos.length).toFixed(3));
+      $("#reto-meta").hidden = n !== todos.length;
+      rk.secciones.forEach((s, i) => { const c = document.querySelector(`[data-cuenta="${i}"]`); if (c) c.textContent = cuenta(s); });
+      if (n === todos.length && !eraTodo) { confeti(); avisar("🏁 <b>¡Reto cumplido!</b>"); }
+    };
+    document.querySelectorAll("[data-paso]").forEach((el) => {
+      el.onclick = (e) => { if (!e.target.closest("a")) alternar(el); };
+      el.onkeydown = (e) => { if ((e.key === " " || e.key === "Enter") && !e.target.closest("a")) { e.preventDefault(); alternar(el); } };
+    });
+    const bc = $("#b-copiar");
+    if (bc) bc.onclick = async () => { try { await navigator.clipboard.writeText(rk.ia.prompt); bc.textContent = "Copiado ✓"; } catch { const s = getSelection(), rg = document.createRange(); rg.selectNodeContents($("#ia-prompt")); s.removeAllRanges(); s.addRange(rg); bc.textContent = "Selecciónalo y cópialo"; } setTimeout(() => { bc.textContent = "Copiar el prompt"; }, 2500); };
   }
 
   // ---------- puntos: la acción va al servidor; aquí, monedas y avisos ----------
-  async function jugar(cuerpo, origen) {
+  /** `alFallar(status, respuesta)`: si se pasa, el fallo no se le avisa a la persona (lo que el video manda solo, por detrás). */
+  async function jugar(cuerpo, origen, alFallar) {
     let r;
-    try { r = await fetch("/api/miembros/juego", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(cuerpo) }); } catch { avisar("Sin conexión. Intenta de nuevo"); return null; }
+    try { r = await fetch("/api/miembros/juego", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(cuerpo) }); } catch { if (alFallar) alFallar(0, null); else avisar("Sin conexión. Intenta de nuevo"); return null; }
     if (r.status === 401) { location.reload(); return null; }
     const j = await r.json().catch(() => null);
-    if (!r.ok || !j?.ok) { avisar(esc(j?.error || "Algo falló. Intenta de nuevo")); return null; }
+    if (!r.ok || !j?.ok) { if (alFallar) alFallar(r.status, j); else avisar(esc(j?.error || "Algo falló. Intenta de nuevo")); return null; }
     D.juego = j.juego;
+    D.juego.pasos = D.juego.pasos || [];
     rankCache = {};
     pintarTope();
-    if (j.ganados > 0) { monedas(origen); avisar(`<b>+${j.ganados} pts</b> ${cuerpo.accion === "vista" ? (j.ganados >= 60 ? "· Clase vista y curso terminado" : "· Clase vista") : cuerpo.accion === "perfil" ? "· Ya tienes kasa" : "· Misión cumplida"}`, true); }
+    if (j.ganados > 0) { monedas(origen); avisar(`<b>+${j.ganados} pts</b> ${cuerpo.accion === "vista" ? (j.ganados >= 60 ? "· Clase vista y curso terminado" : "· Clase vista") : cuerpo.accion === "perfil" ? "· Ya tienes kasa" : cuerpo.accion === "paso" ? (j.ganados >= 50 ? "· Paso marcado y reto cumplido" : "· Paso de tu reto") : "· Paso cumplido"}`, true); }
     if (j.subio) setTimeout(() => encolar(() => subiste(j.subio)), 1100);
     return j;
   }
@@ -652,14 +841,14 @@
     setTimeout(() => caja.remove(), 4200);
   }
   function subiste(r) {
-    const cerrar = abrirCapa(`<div class="premio"><p class="ceja">¡Subiste de nivel!</p><div class="enorme">${r.emoji}</div><h2>Ahora eres ${esc(r.titulo)}</h2><p>Nivel ${r.n} de ${D.rangos.length}. ${r.n < D.rangos.length ? `Sigue así: cada clase te acerca a ${esc(D.rangos[r.n].titulo)} ${D.rangos[r.n].emoji}` : "Llegaste a lo más alto de La Komu."}</p><button class="btn oro grande" type="button" id="b-ok">¡Vamos!</button></div>`);
+    const cerrar = abrirCapa(`<div class="premio"><p class="ceja">¡Subiste de nivel!</p><div class="nv-grande">${r.n}</div><h2>Ahora eres Nivel ${r.n}</h2><p>${r.n < D.rangos.length ? `Vas ${r.n} de ${D.rangos.length}. Sigue así: cada clase te acerca al Nivel ${r.n + 1}.` : "Llegaste a lo más alto de La Komu."}</p><button class="btn oro grande" type="button" id="b-ok">¡Vamos!</button></div>`);
     confeti();
     $("#b-ok").onclick = () => cerrar();
     $("#b-ok").focus();
   }
   /** Terminó un curso entero: +50 y, si era el reto, la bandera. */
   function terminaste(c) {
-    const esReto = c.id === D.club.reto?.curso;
+    const esReto = !retoDeKasa() && c.id === D.club.reto?.curso;
     const otro = D.cursos.find((x) => x.abierto && x.id !== c.id && lecciones(x).some((l) => !visto(l.id)));
     const cerrar = abrirCapa(`<div class="premio"><p class="ceja">${esReto ? "¡Reto cumplido!" : "¡Curso terminado!"}</p><div class="enorme">${esReto ? "🏁" : "🏆"}</div><h2>Terminaste «${esc(c.titulo)}»</h2><div class="modal-pts">${moneda()} +50 pts</div><p>${esReto ? "Tu primer mes en La Komu, completo. Ahora a ponerlo en práctica." : "Todas las clases, de principio a fin. Eso es constancia."}</p>
       <div class="premio-acc">${otro ? `<a class="btn oro grande" href="${enlace(otro)}" id="b-ok">Seguir con «${esc(otro.titulo)}»</a>` : `<a class="btn oro grande" href="#/clases" id="b-ok">Ver las clases</a>`}<button class="lnk" type="button" id="b-queda">Quedarme aquí</button></div></div>`);
@@ -681,8 +870,8 @@
     if (primera) fetch("/api/miembros/kasa", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((j) => { if (j?.kasa && KASA[j.kasa]) { sugerida = j.kasa; if (!kasa && modal.querySelector("[data-k]")) p1(); } }).catch(() => {});
     const p0 = () => {
       modal.innerHTML = `${pasos(0)}<img class="pablo" src="${IMG.pablo}" alt=""><h2>¡Bienvenido a La Komu${primerNombre() ? ", " + esc(primerNombre()) : ""}!</h2>
-        <p>Esta es tu aldea: aquí están tus clases, el reto de tu primer mes y todo lo que incluye tu membresía.</p>
-        <ul class="lista-incluye"><li><span>🎥</span><span>Todas las clases de La Komu, a tu ritmo, y las nuevas cada semana</span></li><li><span>🔥</span><span>Cada día que entras y cada clase que ves suman puntos</span></li><li><span>🏆</span><span>Con los puntos subes de nivel, de Mantequilla 🐣 a F.M Certificado 💎${D.juego.deSkool ? ". Tu nivel de Skool vino contigo" : ""}</span></li></ul>
+        <p>Aquí están tus clases, el reto de tu kasa y todo lo que incluye tu membresía.</p>
+        <ul class="lista-incluye"><li><span>🎥</span><span>Todas las clases de La Komu, a tu ritmo, y las nuevas cada semana</span></li><li><span>🔥</span><span>Cada día que entras y cada clase que ves suman puntos</span></li><li><span>🏆</span><span>Con los puntos subes de nivel, del 1 al 9, y sumas para tu kasa${D.juego.deSkool ? ". Tu nivel de Skool vino contigo" : ""}</span></li></ul>
         <div class="abajo"><span class="muted peque">Te toma 20 segundos</span><button class="btn oro" type="button" id="b-sig">Empezar</button></div>`;
       $("#b-sig").onclick = p1; $("#b-sig").focus();
     };
@@ -710,7 +899,7 @@
       modal.innerHTML = `${pasos(2)}<div class="premio"><img class="escudo entra" style="margin:0 auto 10px" src="${escudo(kasa)}" alt=""><h2>Eres de la ${esc(KASA[kasa])}</h2>
         ${ganados > 0 ? `<div class="modal-pts">${moneda()} +${ganados} pts</div>` : ""}
         <p>${l ? `Tu primera misión: mira «${esc(l.titulo)}»${l.seg ? `. Te toma ${dur(l.seg)}` : ""}.` : "Ya puedes explorar todas las clases."}</p>
-        <div class="premio-acc">${l ? `<a class="btn oro grande" href="${enlace(c, l)}" id="b-fin">Ver mi primera clase</a>` : `<a class="btn oro grande" href="#/clases" id="b-fin">Ver las clases</a>`}<button class="lnk" type="button" id="b-aldea">Conocer la aldea primero</button></div></div>`;
+        <div class="premio-acc">${l ? `<a class="btn oro grande" href="${enlace(c, l)}" id="b-fin">Ver mi primera clase</a>` : `<a class="btn oro grande" href="#/clases" id="b-fin">Ver las clases</a>`}<button class="lnk" type="button" id="b-aldea">Dar una vuelta primero</button></div></div>`;
       confeti();
       // el link cambia de vista por su cuenta (hashchange); «conocer la aldea» se queda en el inicio, ya con su escudo
       $("#b-fin").onclick = () => cerrar(true);
@@ -718,24 +907,6 @@
       $("#b-fin").focus();
     };
     (paso === 1 ? p1 : p0)();
-  }
-  function cuenta() {
-    const ya = document.querySelector(".cuenta-menu");
-    if (ya) { ya.remove(); return; }
-    const d = document.createElement("div");
-    d.className = "cuenta-menu";
-    d.innerHTML = `<b>${esc(D.yo.nombre || "Komunitario")}</b><small>${esc(D.yo.correo)}</small><span class="muted">Miembro ${esc(NIVEL[D.yo.nivel] || "")}${D.juego.perfil?.kasa ? " · " + esc(KASA[D.juego.perfil.kasa]) : ""}</span>
-      <a class="btn linea sm" href="#/niveles">Mis niveles y puntos</a><button class="btn linea sm" type="button" id="b-nombre">Cambiar mi nombre</button><button class="btn linea sm" type="button" id="b-kasa">Cambiar mi kasa</button><button class="btn linea sm" type="button" id="b-salir2">Cerrar sesión</button>`;
-    document.body.appendChild(d);
-    const quitar = () => { d.remove(); document.removeEventListener("click", fuera); document.removeEventListener("keydown", tecla); };
-    const fuera = (e) => { if (!d.contains(e.target) && !$("#t-yo").contains(e.target)) quitar(); };
-    const tecla = (e) => { if (e.key === "Escape") { quitar(); $("#t-yo").focus(); } };
-    setTimeout(() => document.addEventListener("click", fuera), 0);
-    document.addEventListener("keydown", tecla);
-    d.querySelector("a").onclick = quitar;
-    $("#b-kasa").onclick = () => { quitar(); bienvenida(1); };
-    $("#b-nombre").onclick = () => { quitar(); cambiarNombre(); };
-    $("#b-salir2").onclick = salir;
   }
   function cambiarNombre() {
     const cerrar = abrirCapa(`<p class="ceja">Tu cuenta</p><h2>¿Cómo te llamas?</h2><p>Así apareces en el ranking (solo tu nombre y la inicial de tu apellido).</p>
@@ -750,7 +921,7 @@
       const r = await jugar({ accion: "nombre", nombre });
       if (!r) return;
       D.yo.nombre = r.nombre || nombre;
-      $("#t-ini").textContent = (primerNombre()[0] || "?").toUpperCase();
+      pintarTope();
       cerrar(true);
       avisar("Listo, nombre guardado");
       if (!/^#\/curso\//.test(location.hash)) ruta();

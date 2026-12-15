@@ -648,6 +648,9 @@ export async function crearApp(env = process.env, opciones = {}) {
     },
   });
 
+  /** Los ids de los puntos del checklist de una kasa (config › miembros.retoKasa). */
+  const idsReto = (kasa) => ((cfg.miembros?.retoKasa || {})[kasa]?.secciones || []).flatMap((s) => (s.items || []).map((i) => String(i.id)));
+
   async function rutaMiembros(req, res, p, url) {
     await miembros.refrescar();
     // el link corto (/m/abc…): lo mismo que el del correo, pero aguanta que lo copien, lo peguen en WhatsApp o lo dicten
@@ -752,7 +755,27 @@ export async function crearApp(env = process.env, opciones = {}) {
           const ahora = reloj();
           if (juego.vistasDesde(m.correo, ahora - 3600000) >= VISTAS_HORA || juego.vistasDesde(m.correo, ahora - 86400000) >= VISTAS_DIA) return json(res, 429, { ok: false, error: "Ya marcaste muchas clases por ahora. Sigue en un rato: los puntos no se van" });
         }
+        // una clase con video cuenta al 70 % de verla (como mucho a 2x): adelantarla no sirve, porque se mide el tiempo desde que le dio play
+        if (!antes.vistas.includes(lec.id) && lec.video) {
+          const falta = juego.faltaVer(m.correo, lec.id, Number(lec.seg) || 0);
+          if (falta > 0) return json(res, 425, { ok: false, falta, error: "Todavía te falta ver esta clase" });
+        }
         await juego.vista(m.correo, curso, String(b.leccion));
+      } else if (accion === "viendo") {
+        // le dio play: desde aquí corre el tiempo de esa clase
+        const curso = miembros.catalogo.cursos.find((c) => c.id === b.curso);
+        const lec = curso?.secciones?.flatMap((s) => s.lecciones).find((l) => l.id === b.leccion);
+        if (!curso || !lec) return json(res, 404, { ok: false });
+        if (!miembros.puedeVer(m, curso.nivel)) return json(res, 403, { ok: false });
+        await juego.empezo(m.correo, lec.id);
+        return json(res, 200, { ok: true, juego: antes, ganados: 0, subio: null });
+      } else if (accion === "paso") {
+        // un punto del checklist de su kasa
+        const kasa = antes.perfil?.kasa;
+        const ids = idsReto(kasa);
+        const id = String(b.id || "");
+        if (!kasa || !ids.includes(id)) return json(res, 404, { ok: false });
+        await juego.paso(m.correo, kasa, id, b.hecho !== false, ids);
       } else if (accion === "mision") {
         // solo las que marca la persona (las «auto» se cumplen solas)
         const id = String(b.id || "");
@@ -780,7 +803,10 @@ export async function crearApp(env = process.env, opciones = {}) {
       const filas = juego.ranking((c) => { const x = miembros.get(c); return x ? { nombre: nombreCorto(x.nombre, c) } : null; }, cual);
       const limpia = (f) => ({ pos: f.pos, nombre: f.nombre, pts: f.pts, rango: f.rango, kasa: f.kasa, yo: f.correo === m.correo });
       const yo = filas.find((f) => f.correo === m.correo);
-      return json(res, 200, { ok: true, cual, top: filas.slice(0, 10).map(limpia), yo: yo ? limpia(yo) : null, total: filas.length, kasas: juego.copa((c) => Boolean(miembros.get(c)), cual) });
+      const nombreDe = (c) => { const x = miembros.get(c); return x ? { nombre: nombreCorto(x.nombre, c) } : null; };
+      // por kasas: cuál va primera y el top 10 de cada una; de la suya, además, su propio puesto aunque no esté entre los 10
+      const kasas = juego.porKasa(nombreDe, cual).map((k) => { const mio = k.todas.find((f) => f.correo === m.correo); return { kasa: k.kasa, puesto: k.puesto, pts: k.pts, miembros: k.miembros, top: k.top.map(limpia), yo: mio ? limpia(mio) : null }; });
+      return json(res, 200, { ok: true, cual, top: filas.slice(0, 10).map(limpia), yo: yo ? limpia(yo) : null, total: filas.length, kasas });
     }
     return json(res, 404, { ok: false });
   }

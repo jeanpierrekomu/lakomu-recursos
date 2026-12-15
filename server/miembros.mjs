@@ -260,7 +260,8 @@ export class Miembros {
             // sin el archivo en el servidor el video sale «pronto»
             video: l.video && this.existe(l.video) ? "/miembros/archivo/" + encodeURIComponent(l.video) : null,
             pendiente: l.pendiente || Boolean(l.video && !this.existe(l.video)),
-            recursos: l.recursos.map((r) => (r.archivo ? { titulo: r.titulo, url: "/miembros/archivo/" + encodeURIComponent(r.archivo) } : r)),
+            // nada manda de vuelta a Skool (2026-12-14: quedaba un «Mejora tu plan» que llevaba allá)
+            recursos: l.recursos.filter((r) => !/^https?:\/\/([\w-]+\.)*skool\.com(\/|$)/i.test(r.url || "")).map((r) => (r.archivo ? { titulo: r.titulo, url: "/miembros/archivo/" + encodeURIComponent(r.archivo) } : r)),
           })),
         })),
       };

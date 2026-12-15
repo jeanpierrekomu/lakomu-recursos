@@ -1264,6 +1264,197 @@
         "titulo": "Poner mi plata a trabajar",
         "texto": "Empezar a invertir con cabeza y sin miedo"
       }
-    ]
+    ],
+    "retoKasa": {
+      "_leeme": "Reto por kasa (pedido de Rodrigo, 2026-12-14): cada persona ve el checklist de su kasa. El de inversionista sale del Google Doc «Inversionista en 7 minutos» de Rodrigo; las clases de cada paso las eligió Hugo (falta que Rodrigo las vea). Una kasa sin checklist ve el reto del curso (miembros.reto). Los ids no se cambian: son lo que queda guardado de cada persona.",
+      "inversionista": {
+        "titulo": "Inversionista en 7 minutos",
+        "bajada": "Tu checklist para empezar a invertir en la bolsa, aunque ganes S/ 2.000 al mes",
+        "texto": "A la bolsa no se entra con suerte: se entra con **estrategia**. No necesitas saberlo todo hoy ni hacerlo perfecto: solo seguir el orden y marcar cada casilla cuando la cumplas.",
+        "secciones": [
+          {
+            "titulo": "Antes de empezar: asegura tu base",
+            "items": [
+              {
+                "id": "inv-base-colchon",
+                "texto": "Ten un **colchón de emergencia** en una cuenta aparte"
+              },
+              {
+                "id": "inv-base-100",
+                "texto": "Separa tus primeros **S/ 100** para invertir (no es dinero para gastar)"
+              },
+              {
+                "id": "inv-base-largo",
+                "texto": "Recuerda: este dinero es para largo plazo, e invertir no es apostar"
+              },
+              {
+                "id": "inv-base-perfil",
+                "texto": "Haz el [test de perfil de riesgo de la SMV](https://www.smv.gob.pe/ServicioDefensoriaInversionista/Frm_Cuestionario?data=243A402336589A21A773BCB936D723D00922FDE9C5) y anota tu perfil"
+              }
+            ],
+            "clases": [
+              {
+                "curso": "camino-al-millon",
+                "leccion": "5583fa1b8d6e4b72ab61f844474af246"
+              },
+              {
+                "curso": "salvando-al-chancho",
+                "leccion": "25f8aad365c94a12a2643b815a4cecfa"
+              }
+            ]
+          },
+          {
+            "titulo": "Paso I: ¿cuánto invierto?",
+            "texto": "Constancia > cantidad. Con S/ 2.000 al mes, desde S/ 100 ya empiezas. **Interés compuesto:** tu dinero no solo gana intereses, sino que esos intereses también generan más dinero con el tiempo. Cuanto antes empiezas y más constante eres, más crece.",
+            "items": [
+              {
+                "id": "inv-cuanto-porcentaje",
+                "texto": "Elige un **10 % a 20 % de tus ingresos** al mes (o empieza con lo que puedas)"
+              },
+              {
+                "id": "inv-cuanto-monto",
+                "texto": "Escribe tu monto fijo: «voy a invertir S/ ____ cada mes». El mismo monto, todos los meses, pase lo que pase"
+              },
+              {
+                "id": "inv-cuanto-calculadora",
+                "texto": "Prueba tu monto en la [calculadora de interés compuesto](https://www.investor.gov/financial-tools-calculators/calculators/calculadora-de-interes-compuesto) y anota cuánto tendrías a 5, 10 y 20 años"
+              }
+            ],
+            "clases": [
+              {
+                "curso": "camino-al-millon",
+                "leccion": "cc195c5ba2f94ffe9a42ea012456e92d"
+              },
+              {
+                "curso": "inversiones-con-leo",
+                "leccion": "9f0ccb63370540babc8f07b985c0d049"
+              },
+              {
+                "curso": "salvando-al-chancho",
+                "leccion": "bf5b31e1b35d4fbebe28c3abf034df60"
+              }
+            ]
+          },
+          {
+            "titulo": "Paso II: ¿dónde invierto?",
+            "texto": "Un **broker** es el intermediario entre la bolsa y tú: la app donde compras y vendes acciones y ETFs desde tu cel. Cuatro apps que puedes usar desde Perú (tarifas revisadas en diciembre de 2026; míralas en la app antes de depositar):\n\n- **[Trii](https://trii.pe):** trabaja con Kallpa SAB (supervisada por la SMV), todo en soles y con el S&P 500 en la Bolsa de Lima. Cobra S/ 12,50 por compra de hasta S/ 2.000 y no vende pedacitos: conviene para montos grandes\n- **[Hapi](https://hapi.trade/es):** pedacitos de acciones y ETFs de EE. UU. desde US$ 5, regulada por la SEC y FINRA. Cobra US$ 0,15 por orden, más depositar, retirar y cambiar a dólares\n- **[XTB](https://www.xtb.com/lat):** 0 % de comisión en acciones y ETFs, sin mínimo, con pedacitos y plan automático. En Latinoamérica la regula Belice, cobra 0,5 % al cambiar de moneda y US$ 30 si retiras menos de US$ 100\n- **[Flip](https://flipinversiones.com):** fondos mutuos supervisados por la SMV; ellos invierten por ti. Mínimo US$ 100 por aporte y de 0,65 % a 1 % + IGV al año\n\n**En simple:** ¿quieres comprar tú el S&P 500 con poquito? Hapi o XTB. ¿Prefieres que alguien lo haga por ti? Flip. ¿Montos grandes y todo en soles? Trii.",
+            "items": [
+              {
+                "id": "inv-donde-app",
+                "texto": "Elige tu app"
+              },
+              {
+                "id": "inv-donde-papeles",
+                "texto": "Alista tu **DNI, tu correo y tu cuenta bancaria** (abrir la cuenta no te obliga a invertir hoy)"
+              },
+              {
+                "id": "inv-donde-estafas",
+                "texto": "Ojo con las estafas: nadie serio te promete ganancias fijas ni rápidas, ni te pide plata por WhatsApp"
+              }
+            ],
+            "clases": [
+              {
+                "curso": "inversiones-con-leo",
+                "leccion": "e4398d1fa7bd4a04bff4980300208a41"
+              },
+              {
+                "curso": "camino-al-millon",
+                "leccion": "1185461ee02c4a71bd72a5293f75e05b"
+              }
+            ]
+          },
+          {
+            "titulo": "Paso III: ¿en qué invierto?",
+            "texto": "Si recién empiezas, olvídate de adivinar qué empresa «va a explotar». **Lo bueno y lo malo, sin adornos:** la bolsa de EE. UU. promedió cerca de 10 % al año desde 1957, pero en 2008 cayó 37 %. No es garantía: el secreto no es cuánto pones, es cuánto tiempo lo dejas.",
+            "items": [
+              {
+                "id": "inv-que-etf",
+                "texto": "Entiende qué es un **ETF**: un fondo que agrupa muchas inversiones y se compra como si fuera una sola acción"
+              },
+              {
+                "id": "inv-que-sp500",
+                "texto": "Busca un **ETF del S&P 500** en tu app (las 500 empresas más grandes de EE. UU. en una sola compra)"
+              },
+              {
+                "id": "inv-que-riesgo",
+                "texto": "Entiende el riesgo: diversificar reduce la exposición a una sola empresa, pero no elimina el riesgo; en el corto plazo puede subir o bajar"
+              },
+              {
+                "id": "inv-que-objetivo",
+                "texto": "Escribe tu objetivo con esta inversión"
+              }
+            ],
+            "clases": [
+              {
+                "curso": "camino-al-millon",
+                "leccion": "ca3f02f34cac41b3a6a1fdaa6a28cabd"
+              },
+              {
+                "curso": "inversiones-con-leo",
+                "leccion": "842f7b3e7960456589e58512ce9295f0"
+              },
+              {
+                "curso": "inversiones-con-leo",
+                "leccion": "7c5f2d8b36d7476f8b618d1f126e8f58"
+              }
+            ]
+          },
+          {
+            "titulo": "Paso IV: ¿cómo invierto?",
+            "texto": "Ya sabes cuánto, dónde y en qué. Ahora, micropaso por micropaso. **Regla de oro:** invertir es un proceso, no un evento.",
+            "items": [
+              {
+                "id": "inv-como-cuenta",
+                "texto": "Descarga la app que elegiste y **crea tu cuenta** con tu DNI"
+              },
+              {
+                "id": "inv-como-deposito",
+                "texto": "**Deposita tu monto fijo** desde tu cuenta bancaria"
+              },
+              {
+                "id": "inv-como-compra",
+                "texto": "Busca el ETF del S&P 500 y **compra** con tu monto fijo"
+              },
+              {
+                "id": "inv-como-anota",
+                "texto": "**Anota tu inversión**: fecha, monto y en qué"
+              },
+              {
+                "id": "inv-como-alarma",
+                "texto": "Pon una **alarma el día que te pagan** para repetir esto cada mes (se llama DCA: invertir el mismo monto todos los meses)"
+              },
+              {
+                "id": "inv-como-igual",
+                "texto": "¿La bolsa cayó? Compra igual (con el mismo monto te llevas más acciones). ¿Subió? Compra igual"
+              },
+              {
+                "id": "inv-como-revisa",
+                "texto": "Revisa tu inversión **máximo 1 vez al mes** y no decidas por emociones: no se trata de ser un genio, sino de ser constante"
+              }
+            ],
+            "clases": [
+              {
+                "curso": "camino-al-millon",
+                "leccion": "db954856abd14039a6577894d5695e2f"
+              },
+              {
+                "curso": "inversiones-con-leo",
+                "leccion": "94bff0034f5d47eb96aec545d44767b3"
+              },
+              {
+                "curso": "inversiones-con-leo",
+                "leccion": "ed8b3b62ee4f4e2d9e06fce815caa049"
+              }
+            ]
+          }
+        ],
+        "ia": {
+          "titulo": "Hazlo guiado con tu IA",
+          "texto": "Copia este prompt, pégaselo a tu inteligencia artificial de preferencia (ChatGPT, Claude, Gemini u otra) y te guía por todo el camino.",
+          "prompt": "Actúa como mi guía para empezar a invertir en la bolsa desde cero. Vivo en Perú y nunca he invertido. Vamos a seguir un método de 4 pasos con la estrategia DCA (dollar cost averaging). Llévame paso por paso, hazme una pregunta a la vez y no pases al siguiente paso hasta que yo te confirme que terminé el anterior.\n\nAntes de empezar: pregúntame cuánto gano al mes, cuánto gasto y si tengo un colchón de emergencia. Si no lo tengo, ayúdame a armarlo primero, porque esa plata no se invierte. Pídeme que haga el test de perfil de riesgo de la SMV y que te diga mi resultado.\n\nPaso I, ¿cuánto?: ayúdame a elegir un monto fijo mensual, entre 10% y 20% de mis ingresos o lo que pueda, revisando mis gastos hormiga. Muéstrame con interés compuesto cuánto podría tener a 5, 10 y 20 años, aclarando que es una estimación y no una promesa.\n\nPaso II, ¿dónde?: ayúdame a elegir entre Trii, Hapi, XTB y Flip según mi monto y mi perfil. Para cada una, revisa conmigo sus comisiones actuales, quién la regula y cuánto cuesta depositar y retirar. Dime qué documentos voy a necesitar.\n\nPaso III, ¿en qué?: explícame qué es un ETF del S&P 500 y por qué diversifica, y cuáles son sus riesgos.\n\nPaso IV, ¿cómo?: guíame micropaso por micropaso para crear mi cuenta, depositar, hacer mi primera compra y anotarla. Ayúdame a armar mi plan: el mismo monto, el día que cobro, todos los meses, pase lo que pase. Al final, resume mi plan en 4 líneas y dime qué temas debo seguir aprendiendo.\n\nReglas: háblame simple, como a alguien que nunca ha invertido, y explica cada término técnico. Sé honesto con lo bueno y lo malo: la bolsa sube y baja, el pasado no garantiza el futuro y no me prometas ganancias. Si algo que te pregunte suena a ganancia rápida, pirámide o estafa, avísame. Esto es educación financiera, no asesoría personalizada."
+        },
+        "nota": "Esto es educación financiera, no asesoría personalizada. Invertir tiene riesgo y puedes perder parte de lo que pones. Las tarifas de cada app pueden cambiar: revísalas antes de depositar."
+      }
+    }
   }
 }
