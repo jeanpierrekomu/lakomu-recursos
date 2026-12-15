@@ -490,6 +490,9 @@ test("bot (15-dic): sin WHATSAPP_BOT_ASISTIRE_LINK no cambia nada; con él, solo
   assert.equal(app.bots[0].asistire.porHora, 120);
   assert.deepEqual(app.bots[1].asistire.pausa, [8000, 15000]);
   app.cerrar();
+  app = await crearApp({ ...base, WHATSAPP_BOT_ASISTIRE_LINK: SALA, WHATSAPP_BOT_ASISTIRE_ID: "111 2222 3333", WHATSAPP_BOT_ASISTIRE_CODIGO: "9999" }, { log: silencio, sinWorker: true });
+  assert.ok(app.bots[1].asistire.texto.includes(SALA + "\n\nID de reunión: 111 2222 3333\nCódigo de acceso: 9999\n\nempezamos"), app.bots[1].asistire.texto);
+  app.cerrar();
 });
 
 test("bot (15-dic): quien escribió «asistiré» antes de que hubiera link (y recibió la bienvenida) también recibe la sala", async () => {

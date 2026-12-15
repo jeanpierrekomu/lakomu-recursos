@@ -217,7 +217,12 @@ export async function crearApp(env = process.env, opciones = {}) {
     // WHATSAPP_BOT_ASISTIRE_LINK (nunca en el repo: es público) y solo en los números de WHATSAPP_BOT_ASISTIRE_EN (por defecto el 2.º, el 906).
     // Sin link, apagado. Ritmo propio: WHATSAPP_BOT_ASISTIRE_POR_HORA (300) y WHATSAPP_BOT_ASISTIRE_PAUSA (s, «4-9»).
     asistire: String(env.WHATSAPP_BOT_ASISTIRE_EN || env.WAZEND_SESSION_2 || env.WAZEND_SESSION || "").split(",").map((x) => x.trim()).includes(n.sesion)
-      ? { link: env.WHATSAPP_BOT_ASISTIRE_LINK || "", texto: cfg.whatsappBot?.asistire?.texto, porHora: Number(env.WHATSAPP_BOT_ASISTIRE_POR_HORA) || 300,
+      ? { link: env.WHATSAPP_BOT_ASISTIRE_LINK || "",
+          // Opcionales, debajo del link (tampoco van en el repo): WHATSAPP_BOT_ASISTIRE_ID y WHATSAPP_BOT_ASISTIRE_CODIGO, para quien entra a mano
+          texto: String(cfg.whatsappBot?.asistire?.texto || "¡listo! 🙌 este es tu link para entrar:\n{link}").replace("{link}", ["{link}\n",
+            String(env.WHATSAPP_BOT_ASISTIRE_ID || "").trim() && "ID de reunión: " + String(env.WHATSAPP_BOT_ASISTIRE_ID).trim(),
+            String(env.WHATSAPP_BOT_ASISTIRE_CODIGO || "").trim() && "Código de acceso: " + String(env.WHATSAPP_BOT_ASISTIRE_CODIGO).trim()].filter(Boolean).join("\n").trimEnd()),
+          porHora: Number(env.WHATSAPP_BOT_ASISTIRE_POR_HORA) || 300,
           pausa: rango(env.WHATSAPP_BOT_ASISTIRE_PAUSA, [4, 9]).map((x) => x * 1000) } : null,
     pausa: rango(env.WHATSAPP_BOT_PAUSA, [20, 40]).map((x) => x * 1000),
     porHora: Number(env.WHATSAPP_BOT_POR_HORA) || 40,
