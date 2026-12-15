@@ -1,0 +1,47 @@
+{{{cabeza}}}
+<body class="komu-pag k-ad-pag osc">
+<header class="k-ad-barra">
+  <a class="marca" href="../" aria-label="La Komu, ir a la landing">LA KOMU</a>
+  <nav class="k-ad-tabs" role="tablist" aria-label="Secciones">
+    <button role="tab" data-ir="vivo" aria-selected="true"><i class="pt"></i>En vivo</button>
+    <button role="tab" data-ir="grabadas" aria-selected="false">Grabadas</button>
+    <button role="tab" data-ir="calendario" aria-selected="false">Calendario</button>
+    <button role="tab" data-ir="directorio" aria-selected="false">Directorio</button>
+  </nav>
+  <a class="enl k-ad-salir" href="../login/">Salir</a>
+</header>
+
+<main class="k-ad">
+  <p class="nota-revision k-ad-nota">Vista de revisión · así se vería por dentro. Faltan los links de cada clase y conectar el login de verdad</p>
+
+  <section class="k-ad-panel" id="p-vivo" role="tabpanel" aria-labelledby="h-vivo">
+    <div class="k-ahora" id="k-ahora"></div>
+    <h2 id="h-vivo">Clases en vivo de la semana</h2>
+    <ul class="k-vivos" id="k-vivos"></ul>
+  </section>
+
+  <section class="k-ad-panel" id="p-grabadas" role="tabpanel" aria-labelledby="h-grab" hidden>
+    <h2 id="h-grab">Clases grabadas</h2>
+    <p class="k-ad-sub">¿No llegaste a una? Acá quedan todas, para cuando tengas tiempo</p>
+    <div class="k-grab" id="k-grab"></div>
+  </section>
+
+  <section class="k-ad-panel" id="p-calendario" role="tabpanel" aria-labelledby="h-adcal" hidden>
+    <h2 id="h-adcal">Calendario</h2>
+    <p class="k-ad-sub">Toca un día para ver qué toca</p>
+    <div class="k-cal-grid"><div class="kcal" data-kcal></div><div class="k-prox"><h3>Próximas clases en vivo</h3><ol id="k-prox"></ol></div></div>
+  </section>
+
+  <section class="k-ad-panel" id="p-directorio" role="tabpanel" aria-labelledby="h-dir" hidden>
+    <h2 id="h-dir">Directorio</h2>
+    <p class="k-ad-sub">Encuentra a tu gente: quién es quién en La Komu y en qué kasa está</p>
+    <div class="k-dir-filtros" id="k-dir-filtros"></div>
+    <ul class="k-dir" id="k-dir"></ul>
+    <p class="nota-revision">Vista de revisión · acá no hay datos de miembros reales. Cada komunitario aparece solo cuando acepta salir en el directorio</p>
+  </section>
+</main>
+
+<script id="datos" type="application/json">{{{datosJson}}}</script>
+<script>{{{js}}}</script>
+</body>
+</html>
