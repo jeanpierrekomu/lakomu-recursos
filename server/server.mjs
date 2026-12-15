@@ -202,6 +202,7 @@ export async function crearApp(env = process.env, opciones = {}) {
     sitio: env.SITE_URL || "https://lakomu.org",
     corte: env.WHATSAPP_BOT_CORTE ? Date.parse(env.WHATSAPP_BOT_CORTE) : undefined,
     firma: n.firma, sufijo: n.sufijo,
+    noResponder: cfg.whatsappBot?.noResponder || [],
     pausa: rango(env.WHATSAPP_BOT_PAUSA, [20, 40]).map((x) => x * 1000),
     porHora: Number(env.WHATSAPP_BOT_POR_HORA) || 40,
     horario: String(env.WHATSAPP_BOT_HORARIO || "").trim().toLowerCase() === "siempre" ? null : rango(env.WHATSAPP_BOT_HORARIO, [9, 24]),

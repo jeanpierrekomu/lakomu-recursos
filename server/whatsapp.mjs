@@ -50,6 +50,7 @@ nos vemos el martes 15 a las 8:00 p. m. (hora Lima) 🐷`;
 // Cómo se sabe qué tiene cada chat (como respuestas.py del 13-dic). La bienvenida ya no se reconoce por «tu asistente
 // de la komu», porque con la firma de Rodrigo esa frase no sale: se busca la línea del link, que va en todas las versiones.
 export const MARCA_LINK = "ahí mandaremos el link de zoom";
+const sinTildes = (x) => String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
 export const MARCA_RECUP = "te paso el link de tu grupo"; // primer mensaje de recuperar.py (sin link)
 export const MARCA2 = "antes del martes te dejo una tarea";
 /** @deprecated: la bienvenida se reconoce por MARCA_LINK desde el 13-dic. */
@@ -184,7 +185,11 @@ export class BotWhatsapp {
    */
   constructor({ dir, wazend = {}, brevo = {}, prendido = false, excluir = [], sitio, corte, firma = FIRMA_989, log = console, fetchImpl = fetch,
     ahora = () => Date.now(), dormir = (ms) => new Promise((r) => setTimeout(r, ms)), pausa = [5000, 12000], timeoutMs = 30000,
-    porHora = Infinity, horario = null, sufijo = "", gruposSinRegistro = [] }) {
+    porHora = Infinity, horario = null, sufijo = "", gruposSinRegistro = [], noResponder = [] }) {
+    // Frases que apagan el bot en ese chat (sin tildes ni mayúsculas): el mensaje que trae quien escribe desde la página de venta.
+    // A esa persona no le toca la bienvenida del bootcamp: la atiende alguien del equipo.
+    this.noResponder = noResponder.map(sinTildes).filter((x) => x.length >= 6);
+    this.deVentas = new Set();
     // Cada número (sesión de Wazend) tiene su propio archivo y su propio candado: el primero usa los nombres de siempre.
     const suf = sufijo ? "-" + String(sufijo).replace(/[^\w-]/g, "_") : "";
     this.archivo = path.join(dir, `whatsapp-bot${suf}.json`);
@@ -392,6 +397,11 @@ export class BotWhatsapp {
       if (!num) continue;
       const nada = () => this.vistos.set(chatId, { msg: idMsg, hasta: this.ahora() + 10 * 60000 });
       const msgs = (await this.mensajes(chatId)).slice().sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
+      if (this.noResponder.length && msgs.some((m) => !m.fromMe && this.noResponder.some((f) => sinTildes(m.body).includes(f)))) {
+        if (!this.deVentas.has(num)) { this.deVentas.add(num); this.log.info(`whatsapp: ${this.wz.sesion}: …${num.slice(-4)} escribe por la membresía (página de venta): lo atiende una persona`); }
+        this.vistos.set(chatId, { msg: idMsg, hasta: this.ahora() + 6 * 3600000 });
+        continue;
+      }
       const nuestro = (marca) => msgs.filter((m) => m.fromMe && String(m.body || "").includes(marca));
       const bienv = nuestro(MARCA_LINK);              // ya tiene el link de su grupo (bienvenida o respuesta de recuperado)
       const recuperado = nuestro(MARCA_RECUP).length > 0; // Rodrigo le escribió primero el 12-dic

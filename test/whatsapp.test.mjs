@@ -368,3 +368,21 @@ test("bot (14-dic): WHATSAPP_BOT_SIN_REGISTRO solo prende la respuesta a no regi
   assert.deepEqual(app.bots[1].gruposSinRegistro, ["emprendedor 1", "inversionista 1"]);
   app.cerrar();
 });
+
+test("bot (14-dic): a quien escribe desde la página de venta no le responde (lo atiende una persona), ni aunque después diga «sí»", async () => {
+  const cfg = JSON.parse(await fs.readFile(new URL("../config/evento.json", import.meta.url), "utf8"));
+  const frases = cfg.whatsappBot.noResponder;
+  const sin = (x) => x.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  assert.ok(frases.some((f) => sin(cfg.oferta.cuotas.mensaje).includes(f)), "la frase tiene que estar dentro del mensaje de la página de venta");
+  const f = falso({ registrados: { "51911111111": ana, "51922222222": beto } });
+  f.escribe("51911111111@c.us", cfg.oferta.cuotas.mensaje);            // registrada, pregunta por la membresía
+  f.escribe("51900000009@c.us", "Hola, QUIERO ENTRAR a la Komu, ¿hay cuotas?"); // no registrado, con otras mayúsculas
+  f.escribe("51922222222@c.us", "hola");                                // el de siempre: sí recibe su bienvenida
+  const b = await bot(f, { gruposSinRegistro: ["emprendedor 1", "inversionista 1"], noResponder: frases });
+  await b.vuelta();
+  assert.deepEqual(f.enviados.map((e) => e.chatId), ["51922222222@c.us"]);
+  f.escribe("51911111111@c.us", "sí");
+  b.vistos.clear();
+  await b.vuelta();
+  assert.equal(f.enviados.filter((e) => e.chatId === "51911111111@c.us").length, 0);
+});

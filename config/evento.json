@@ -929,6 +929,8 @@
     "_nota": "12-dic (Darío): botón en gracias que abre WhatsApp con el mensaje ya escrito; la persona le escribe al bot y el bot le responde con el link de su grupo (server/whatsapp.mjs). Solo sale con WHATSAPP_BOT=prendido. {nombre} = su primer nombre",
     "numero": "51906021067",
     "botonEnGracias": false,
+    "_notaNoResponder": "Si alguien le escribe al número del bot con una de estas frases (sin tildes ni mayúsculas), el bot no le responde en ese chat: lo atiende una persona. Es el mensaje que trae quien toca «Escríbenos por WhatsApp» en la página de venta (oferta.cuotas.mensaje).",
+    "noResponder": ["quiero entrar a la komu"],
     "_botonEnGracias": "12-dic: apagado a pedido de Jean Pierre; en gracias queda solo «Entrar al grupo de WhatsApp». Con true vuelve a salir el botón (y su ayuda) si WHATSAPP_BOT=prendido",
     "boton": "Recibe el link de tu grupo por WhatsApp",
     "ayuda": "Solo toca «enviar» en WhatsApp y te respondemos con tu link",
