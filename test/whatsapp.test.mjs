@@ -312,3 +312,15 @@ test("bot (14-dic): con WAZEND_SESSION_2 atiende 2 números, el 2.º firma «La 
   assert.equal(app.bots[0].horario, null);
   app.cerrar();
 });
+
+test("bot (14-dic): un número que Brevo rechaza con 400 no traba a los demás", async () => {
+  const f = falso({ registrados: { "51911111111": ana } });
+  f.escribe("123456789012345678@c.us", "hola"); // Brevo responde 400
+  f.escribe("51911111111@c.us", "hola");
+  const base = f.fetchImpl;
+  const fetchImpl = async (url, o) => (String(url).includes("/contacts/123456789012345678") ? new Response('{"code":"invalid_parameter"}', { status: 400 }) : base(url, o));
+  const b = await bot({ ...f, fetchImpl });
+  await b.vuelta();
+  assert.deepEqual(f.enviados.map((e) => e.chatId), ["51911111111@c.us"]);
+  assert.equal(b.ultima.ok, true);
+});

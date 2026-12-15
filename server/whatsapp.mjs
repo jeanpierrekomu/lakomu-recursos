@@ -299,6 +299,9 @@ export class BotWhatsapp {
       const correo = String(j.email || "").toLowerCase();
       const enLista = (j.listIds || []).includes(this.brevo.listId);
       if (enLista && !this.excluir.has(correo) && !correo.startsWith("hugo+prueba")) contacto = { correo, attrs: j.attributes || {} };
+    } else if (r.status === 400) {
+      // número que Brevo no acepta como WhatsApp (mal escrito, de otro formato): se trata como no registrado y se sigue con los demás
+      if (!this.avisados.has("400:" + num)) { this.avisados.add("400:" + num); this.log.warn(`whatsapp: Brevo no acepta el número …${num.slice(-4)} (400); se salta`); }
     } else if (r.status !== 404) {
       throw new Error("brevo " + r.status);
     }
