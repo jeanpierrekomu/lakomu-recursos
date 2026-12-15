@@ -520,3 +520,66 @@ test("bot (15-dic): quien escribió «asistiré» antes de que hubiera link (y r
   await g2.vuelta();
   assert.equal(g.enviados.length, 1);
 });
+
+test("bot (15-dic): con «a todos», el link de la sala va a todos los que le han escrito, de a pocos por vuelta y primero a quien lo pide", async () => {
+  const cfg = JSON.parse(await fs.readFile(new URL("../config/evento.json", import.meta.url), "utf8"));
+  assert.ok(cfg.whatsappBot.asistire.textoTodos.includes("{link}"));
+  const f = falso({ registrados: { "51911111111": ana, "51922222222": beto } });
+  f.escribe("51911111111@c.us", "hola");
+  f.escribe("51922222222@c.us", "hola");
+  f.escribe("51900000001@c.us", "buenas");
+  const antes = await bot(f, { gruposSinRegistro: ["emprendedor 1"] }); // los 3 ya tienen su bienvenida: lo último es nuestro
+  await antes.vuelta();
+  assert.equal(f.enviados.length, 3);
+  f.escribe("51911111111@c.us", "sí");                                   // y Ana ya recibió la tarea
+  await antes.vuelta();
+  assert.equal(f.enviados.length, 4);
+  f.chats["51900000002@c.us"] = [{ id: "x1", fromMe: true, body: "hola, te escribe Darío", timestamp: 5 }]; // le escribimos nosotros y nunca contestó
+  f.chats["120363000000000000@g.us"] = [{ id: "g1", fromMe: false, body: "hola grupo", timestamp: 6 }];     // un grupo
+  f.escribe("51900000003@c.us", "quiero entrar a la komu, ¿hay cuotas?");                                  // de la página de venta
+  f.escribe("51900000004@c.us", "gracias");                                                                // escribió y nadie le contestó
+  f.escribe("51900000005@c.us", "asistiré");                                                               // lo pide
+  f.escribe("51977777777@c.us", "hola");                                                                   // del equipo
+  const opciones = { noResponder: ["quiero entrar a la komu"], excluir: ["51977777777"], gruposSinRegistro: [],
+    asistire: { link: SALA, texto: cfg.whatsappBot.asistire.texto, textoTodos: cfg.whatsappBot.asistire.textoTodos, todos: true, porVuelta: 2 } };
+  const b = await bot(f, opciones);
+  const sala = () => f.enviados.filter((e) => e.text.includes(SALA));
+  await b.vuelta();
+  assert.equal(sala().filter((e) => e.text.startsWith("hola 👋 te paso el link")).length, 2, "2 por vuelta a quien no lo pidió");
+  assert.equal(sala().filter((e) => e.text.startsWith("¡listo!")).map((e) => e.chatId).join(), "51900000005@c.us", "quien lo pide recibe su texto, fuera del tope de la vuelta");
+  assert.equal(b.quedan, false); // sin temporizador no se relanza sola
+  await b.vuelta();
+  await b.vuelta();
+  const quienes = sala().map((e) => e.chatId).sort();
+  assert.deepEqual(quienes, ["51900000001@c.us", "51900000004@c.us", "51900000005@c.us", "51911111111@c.us", "51922222222@c.us"]);
+  assert.ok(sala().every((e) => !/\{link\}/.test(e.text)));
+  const total = f.enviados.length;
+  b.vistos.clear();
+  await b.vuelta();
+  await b.vuelta();
+  const c = await bot(f, opciones); // otro contenedor, sin memoria
+  await c.vuelta();
+  assert.equal(f.enviados.length, total, "nadie lo recibe dos veces; ni el grupo, ni el de ventas, ni el del equipo, ni quien nunca escribió");
+  // sin «a todos», a quien no lo pide no le llega
+  const g = falso({ registrados: { "51911111111": ana } });
+  g.escribe("51911111111@c.us", "hola");
+  const g1 = await bot(g, { ahora: () => 2000000, asistire: { link: SALA } });
+  await g1.vuelta(); await g1.vuelta();
+  assert.equal(g.enviados.filter((e) => e.text.includes(SALA)).length, 0);
+});
+
+test("bot (15-dic): WHATSAPP_BOT_ASISTIRE_TODOS prende «a todos» solo en el número del aviso", async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "bot-td-"));
+  const base = { DATA_DIR: dir, MODO: "prueba", WAZEND_APIKEY: "llave", BREVO_API_KEY: "k", BREVO_LIST_ID: "45", WHATSAPP_BOT: "prendido", WAZEND_SESSION: "LakomuBot", WAZEND_SESSION_2: "LAKOMUOFI",
+    WHATSAPP_BOT_ASISTIRE_LINK: SALA, WHATSAPP_BOT_ASISTIRE_ID: "111 2222 3333", WHATSAPP_BOT_ASISTIRE_CODIGO: "9999" };
+  let app = await crearApp(base, { log: silencio, sinWorker: true });
+  assert.equal(app.bots[1].asistire.todos, false);
+  app.cerrar();
+  app = await crearApp({ ...base, WHATSAPP_BOT_ASISTIRE_TODOS: "1" }, { log: silencio, sinWorker: true });
+  assert.equal(app.bots[0].asistire, null);
+  assert.equal(app.bots[1].asistire.todos, true);
+  assert.equal(app.bots[1].asistire.porVuelta, 8);
+  assert.deepEqual(app.bots[1].asistire.pausaTodos, [6000, 12000]);
+  assert.ok(app.bots[1].asistire.textoTodos.startsWith("hola 👋 te paso el link para entrar al bootcamp camino al millón:\n" + SALA + "\n\nID de reunión: 111 2222 3333\nCódigo de acceso: 9999\n\nempezamos"), app.bots[1].asistire.textoTodos);
+  app.cerrar();
+});

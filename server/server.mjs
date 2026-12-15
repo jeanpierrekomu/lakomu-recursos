@@ -199,6 +199,10 @@ export async function crearApp(env = process.env, opciones = {}) {
   // Solo responde con WHATSAPP_BOT=prendido. Contra el baneo (Darío): pausa WHATSAPP_BOT_PAUSA (s, «20-40»),
   // WHATSAPP_BOT_POR_HORA (40 por número) y WHATSAPP_BOT_HORARIO (horas de Lima, «9-24»).
   const rango = (v, def) => { const m = String(v ?? "").match(/^\s*(\d+)\s*-\s*(\d+)\s*$/); return m && Number(m[1]) <= Number(m[2]) ? [Number(m[1]), Number(m[2])] : def; };
+  // Debajo del link de la sala, opcionales (tampoco van en el repo): WHATSAPP_BOT_ASISTIRE_ID y WHATSAPP_BOT_ASISTIRE_CODIGO, para quien entra a mano
+  const conDatosSala = (texto) => String(texto).replace("{link}", ["{link}\n",
+    String(env.WHATSAPP_BOT_ASISTIRE_ID || "").trim() && "ID de reunión: " + String(env.WHATSAPP_BOT_ASISTIRE_ID).trim(),
+    String(env.WHATSAPP_BOT_ASISTIRE_CODIGO || "").trim() && "Código de acceso: " + String(env.WHATSAPP_BOT_ASISTIRE_CODIGO).trim()].filter(Boolean).join("\n").trimEnd());
   const numerosBot = [
     { sesion: env.WAZEND_SESSION || "", firma: env.WHATSAPP_BOT_FIRMA ?? undefined, sufijo: "" }, // sin firma = «Rodrigo de la komu»; vacía = Darío
     ...(String(env.WAZEND_SESSION_2 || "").trim() ? [{ sesion: env.WAZEND_SESSION_2.trim(), firma: env.WHATSAPP_BOT_FIRMA_2 ?? "La Komu", sufijo: env.WAZEND_SESSION_2.trim() }] : []),
@@ -218,12 +222,14 @@ export async function crearApp(env = process.env, opciones = {}) {
     // Sin link, apagado. Ritmo propio: WHATSAPP_BOT_ASISTIRE_POR_HORA (300) y WHATSAPP_BOT_ASISTIRE_PAUSA (s, «4-9»).
     asistire: String(env.WHATSAPP_BOT_ASISTIRE_EN || env.WAZEND_SESSION_2 || env.WAZEND_SESSION || "").split(",").map((x) => x.trim()).includes(n.sesion)
       ? { link: env.WHATSAPP_BOT_ASISTIRE_LINK || "",
-          // Opcionales, debajo del link (tampoco van en el repo): WHATSAPP_BOT_ASISTIRE_ID y WHATSAPP_BOT_ASISTIRE_CODIGO, para quien entra a mano
-          texto: String(cfg.whatsappBot?.asistire?.texto || "¡listo! 🙌 este es tu link para entrar:\n{link}").replace("{link}", ["{link}\n",
-            String(env.WHATSAPP_BOT_ASISTIRE_ID || "").trim() && "ID de reunión: " + String(env.WHATSAPP_BOT_ASISTIRE_ID).trim(),
-            String(env.WHATSAPP_BOT_ASISTIRE_CODIGO || "").trim() && "Código de acceso: " + String(env.WHATSAPP_BOT_ASISTIRE_CODIGO).trim()].filter(Boolean).join("\n").trimEnd()),
-          porHora: Number(env.WHATSAPP_BOT_ASISTIRE_POR_HORA) || 300,
-          pausa: rango(env.WHATSAPP_BOT_ASISTIRE_PAUSA, [4, 9]).map((x) => x * 1000) } : null,
+          texto: conDatosSala(cfg.whatsappBot?.asistire?.texto || "¡listo! 🙌 este es tu link para entrar:\n{link}"),
+          porHora: Number(env.WHATSAPP_BOT_ASISTIRE_POR_HORA) || 300, pausa: rango(env.WHATSAPP_BOT_ASISTIRE_PAUSA, [4, 9]).map((x) => x * 1000),
+          // WHATSAPP_BOT_ASISTIRE_TODOS=1: también a todos los que le han escrito a ese número, aunque no hayan puesto «asistiré» (15-dic, Hugo).
+          // De a WHATSAPP_BOT_ASISTIRE_TODOS_POR_VUELTA (8) y con pausa WHATSAPP_BOT_ASISTIRE_TODOS_PAUSA (s, «6-12»).
+          todos: /^(1|si|sí|true)$/i.test(String(env.WHATSAPP_BOT_ASISTIRE_TODOS || "").trim()),
+          textoTodos: conDatosSala(cfg.whatsappBot?.asistire?.textoTodos || "hola 👋 te paso el link para entrar al bootcamp:\n{link}"),
+          porVuelta: Number(env.WHATSAPP_BOT_ASISTIRE_TODOS_POR_VUELTA) || 8,
+          pausaTodos: rango(env.WHATSAPP_BOT_ASISTIRE_TODOS_PAUSA, [6, 12]).map((x) => x * 1000) } : null,
     pausa: rango(env.WHATSAPP_BOT_PAUSA, [20, 40]).map((x) => x * 1000),
     porHora: Number(env.WHATSAPP_BOT_POR_HORA) || 40,
     horario: String(env.WHATSAPP_BOT_HORARIO || "").trim().toLowerCase() === "siempre" ? null : rango(env.WHATSAPP_BOT_HORARIO, [9, 24]),

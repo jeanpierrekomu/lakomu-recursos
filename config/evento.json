@@ -993,7 +993,9 @@
     "noResponder": ["quiero entrar a la komu"],
     "_notaAsistire": "15-dic (Hugo): Darío mandó a los grupos un aviso para escribirle «ASISTIRÉ» al 906 y recibir primero el link. El bot responde con este texto a quien escriba esa palabra, una vez por persona. {link} = WHATSAPP_BOT_ASISTIRE_LINK (variable en Dokploy; el link de la sala nunca va en este archivo). Borrador de Hugo: falta que Darío lo lea",
     "asistire": {
-      "texto": "¡listo! 🙌 aquí tienes tu link para entrar al bootcamp:\n{link}\n\nempezamos a las 8:00 p. m. (hora Lima). te recomiendo entrar desde las 7:40 p. m. porque los cupos de la sala son limitados 💪"
+      "texto": "¡listo! 🙌 aquí tienes tu link para entrar al bootcamp:\n{link}\n\nempezamos a las 8:00 p. m. (hora Lima). te recomiendo entrar desde las 7:40 p. m. porque los cupos de la sala son limitados 💪",
+      "_textoTodos": "15-dic, 6:20 p. m. (Hugo): con WHATSAPP_BOT_ASISTIRE_TODOS=1 el link va también a todos los que le han escrito a ese número aunque no hayan puesto «asistiré»; como no lo pidieron, llevan este otro texto",
+      "textoTodos": "hola 👋 te paso el link para entrar al bootcamp camino al millón:\n{link}\n\nempezamos a las 8:00 p. m. (hora Lima). te recomiendo entrar desde las 7:40 p. m. porque los cupos de la sala son limitados 💪"
     },
     "_botonEnGracias": "12-dic: apagado a pedido de Jean Pierre; en gracias queda solo «Entrar al grupo de WhatsApp». Con true vuelve a salir el botón (y su ayuda) si WHATSAPP_BOT=prendido",
     "boton": "Recibe el link de tu grupo por WhatsApp",

@@ -200,8 +200,15 @@ export class BotWhatsapp {
       texto: String(asistire.texto || "¡listo! 🙌 este es tu link para entrar:\n{link}").replace("{link}", linkSala),
       porHora: asistire.porHora > 0 ? asistire.porHora : 300,
       pausa: Array.isArray(asistire.pausa) && asistire.pausa.length === 2 ? asistire.pausa : [4000, 9000],
+      // 15-dic, 6:20 p. m. (Hugo): mandárselo también a todos los que le han escrito a este número, aunque no hayan puesto «asistiré».
+      // Va con otro texto (no lo pidieron), más despacio y de a pocos por vuelta, para atender primero a quien lo pide.
+      todos: Boolean(asistire.todos),
+      textoTodos: String(asistire.textoTodos || "hola 👋 te paso el link para entrar al bootcamp:\n{link}").replace("{link}", linkSala),
+      porVuelta: asistire.porVuelta > 0 ? asistire.porVuelta : 8,
+      pausaTodos: Array.isArray(asistire.pausaTodos) && asistire.pausaTodos.length === 2 ? asistire.pausaTodos : [6000, 12000],
     } : null;
-    if (this.asistire && !this.asistire.texto.includes(linkSala)) this.asistire.texto += "\n" + linkSala; // el texto siempre lleva el link
+    for (const k of ["texto", "textoTodos"]) if (this.asistire && !this.asistire[k].includes(linkSala)) this.asistire[k] += "\n" + linkSala; // el texto siempre lleva el link
+    this.quedan = false;           // quedó gente de «a todos» para la vuelta siguiente
     this.enviosSala = [];          // fechas de los links de la sala de la última hora
     // Frases que apagan el bot en ese chat (sin tildes ni mayúsculas): el mensaje que trae quien escribe desde la página de venta.
     // A esa persona no le toca la bienvenida del bootcamp: la atiende alguien del equipo.
@@ -404,7 +411,12 @@ export class BotWhatsapp {
     return this._vuelta()
       .then(() => { this.ultima = { fecha: new Date(this.ahora()).toISOString(), ok: true }; })
       .catch((e) => { this.ultima = { fecha: new Date(this.ahora()).toISOString(), ok: false, detalle: String(e.message || e).slice(0, 120) }; this.log.warn("whatsapp: fallo revisando chats (" + e.message + "); reintento en 1 min"); })
-      .finally(() => { this.corriendo = false; });
+      .finally(() => {
+        this.corriendo = false;
+        // «a todos»: si quedó gente por el tope de la vuelta, se sigue enseguida (antes se vuelve a mirar quién escribió «asistiré»)
+        if (this.quedan && this.timer) setTimeout(() => this.vuelta(), 2000).unref?.();
+        this.quedan = false;
+      });
   }
 
   async _vuelta() {
@@ -424,6 +436,8 @@ export class BotWhatsapp {
       if (parte.length < 300) break;
     }
     const yaVisto = new Set(); // por si una página repite chats
+    const todos = Boolean(this.asistire?.todos);
+    let sinPedir = 0;          // links mandados en esta vuelta a quien no lo pidió
     for (const c of chats) {
       if (yaVisto.has(c.id)) continue;
       yaVisto.add(c.id);
@@ -431,13 +445,18 @@ export class BotWhatsapp {
       const lm = c.lastMessage || {};
       // Lo último lo mandamos nosotros: no hay nada nuevo que responder. Salvo (15-dic) que sea la bienvenida de las últimas 24 h:
       // quien escribió «asistiré» antes de que el link de la sala estuviera puesto recibió la bienvenida, y también le toca el link.
-      const pendienteSala = lm.fromMe === true && Boolean(this.asistire) && String(lm.body || "").includes(MARCA_LINK) && this.reciente(lm.timestamp);
+      // Con «a todos» se revisan todos los chats, también los que quedaron con un mensaje nuestro.
+      const pendienteSala = lm.fromMe === true && Boolean(this.asistire) && (todos || (String(lm.body || "").includes(MARCA_LINK) && this.reciente(lm.timestamp)));
       if (lm.fromMe !== false && !pendienteSala) continue;
       const chatId = String(c.id || "");
       const v = this.vistos.get(chatId), idMsg = lm.id || lm.timestamp || lm.body;
       if (v && v.msg === idMsg && v.hasta > this.ahora()) continue; // ya revisado y sin nada que hacer
       const num = await this.numeroDeChat(chatId);
       if (!num) continue;
+      if (pendienteSala && todos) { // sin pedir el chat: quien ya la tiene, o el tope de esta vuelta
+        if (this.datos.hechos[hash(num)]?.z === this.asistire.id) continue;
+        if (sinPedir >= this.asistire.porVuelta) { this.quedan = true; continue; }
+      }
       const nada = () => this.vistos.set(chatId, { msg: idMsg, hasta: this.ahora() + 10 * 60000 });
       const msgs = (await this.mensajes(chatId)).slice().sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
       if (this.noResponder.length && msgs.some((m) => !m.fromMe && this.noResponder.some((f) => sinTildes(m.body).includes(f)))) {
@@ -449,23 +468,28 @@ export class BotWhatsapp {
       // «asistiré»: el link de la sala, una vez por persona (esté registrada o no: no se consulta Brevo, así sale más rápido)
       const hz = hash(num);
       const tieneSala = Boolean(this.asistire) && (this.datos.hechos[hz]?.z === this.asistire.id || nuestro(this.asistire.link).length > 0);
-      if (this.asistire && !tieneSala && msgs.some((m) => !m.fromMe && pideAsistir(m.body))) {
+      const pide = Boolean(this.asistire) && msgs.some((m) => !m.fromMe && pideAsistir(m.body));
+      const aTodos = todos && !pide && msgs.some((m) => !m.fromMe) && !this.excluidoNum(num); // le escribió alguna vez a este número
+      if (this.asistire && !tieneSala && (pide || aTodos)) {
         if (!this.conCupoSala()) continue; // tope de la hora: le toca en una vuelta siguiente
+        if (aTodos && sinPedir >= this.asistire.porVuelta) { this.quedan = true; continue; }
         if ((this.fallos.get(num) || 0) >= 5) { nada(); continue; }
         try {
-          const r = await this.mandar(num, this.asistire.texto, this.asistire.link);
+          const r = await this.mandar(num, aTodos ? this.asistire.textoTodos : this.asistire.texto, this.asistire.link);
+          if (aTodos) sinPedir++;
           if (r !== "ya_estaba") this.enviosSala.push(this.ahora());
           this.fallos.delete(num);
           const hecho = this.datos.hechos[hz] || (this.datos.hechos[hz] = {});
           if (hecho.z !== this.asistire.id) this.datos.salas = (this.datos.salas || 0) + 1;
           hecho.z = this.asistire.id;
           await this.guardar();
-          this.log.info(`whatsapp: ${this.wz.sesion}: link de la sala → …${num.slice(-4)} (${r})`);
+          this.log.info(`whatsapp: ${this.wz.sesion}: link de la sala${aTodos ? " (a todos)" : ""} → …${num.slice(-4)} (${r})`);
         } catch (e) {
           this.fallos.set(num, (this.fallos.get(num) || 0) + 1);
           this.log.warn(`whatsapp: no salió el link de la sala a …${num.slice(-4)} (intento ${this.fallos.get(num)}/5): ${e.message}`);
         }
-        await this.dormir(this.asistire.pausa[0] + Math.random() * (this.asistire.pausa[1] - this.asistire.pausa[0]));
+        const pz = aTodos ? this.asistire.pausaTodos : this.asistire.pausa;
+        await this.dormir(pz[0] + Math.random() * (pz[1] - pz[0]));
         continue;
       }
       if (pendienteSala) { this.vistos.set(chatId, { msg: idMsg, hasta: this.ahora() + 6 * 3600000 }); continue; } // no pidió la sala: nada más que hacer
