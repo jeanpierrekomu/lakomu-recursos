@@ -1167,11 +1167,13 @@
     "preguntas": [
       {
         "p": "¿Qué pasa después de pagar?",
-        "r": "Te llega un correo al correo con el que pagaste, con el botón para crear tu contraseña. Con tu correo y esa contraseña entras a la zona de miembros de La Komu: ahí están tus clases, el reto y tus beneficios"
+        "r": "Te llega un correo al correo con el que pagaste, con el botón para crear tu contraseña. Con tu correo y esa contraseña entras a la zona de miembros de La Komu: ahí están tus clases, el reto y tus beneficios",
+        "rPronto": "Te llega la confirmación al correo con el que pagaste: tu lugar queda asegurado. La próxima semana abrimos la zona de miembros de La Komu y te llega a ese mismo correo el botón para crear tu contraseña: ahí van a estar tus clases, el reto y tus beneficios"
       },
       {
         "p": "¿Cómo funcionan las cuotas?",
         "r": "Pagas la primera hoy y entras de inmediato. Las siguientes se cobran solas a la misma tarjeta, una por mes. Si una cuota no se paga, tu acceso se pausa hasta que la pagues",
+        "rPronto": "Pagas la primera hoy y tu lugar queda asegurado. Las siguientes se cobran solas a la misma tarjeta, una por mes. Si una cuota no se paga, tu acceso se pausa hasta que la pagues",
         "si": "planes",
         "ver": "cuotas"
       },
@@ -1207,6 +1209,41 @@
     "cerrado": {
       "titulo": "La oferta del bootcamp ya cerró",
       "texto": "Los cupos se cerraron el lunes 21 de diciembre. Si quieres saber cuándo se abre el próximo grupo, escríbenos"
+    },
+    "pronto": {
+      "_nota": "Con MIEMBROS_ACCESO_PRONTO=1 en el servidor: se vende, pero la zona de miembros abre después (15-dic, pedido de Hugo: el acceso se da la otra semana). Estos textos reemplazan a «pasos» y a «listo», las preguntas usan su «rPronto» y al pagar llega este correo (sin link) en vez del de crear la contraseña. Al abrir: quitar la variable, Deploy y mandar el acceso a cada comprador desde /admin › Miembros («Reenviar correo»). Borrador de Hugo: falta que Rodrigo lo lea",
+      "pasos": [
+        {
+          "titulo": "Pagas aquí",
+          "texto": "Con tarjeta, en un minuto"
+        },
+        {
+          "titulo": "Te confirmamos por correo",
+          "texto": "Al correo con el que pagaste: tu lugar queda asegurado"
+        },
+        {
+          "titulo": "Entras la próxima semana",
+          "texto": "Abrimos la plataforma y te llega el botón para crear tu contraseña"
+        }
+      ],
+      "listo": {
+        "titulo": "¡Bienvenido a La Komu!",
+        "texto": "Tu pago ya está y tu lugar quedó asegurado",
+        "pasos": [
+          "Te llega la confirmación al correo con el que pagaste. Revisa también spam y promociones",
+          "La próxima semana abrimos la plataforma de miembros: ese día te llega a ese mismo correo el botón para crear tu contraseña y entrar",
+          "¿Tienes una duda? Escríbenos a team@lakomu.org"
+        ],
+        "boton": ""
+      },
+      "correo": {
+        "asunto": "Tu lugar en La Komu está confirmado",
+        "parrafos": [
+          "Recibimos tu pago: ya eres parte de La Komu por un año.",
+          "La próxima semana abrimos nuestra plataforma de miembros. Ese día te llega a este mismo correo el botón para crear tu contraseña y entrar a tus clases, tu reto y tus beneficios.",
+          "Por ahora no tienes que hacer nada más. Si tienes una duda, escríbenos a team@lakomu.org."
+        ]
+      }
     },
     "listo": {
       "titulo": "¡Bienvenido a La Komu!",

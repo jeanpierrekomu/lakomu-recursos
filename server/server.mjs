@@ -19,7 +19,7 @@ import { BotWhatsapp } from "./whatsapp.mjs";
 import { Visitas, contactosDeLista, totalDeLista, resumen, diaLima, PERIODOS, fichas } from "./metricas.mjs";
 import { Vip, cobrosVip, verificarWhop, leerPago, marcarBrevo, crearCheckout } from "./vip.mjs";
 import { planesOferta, horasOferta, estadoOferta, cuposTomados, cobroOferta } from "./oferta.mjs";
-import { Miembros, NIVELES, nivelValido, normCorreo, archivoValido, mandarAcceso, cookieSesion, claveMala } from "./miembros.mjs";
+import { Miembros, NIVELES, nivelValido, normCorreo, archivoValido, mandarAcceso, mandarConfirmacion, cookieSesion, claveMala } from "./miembros.mjs";
 import { Juego, RANGOS, nombreCorto, KASAS } from "./juego.mjs";
 import { Crm, ESTADOS as ESTADOS_CRM } from "./crm.mjs";
 
@@ -502,8 +502,9 @@ export async function crearApp(env = process.env, opciones = {}) {
           await miembros.anotar({ tipo: "alta", correo: x.correo, nombre: String(u.name || u.username || "").slice(0, 120), nivel: "premium", origen: "whop", pago: x.pago, plan: x.plan, monto: x.monto, moneda: x.moneda });
           log.info?.(`membresía: ${yaPagaba ? "otra cuota" : vuelve ? "pagó la cuota vencida y vuelve a entrar" : "alta"} por Whop (${x.pago}, ${x.monto ?? "?"} ${x.moneda})`);
           if (!yaPagaba) {
-            const r = await enviarAcceso(miembros.get(x.correo), !vuelve, vuelve);
-            if (r !== "ok") log.warn?.(`membresía ${x.pago}: no salió el correo ${vuelve ? "con su link" : "de bienvenida"} (${r}); reenviarlo desde el panel`);
+            // la zona de miembros todavía no abre: al comprador le llega la confirmación, sin link; su acceso se le manda al abrir (desde el panel)
+            const r = accesoPronto ? await enviarConfirmacion(miembros.get(x.correo)) : await enviarAcceso(miembros.get(x.correo), !vuelve, vuelve);
+            if (r !== "ok") log.warn?.(`membresía ${x.pago}: no salió el correo ${accesoPronto ? "de confirmación" : vuelve ? "con su link" : "de bienvenida"} (${r}); ${accesoPronto ? "avisarle a mano" : "reenviarlo desde el panel"}`);
           }
         }
         await vip.anotar({ tipo: "aviso", aviso });
@@ -630,6 +631,18 @@ export async function crearApp(env = process.env, opciones = {}) {
   const BIENVENIDA_MIN = 7 * 1440; // el link del correo de bienvenida vale 7 días; el que se pide en la página, 30 minutos
   const pedidosEnlace = new Map(); // correo → última vez que se pidió (un correo por minuto)
   /** El correo con el botón «Crear mi contraseña». `vuelve`: pagó la cuota que debía; si ya tiene contraseña, el botón solo lo lleva a entrar. */
+  // MIEMBROS_ACCESO_PRONTO=1: se vende, pero la zona de miembros se abre después (15-dic, pedido de Hugo: el acceso se da la otra semana).
+  // Quien paga recibe una confirmación sin link y la página de venta no promete entrar al toque. Los correos que manda el equipo desde el panel
+  // («Reenviar correo», «Link») siguen llevando el acceso: con eso se abre a cada comprador cuando toque. Para abrir: quitar la variable y Deploy.
+  const accesoPronto = /^(1|si|sí|true)$/i.test(String(env.MIEMBROS_ACCESO_PRONTO || "").trim());
+  async function enviarConfirmacion(m) {
+    if (!brevoMiembros.remitente || !brevoMiembros.apiKey) {
+      if (!produccion) log.info?.(`[modo prueba] confirmación de compra para ${m.correo} (sin link: la zona de miembros abre después)`);
+      return "no";
+    }
+    const r = await mandarConfirmacion({ correo: m.correo, nombre: m.nombre }, cfg.oferta?.pronto?.correo, brevoMiembros, opciones.fetchImpl);
+    return r === "reintentar" ? mandarConfirmacion({ correo: m.correo, nombre: m.nombre }, cfg.oferta?.pronto?.correo, brevoMiembros, opciones.fetchImpl) : r;
+  }
   async function enviarAcceso(m, bienvenida, vuelve = false) {
     const minutos = bienvenida || vuelve ? BIENVENIDA_MIN : 30;
     const tiene = miembros.tieneClave(m.correo);
@@ -908,7 +921,7 @@ export async function crearApp(env = process.env, opciones = {}) {
     if (p === "/api/admin/miembros") {
       if (req.method === "GET") {
         const a = await miembros.archivos();
-        return jsonGzip(req, res, 200, { ok: true, miembros: miembros.lista().map(ficha), conteo: miembros.contar(), oferta: ofertaActiva ? ofertaResumen() : null, cursos: miembros.catalogo.cursos.length, archivos: a.archivos.length, faltan: a.faltan.length, correoActivo: Boolean(brevoMiembros.remitente && brevoMiembros.apiKey), whop: membresiaWhop.size > 0 });
+        return jsonGzip(req, res, 200, { ok: true, miembros: miembros.lista().map(ficha), conteo: miembros.contar(), oferta: ofertaActiva ? ofertaResumen() : null, accesoPronto, cursos: miembros.catalogo.cursos.length, archivos: a.archivos.length, faltan: a.faltan.length, correoActivo: Boolean(brevoMiembros.remitente && brevoMiembros.apiKey), whop: membresiaWhop.size > 0 });
       }
       if (req.method !== "POST") return json(res, 405, { ok: false });
       let b;

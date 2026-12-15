@@ -390,6 +390,46 @@ export function correoAcceso({ nombre, link, bienvenida, minutos, tiene, vuelve 
   return { asunto, texto, html };
 }
 
+/**
+ * Correo de confirmación de la compra cuando la zona de miembros todavía no abre (MIEMBROS_ACCESO_PRONTO):
+ * no lleva ningún link; el botón para crear la contraseña se le manda cuando se abra. Textos en config › oferta.pronto.correo.
+ */
+export function correoConfirmacion({ nombre }, t = {}) {
+  const hola = nombre ? `Hola, ${String(nombre).split(/\s+/)[0]}` : "Hola";
+  const asunto = t.asunto || "Tu lugar en La Komu está confirmado";
+  const parrafos = [].concat(t.parrafos || ["Recibimos tu pago: ya eres parte de La Komu.", "Muy pronto abrimos la plataforma de miembros. Ese día te llega a este mismo correo el botón para crear tu contraseña y entrar."]).map(String).filter(Boolean);
+  const texto = `${hola}:\n\n${parrafos.join("\n\n")}\n\nLa Komu`;
+  const html = `<!doctype html><html lang="es"><body style="margin:0;background:#F5E6C8;font-family:Arial,Helvetica,sans-serif;color:#101130">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 16px">
+<table role="presentation" width="100%" style="max-width:520px;background:#FFF7E6;border:1px solid rgba(16,17,48,.15)" cellpadding="0" cellspacing="0"><tr><td style="padding:32px 28px">
+<p style="margin:0 0 8px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#6b6c8a">La Komu · miembros</p>
+<p style="margin:0 0 16px;font-size:18px">${esc(hola)}:</p>
+${parrafos.map((p) => `<p style="margin:0 0 14px;font-size:16px;line-height:1.5">${esc(p)}</p>`).join("\n")}
+<p style="margin:16px 0 0;font-size:15px;color:#3b3c5c">La Komu</p>
+</td></tr></table></td></tr></table></body></html>`;
+  return { asunto, texto, html };
+}
+
+/** Manda la confirmación de la compra por Brevo. "ok", "reintentar" o "no". */
+export async function mandarConfirmacion({ correo, nombre }, textos, brevo, fetchImpl = fetch) {
+  if (!brevo?.apiKey || !brevo?.remitente) return "no";
+  const m = correoConfirmacion({ nombre }, textos);
+  try {
+    const r = await fetchImpl(brevo.apiUrl.replace(/\/$/, "") + "/smtp/email", {
+      method: "POST",
+      headers: { "api-key": brevo.apiKey, "content-type": "application/json", accept: "application/json" },
+      body: JSON.stringify({
+        sender: brevo.remitente, ...(brevo.responder ? { replyTo: { email: brevo.responder } } : {}),
+        to: [{ email: correo, ...(nombre ? { name: nombre } : {}) }],
+        subject: m.asunto, htmlContent: m.html, textContent: m.texto, tags: ["lakomu-miembros", "confirmacion"],
+      }),
+      signal: AbortSignal.timeout(10000),
+    });
+    if (r.status < 300) return "ok";
+    return r.status >= 500 || r.status === 429 ? "reintentar" : "no";
+  } catch { return "reintentar"; }
+}
+
 /** Manda el correo por Brevo. "ok", "reintentar" o "no". */
 export async function mandarAcceso({ correo, nombre, link, bienvenida, minutos, tiene, vuelve }, brevo, fetchImpl = fetch) {
   if (!brevo?.apiKey || !brevo?.remitente) return "no";

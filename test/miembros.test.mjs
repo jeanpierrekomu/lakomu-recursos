@@ -724,3 +724,52 @@ test("el correo de bienvenida al pagar trae el botón para crear la contraseña,
     assert.equal((await fetch(base + "/api/miembros/yo", { headers: { cookie } })).status, 200);
   } finally { app.cerrar(); }
 });
+
+test("MIEMBROS_ACCESO_PRONTO: se vende pero la zona de miembros abre después; quien paga recibe la confirmación sin link y la página de venta no promete entrar al toque", async () => {
+  const { base, admin, correos, app } = await levantar({ MEMBRESIA_WHOP: "prod_MEMB,plan_UNO", MEMBRESIA_LINK: "plan_UNO", MEMBRESIA_LINK_2: "plan_DOS", MIEMBROS_ACCESO_PRONTO: "1" });
+  try {
+    await subirTodo(admin);
+    const ts = String(Math.floor(Date.now() / 1000));
+    const aviso = (id, data) => { const cuerpo = JSON.stringify({ type: "payment.succeeded", data }); return fetch(base + "/api/whop", { method: "POST", headers: { "webhook-id": id, "webhook-timestamp": ts, "webhook-signature": "v1," + firmaWhop(SECRETO, id, ts, cuerpo), "content-type": "application/json" }, body: cuerpo }); };
+    // el aviso real puede traer solo el plan (sin producto): también cuenta
+    const r = await (await aviso("msg_pr1", { id: "pay_PR1", plan: { id: "plan_UNO" }, customer_email: "lia@z.com", user: { name: "Lía Paz" }, usd_total: 300 })).json();
+    assert.equal(r.membresia, true);
+    assert.equal(correos.length, 1);
+    assert.equal(correos[0].to[0].email, "lia@z.com");
+    assert.match(correos[0].subject, /confirmado/);
+    assert.match(correos[0].htmlContent, /Hola, Lía/);
+    assert.match(correos[0].textContent, /próxima semana/);
+    assert.doesNotMatch(correos[0].htmlContent + correos[0].textContent, /href=|crear=|entrar\/\?t=|contraseña con este botón/, "sin link ni botón");
+    assert.deepEqual(correos[0].tags, ["lakomu-miembros", "confirmacion"]);
+    // igual queda como miembro y ocupa su cupo: el acceso se le manda después
+    const lista = (await (await admin("/api/admin/miembros")).json());
+    assert.equal(lista.accesoPronto, true);
+    assert.equal(lista.miembros.find((m) => m.correo === "lia@z.com").origen, "whop");
+    assert.equal((await (await fetch(base + "/api/oferta")).json()).tomados, 1);
+    // la página de venta y la de «pago listo»
+    const venta = await (await fetch(base + "/unete/")).text();
+    assert.match(venta, /Entras la próxima semana/);
+    assert.doesNotMatch(venta, /Creas tu contraseña|<b>Entras a la aldea<\/b>/); // los pasos de «cómo entras»
+    assert.match(venta, /tu lugar queda asegurado\. La próxima semana abrimos/);
+    assert.doesNotMatch(venta, /entras de inmediato/);
+    const listo = await (await fetch(base + "/unete/listo/")).text();
+    assert.match(listo, /tu lugar quedó asegurado/);
+    assert.doesNotMatch(listo, /href="\/miembros\/"/, "sin botón para entrar");
+    // cuando toque abrirle, el equipo le manda el acceso desde el panel: ese sí lleva el botón para crear la contraseña
+    const e = await (await admin("/api/admin/miembros", { method: "POST", body: JSON.stringify({ accion: "enviar", correo: "lia@z.com" }) })).json();
+    assert.equal(e.enviado, "ok");
+    assert.equal(correos.length, 2);
+    assert.match(correos[1].htmlContent, /crear=/);
+    assert.match(correos[1].subject, /crea tu contraseña/i);
+  } finally { app.cerrar(); }
+});
+
+test("sin MIEMBROS_ACCESO_PRONTO todo sigue igual: la página de venta promete entrar al pagar y «pago listo» tiene su botón", async () => {
+  const { base, app } = await levantar({ MEMBRESIA_WHOP: "prod_MEMB", MEMBRESIA_LINK: "plan_UNO" });
+  try {
+    const venta = await (await fetch(base + "/unete/")).text();
+    assert.match(venta, /Creas tu contraseña/);
+    assert.doesNotMatch(venta, /Entras la próxima semana|tu lugar queda asegurado/);
+    assert.match(await (await fetch(base + "/unete/listo/")).text(), /<a class="btn grande" href="\/miembros\/">Entrar a la aldea<\/a>/);
+  } finally { app.cerrar(); }
+});

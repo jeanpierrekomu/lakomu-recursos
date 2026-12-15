@@ -543,7 +543,9 @@ export function ofertaPlanCtx(plan) {
 /** La página de venta de la oferta (/unete/) y su página de vuelta: textos de config/evento.json › oferta, ya armados en HTML. */
 const ICONO_OFERTA = { komu: "🏘️", vivo: "🎥", reto: "🏁", llamada: "📞", chocolatada: "☕", marketplace: "🛍️" };
 export function ofertaCtx(cfg, env) {
-  const o = cfg.oferta || {};
+  // MIEMBROS_ACCESO_PRONTO: la zona de miembros abre después de la venta; los textos que hablan de entrar al toque usan su versión de oferta.pronto
+  const pronto = /^(1|si|sí|true)$/i.test(String(env?.MIEMBROS_ACCESO_PRONTO || "").trim()) ? cfg.oferta?.pronto || {} : null;
+  const o = { ...(cfg.oferta || {}), ...(pronto ? { ...(pronto.pasos ? { pasos: pronto.pasos } : {}), ...(pronto.listo ? { listo: { ...(cfg.oferta?.listo || {}), ...pronto.listo } } : {}) } : {}) };
   const pub = ofertaPublica(cfg, env);
   const ico = (i) => (i === "pablo" ? `<img src="/assets/img/logo-pablo.webp" alt="" width="34" height="34" loading="lazy" decoding="async">` : `<span aria-hidden="true">${ICONO_OFERTA[i] || "⭐"}</span>`);
   const preguntas = (o.preguntas || []).filter((q) => !q.si || (q.si === "cuotas" && pub?.cuotas) || (q.si === "planes" && (pub?.planes || []).length > 1));
@@ -575,12 +577,13 @@ export function ofertaCtx(cfg, env) {
     ofPasosTitulo: o.pasosTitulo || "",
     ofPasosHtml: (o.pasos || []).map((p, i) => `<li><span class="of-n">${i + 1}</span><div><b>${esc(p.titulo)}</b><p>${esc(p.texto)}</p></div></li>`).join(""),
     // «ver»: la pregunta es solo para el link de 1 pago ("pago") o solo para los de cuotas ("cuotas"); estas nacen ocultas y las muestra la página
-    ofPreguntasHtml: preguntas.map((q) => `<details${q.ver === "pago" || q.ver === "cuotas" ? ` data-ver="${q.ver}"${q.ver === "cuotas" ? " hidden" : ""}` : ""}><summary>${esc(q.p)}</summary><p>${esc(q.r)}</p></details>`).join(""),
+    ofPreguntasHtml: preguntas.map((q) => `<details${q.ver === "pago" || q.ver === "cuotas" ? ` data-ver="${q.ver}"${q.ver === "cuotas" ? " hidden" : ""}` : ""}><summary>${esc(q.p)}</summary><p>${esc(pronto && q.rPronto ? q.rPronto : q.r)}</p></details>`).join(""),
     ofAntesTitulo: o.antes?.titulo || "", ofAntesTexto: o.antes?.texto || "",
     ofCerradoTitulo: o.cerrado?.titulo || "", ofCerradoTexto: o.cerrado?.texto || "",
     ofListoTitulo: o.listo?.titulo || "¡Listo!", ofListoTexto: o.listo?.texto || "",
     ofListoPasos: (o.listo?.pasos || []).map((t) => `<li>${esc(t)}</li>`).join(""),
-    ofListoBoton: o.listo?.boton || "Entrar",
+    // sin botón cuando la zona de miembros todavía no abre (listo.boton vacío)
+    ofListoBotonHtml: o.listo?.boton === "" ? "" : `<div class="botones vip-botones"><a class="btn grande" href="/miembros/">${esc(o.listo?.boton || "Entrar")}</a></div>`,
     ofListoFallo: o.listo?.fallo || "El pago no se completó",
   };
 }
