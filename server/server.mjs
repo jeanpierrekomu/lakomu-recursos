@@ -18,6 +18,7 @@ import { Recordatorios } from "./recordatorio.mjs";
 import { BotWhatsapp } from "./whatsapp.mjs";
 import { Visitas, contactosDeLista, totalDeLista, resumen, diaLima, PERIODOS, fichas } from "./metricas.mjs";
 import { Vip, cobrosVip, verificarWhop, leerPago, marcarBrevo, crearCheckout } from "./vip.mjs";
+import { Crm, ESTADOS as ESTADOS_CRM } from "./crm.mjs";
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const TIPOS = { ".jpeg": "image/jpeg", ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".json": "application/json", ".svg": "image/svg+xml", ".webp": "image/webp", ".jpg": "image/jpeg", ".png": "image/png", ".woff2": "font/woff2", ".ics": "text/calendar; charset=utf-8", ".txt": "text/plain; charset=utf-8", ".ico": "image/x-icon",
@@ -162,6 +163,9 @@ export async function crearApp(env = process.env, opciones = {}) {
   // Pase VIP: pagos que avisa Whop (webhook) y el cobro de cada kasa (VIP_WHOP_<KASA>).
   const vip = new Vip({ dir: env.DATA_DIR || path.join(RAIZ, "data"), log });
   await vip.iniciar();
+  // CRM del panel: el seguimiento de cada registrado (estado, próximo contacto y nota).
+  const crm = new Crm({ dir: env.DATA_DIR || path.join(RAIZ, "data"), log, ahora: () => (opciones.ahora ? opciones.ahora() : Date.now()) });
+  await crm.iniciar();
   if (!opciones.sinWorker) cola.arrancar();
   // Correo «te falta un paso» para el registro a medias. Se apaga sin RECORDATORIO_REMITENTE.
   const remitente = String(env.RECORDATORIO_REMITENTE || "").trim();
@@ -674,6 +678,20 @@ export async function crearApp(env = process.env, opciones = {}) {
         // null: no hay lista de incompletos configurada
         aMedias: cola.brevo.listIdIncompletos ? fichas(medias || [], { ...cfgF, attrFecha: null, aparte: ya }) : null,
       });
+    }
+    // CRM: se lee con GET y se guarda con POST {correo, estado, sigue, nota}. Con la misma clave del panel.
+    if (p === "/api/admin/crm") {
+      { const a = autorizado(req); if (a !== true) return rechazoAdmin(res, a); }
+      if (req.method === "POST") {
+        let body;
+        try { body = JSON.parse((await leerCuerpo(req, 4096)) || "{}"); } catch (e) { if (e.status === 413) cortar(req, res); return json(res, e.status || 400, { ok: false }); }
+        const ficha = await crm.guardar(body);
+        if (!ficha) return json(res, 400, { ok: false, error: "No se pudo guardar: revisa el estado y la fecha." });
+        return json(res, 200, { ok: true, ficha });
+      }
+      if (req.method !== "GET") return json(res, 405, { ok: false });
+      await crm.refrescar();
+      return jsonGzip(req, res, 200, { ok: true, estados: ESTADOS_CRM, fichas: crm.todas() });
     }
     if (p === "/api/admin/respuestas") {
       { const a = autorizado(req); if (a !== true) return rechazoAdmin(res, a); }
