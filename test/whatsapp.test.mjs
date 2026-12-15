@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { BotWhatsapp, nombreCorregido, genero, esSi, linkGrupo, textoBienvenida, textoRecuperado, mensaje2, MARCA_BIENVENIDA, MARCA_LINK, MARCA_RECUP, MARCA2 } from "../server/whatsapp.mjs";
+import { BotWhatsapp, pideAsistir, nombreCorregido, genero, esSi, linkGrupo, textoBienvenida, textoRecuperado, mensaje2, MARCA_BIENVENIDA, MARCA_LINK, MARCA_RECUP, MARCA2 } from "../server/whatsapp.mjs";
 import { botWhatsapp, mensajeBot } from "../server/render.mjs";
 import { crearApp } from "../server/server.mjs";
 
@@ -385,4 +385,135 @@ test("bot (14-dic): a quien escribe desde la página de venta no le responde (lo
   b.vistos.clear();
   await b.vuelta();
   assert.equal(f.enviados.filter((e) => e.chatId === "51911111111@c.us").length, 0);
+});
+
+const SALA = "https://zoom.test/j/123456?pwd=abc"; // inventado: el link real va por variable, nunca en el repo
+
+test("bot (15-dic): «asistiré» se reconoce con o sin tilde, en mayúsculas o dentro de una frase", () => {
+  for (const t of ["asistiré", "ASISTIRÉ", "Asistire", "asistiré 🙌", "hola, sí asistiré!", "voy a asistir", "ASISTIRE"]) assert.equal(pideAsistir(t), true, t);
+  for (const t of ["hola", "sí", "quiero entrar a la komu", "", null, "desistiré"]) assert.equal(pideAsistir(t), false, String(t));
+});
+
+test("bot (15-dic): a quien escribe «asistiré» le manda el link de la sala, una sola vez, esté o no registrado", async () => {
+  const cfg = JSON.parse(await fs.readFile(new URL("../config/evento.json", import.meta.url), "utf8"));
+  assert.ok(cfg.whatsappBot.asistire.texto.includes("{link}"));
+  assert.doesNotMatch(JSON.stringify(cfg.whatsappBot), /zoom\.us|meet\.google/, "el link de la sala no va en el repo");
+  const f = falso({ registrados: { "51911111111": ana, "51922222222": beto } });
+  f.escribe("51911111111@c.us", "asistiré");            // registrada, sin bienvenida todavía
+  f.escribe("51900000009@c.us", "ASISTIRE");            // no registrado
+  f.escribe("51922222222@c.us", "hola");                // no lo pidió: su bienvenida de siempre
+  const b = await bot(f, { asistire: { link: SALA, texto: cfg.whatsappBot.asistire.texto } });
+  await b.vuelta();
+  const a = (chat) => f.enviados.filter((e) => e.chatId === chat);
+  assert.equal(a("51911111111@c.us").length, 1);
+  assert.ok(a("51911111111@c.us")[0].text.includes(SALA));
+  assert.doesNotMatch(a("51911111111@c.us")[0].text, /\{link\}|chat\.whatsapp|\/grupo\//);
+  assert.equal(a("51900000009@c.us").length, 1);
+  assert.ok(a("51900000009@c.us")[0].text.includes(SALA));
+  assert.equal(a("51922222222@c.us").length, 1);
+  assert.ok(a("51922222222@c.us")[0].text.includes(MARCA_LINK));
+  assert.ok(!a("51922222222@c.us")[0].text.includes(SALA));
+  assert.equal(b.estado().salas, 2);
+  // vuelven a escribir: ni el link otra vez, ni la bienvenida del grupo encima, ni la tarea por decir «sí»
+  f.escribe("51911111111@c.us", "gracias");
+  f.escribe("51911111111@c.us", "sí asistiré");
+  f.escribe("51900000009@c.us", "asistiré");
+  b.vistos.clear();
+  await b.vuelta();
+  assert.equal(f.enviados.length, 3);
+  // otro contenedor (sin memoria) tampoco repite: lo ve en el chat
+  const c = await bot(f, { asistire: { link: SALA } });
+  f.escribe("51900000009@c.us", "asistire");
+  await c.vuelta();
+  assert.equal(f.enviados.length, 3);
+  // quien ya tenía la bienvenida y dice «sí asistiré» recibe la sala y no la tarea
+  f.escribe("51922222222@c.us", "sí asistiré");
+  b.vistos.clear();
+  await b.vuelta();
+  assert.equal(a("51922222222@c.us").length, 2);
+  assert.ok(a("51922222222@c.us")[1].text.includes(SALA));
+  f.escribe("51922222222@c.us", "gracias");
+  b.vistos.clear();
+  await b.vuelta();
+  assert.equal(a("51922222222@c.us").length, 2, "«sí asistiré» no es el «sí» de la tarea");
+  f.escribe("51922222222@c.us", "sí");
+  b.vistos.clear();
+  await b.vuelta();
+  assert.ok(a("51922222222@c.us")[2].text.includes(MARCA2), "un «sí» normal sigue trayendo la tarea");
+});
+
+test("bot (15-dic): el link de la sala tiene su propio tope por hora y no gasta el de las bienvenidas; otra noche, otro link", async () => {
+  const f = falso({ registrados: { "51922222222": beto } });
+  for (let i = 1; i <= 5; i++) f.escribe(`5190000010${i}@c.us`, "asistiré");
+  f.escribe("51922222222@c.us", "hola");
+  let hora = Date.parse("2026-12-15T18:00:00-05:00");
+  const b = await bot(f, { ahora: () => hora, porHora: 1, asistire: { link: SALA, porHora: 3 } });
+  await b.vuelta();
+  const conSala = () => f.enviados.filter((e) => e.text.includes(SALA)).length;
+  assert.equal(conSala(), 3, "tope de 3 por hora para la sala");
+  assert.equal(f.enviados.filter((e) => e.text.includes(MARCA_LINK)).length, 1, "la bienvenida salió con su propio tope");
+  await b.vuelta();
+  assert.equal(conSala(), 3);
+  hora += 3600001;
+  await b.vuelta();
+  assert.equal(conSala(), 5, "a la hora siguiente salen los que faltaban");
+  // noche 2: cambia el link y quien vuelve a escribir recibe el nuevo
+  const SALA2 = "https://zoom.test/j/999";
+  const d = await bot(f, { ahora: () => hora, asistire: { link: SALA2 } });
+  f.escribe("51900000101@c.us", "asistiré");
+  await d.vuelta();
+  assert.equal(f.enviados.filter((e) => e.chatId === "51900000101@c.us" && e.text.includes(SALA2)).length, 1);
+});
+
+test("bot (15-dic): sin WHATSAPP_BOT_ASISTIRE_LINK no cambia nada; con él, solo responde el 2.º número (el 906)", async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "bot-as-"));
+  const base = { DATA_DIR: dir, MODO: "prueba", WAZEND_APIKEY: "llave", BREVO_API_KEY: "k", BREVO_LIST_ID: "45", WHATSAPP_BOT: "prendido", WAZEND_SESSION: "LakomuBot", WAZEND_SESSION_2: "LAKOMUOFI" };
+  let app = await crearApp(base, { log: silencio, sinWorker: true });
+  assert.equal(app.bots[0].asistire, null);
+  assert.equal(app.bots[1].asistire, null);
+  assert.equal("salas" in app.bots[1].estado(), false);
+  app.cerrar();
+  app = await crearApp({ ...base, WHATSAPP_BOT_ASISTIRE_LINK: "http://sin-https.test/x" }, { log: silencio, sinWorker: true });
+  assert.equal(app.bots[1].asistire, null, "un link que no es https no se manda");
+  app.cerrar();
+  app = await crearApp({ ...base, WHATSAPP_BOT_ASISTIRE_LINK: SALA }, { log: silencio, sinWorker: true });
+  assert.equal(app.bots[0].asistire, null);
+  assert.equal(app.bots[1].asistire.link, SALA);
+  assert.ok(app.bots[1].asistire.texto.includes(SALA) && !app.bots[1].asistire.texto.includes("{link}"));
+  assert.equal(app.bots[1].asistire.porHora, 300);
+  assert.deepEqual(app.bots[1].asistire.pausa, [4000, 9000]);
+  assert.equal(app.bots[1].estado().salas, 0);
+  const salud = JSON.stringify(app.bots.map((x) => x.estado()));
+  assert.ok(!salud.includes("zoom.test"), "/healthz no muestra el link");
+  app.cerrar();
+  app = await crearApp({ ...base, WHATSAPP_BOT_ASISTIRE_LINK: SALA, WHATSAPP_BOT_ASISTIRE_EN: "LakomuBot,LAKOMUOFI", WHATSAPP_BOT_ASISTIRE_POR_HORA: "120", WHATSAPP_BOT_ASISTIRE_PAUSA: "8-15" }, { log: silencio, sinWorker: true });
+  assert.equal(app.bots[0].asistire.porHora, 120);
+  assert.deepEqual(app.bots[1].asistire.pausa, [8000, 15000]);
+  app.cerrar();
+});
+
+test("bot (15-dic): quien escribió «asistiré» antes de que hubiera link (y recibió la bienvenida) también recibe la sala", async () => {
+  const f = falso({ registrados: { "51911111111": ana, "51922222222": beto } });
+  f.escribe("51911111111@c.us", "asistiré");
+  f.escribe("51922222222@c.us", "hola");
+  const antes = await bot(f, { ahora: () => 2000000 });        // todavía sin link: los dos reciben la bienvenida
+  await antes.vuelta();
+  assert.equal(f.enviados.length, 2);
+  assert.ok(f.enviados.every((e) => e.text.includes(MARCA_LINK)));
+  const b = await bot(f, { ahora: () => 2000000, asistire: { link: SALA } }); // se pone el link
+  await b.vuelta();
+  const con = f.enviados.filter((e) => e.text.includes(SALA));
+  assert.deepEqual(con.map((e) => e.chatId), ["51911111111@c.us"], "solo a quien lo pidió");
+  await b.vuelta();
+  b.vistos.clear();
+  await b.vuelta();
+  assert.equal(f.enviados.length, 3, "no repite");
+  // una bienvenida de hace más de un día ya no se revisa
+  const g = falso({ registrados: { "51911111111": ana } });
+  g.escribe("51911111111@c.us", "asistiré");
+  const g1 = await bot(g, { ahora: () => 2000000 });
+  await g1.vuelta();
+  const g2 = await bot(g, { ahora: () => 2000000 + 25 * 3600000, asistire: { link: SALA } });
+  await g2.vuelta();
+  assert.equal(g.enviados.length, 1);
 });

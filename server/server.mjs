@@ -213,6 +213,12 @@ export async function crearApp(env = process.env, opciones = {}) {
     corte: env.WHATSAPP_BOT_CORTE ? Date.parse(env.WHATSAPP_BOT_CORTE) : undefined,
     firma: n.firma, sufijo: n.sufijo,
     noResponder: cfg.whatsappBot?.noResponder || [],
+    // 15-dic (Hugo): a quien escribe «asistiré» (aviso de Darío en los grupos) se le manda el link de la sala. El link va en
+    // WHATSAPP_BOT_ASISTIRE_LINK (nunca en el repo: es público) y solo en los números de WHATSAPP_BOT_ASISTIRE_EN (por defecto el 2.º, el 906).
+    // Sin link, apagado. Ritmo propio: WHATSAPP_BOT_ASISTIRE_POR_HORA (300) y WHATSAPP_BOT_ASISTIRE_PAUSA (s, «4-9»).
+    asistire: String(env.WHATSAPP_BOT_ASISTIRE_EN || env.WAZEND_SESSION_2 || env.WAZEND_SESSION || "").split(",").map((x) => x.trim()).includes(n.sesion)
+      ? { link: env.WHATSAPP_BOT_ASISTIRE_LINK || "", texto: cfg.whatsappBot?.asistire?.texto, porHora: Number(env.WHATSAPP_BOT_ASISTIRE_POR_HORA) || 300,
+          pausa: rango(env.WHATSAPP_BOT_ASISTIRE_PAUSA, [4, 9]).map((x) => x * 1000) } : null,
     pausa: rango(env.WHATSAPP_BOT_PAUSA, [20, 40]).map((x) => x * 1000),
     porHora: Number(env.WHATSAPP_BOT_POR_HORA) || 40,
     horario: String(env.WHATSAPP_BOT_HORARIO || "").trim().toLowerCase() === "siempre" ? null : rango(env.WHATSAPP_BOT_HORARIO, [9, 24]),
