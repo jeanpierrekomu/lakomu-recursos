@@ -925,8 +925,9 @@
     "maxPorGrupo": 1024
   },
   "whatsappBot": {
+    "_numero": "14-dic, pedido de Hugo: el bot vuelve al 906 021 067 (antes 51989246847, sesión LakomuBot). Con el 906 la firma va vacía (WHATSAPP_BOT_FIRMA=): «soy Darío, tu asistente de la komu».",
     "_nota": "12-dic (Darío): botón en gracias que abre WhatsApp con el mensaje ya escrito; la persona le escribe al bot y el bot le responde con el link de su grupo (server/whatsapp.mjs). Solo sale con WHATSAPP_BOT=prendido. {nombre} = su primer nombre",
-    "numero": "51989246847",
+    "numero": "51906021067",
     "botonEnGracias": false,
     "_botonEnGracias": "12-dic: apagado a pedido de Jean Pierre; en gracias queda solo «Entrar al grupo de WhatsApp». Con true vuelve a salir el botón (y su ayuda) si WHATSAPP_BOT=prendido",
     "boton": "Recibe el link de tu grupo por WhatsApp",

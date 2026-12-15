@@ -184,20 +184,36 @@ export async function crearApp(env = process.env, opciones = {}) {
   });
   await recordatorios.iniciar();
   if (!opciones.sinWorker) recordatorios.arrancar();
-  // Bot de WhatsApp (el de Darío, 12-dic): solo responde a quien le escribe desde el botón de gracias.
-  // Necesita WAZEND_APIKEY y WAZEND_SESSION, y solo responde con WHATSAPP_BOT=prendido.
-  const bot = new BotWhatsapp({
+  // Bot de WhatsApp (el de Darío, 12-dic): solo responde a quien le escribe. Desde el 14-dic, 2 números a la vez:
+  // WAZEND_SESSION (LakomuBot, el 989) y WAZEND_SESSION_2 (LAKOMUOFI, el 906), cada uno con su firma, su ritmo y su tope.
+  // Solo responde con WHATSAPP_BOT=prendido. Contra el baneo (Darío): pausa WHATSAPP_BOT_PAUSA (s, «20-40»),
+  // WHATSAPP_BOT_POR_HORA (40 por número) y WHATSAPP_BOT_HORARIO (horas de Lima, «9-24»).
+  const rango = (v, def) => { const m = String(v ?? "").match(/^\s*(\d+)\s*-\s*(\d+)\s*$/); return m && Number(m[1]) <= Number(m[2]) ? [Number(m[1]), Number(m[2])] : def; };
+  const numerosBot = [
+    { sesion: env.WAZEND_SESSION || "", firma: env.WHATSAPP_BOT_FIRMA ?? undefined, sufijo: "" }, // sin firma = «Rodrigo de la komu»; vacía = Darío
+    ...(String(env.WAZEND_SESSION_2 || "").trim() ? [{ sesion: env.WAZEND_SESSION_2.trim(), firma: env.WHATSAPP_BOT_FIRMA_2 ?? "La Komu", sufijo: env.WAZEND_SESSION_2.trim() }] : []),
+  ];
+  const bots = numerosBot.map((n) => new BotWhatsapp({
     dir: env.DATA_DIR || path.join(RAIZ, "data"), log, fetchImpl: opciones.fetchImpl, ahora: opciones.ahora, dormir: opciones.dormir,
-    wazend: { baseUrl: env.WAZEND_BASE_URL || "https://usapablo.wazend.net", apiKey: env.WAZEND_APIKEY || "", sesion: env.WAZEND_SESSION || "" },
+    wazend: { baseUrl: env.WAZEND_BASE_URL || "https://usapablo.wazend.net", apiKey: env.WAZEND_APIKEY || "", sesion: n.sesion },
     brevo: { apiUrl: cola.brevo.apiUrl, apiKey: cola.brevo.apiKey, listId: cola.brevo.listId, timeoutMs: cola.brevo.timeoutMs },
     prendido: String(env.WHATSAPP_BOT || "").trim().toLowerCase() === "prendido",
     excluir: String(env.WHATSAPP_BOT_EXCLUIR || "").split(","),
     sitio: env.SITE_URL || "https://lakomu.org",
     corte: env.WHATSAPP_BOT_CORTE ? Date.parse(env.WHATSAPP_BOT_CORTE) : undefined,
-  });
-  await bot.iniciar();
-  if (!opciones.sinWorker && bot.activo()) bot.arrancar();
-  const purgarTodo = async () => { if (await cola.purgar(cfg.borradoDatos)) await reparto.purgar(); await recordatorios.purgar(cfg.borradoDatos); await bot.purgar(cfg.borradoDatos); };
+    firma: n.firma, sufijo: n.sufijo,
+    pausa: rango(env.WHATSAPP_BOT_PAUSA, [20, 40]).map((x) => x * 1000),
+    porHora: Number(env.WHATSAPP_BOT_POR_HORA) || 40,
+    horario: String(env.WHATSAPP_BOT_HORARIO || "").trim().toLowerCase() === "siempre" ? null : rango(env.WHATSAPP_BOT_HORARIO, [9, 24]),
+    // 14-dic (Hugo): en los números de WHATSAPP_BOT_SIN_REGISTRO (el 906, LAKOMUOFI) a quien escribe sin estar registrado se le manda
+    // la bienvenida con el grupo 1 de Emprendedor o de Inversionista (nunca Ahorrador). En el 989 (LakomuBot, de Rodrigo) nunca.
+    gruposSinRegistro: String(env.WHATSAPP_BOT_SIN_REGISTRO || "").split(",").map((x) => x.trim()).includes(n.sesion)
+      ? String(env.WHATSAPP_BOT_SIN_REGISTRO_GRUPOS || "emprendedor 1,inversionista 1").split(",") : [],
+  }));
+  const bot = bots[0];
+  for (const b of bots) { await b.iniciar(); if (!opciones.sinWorker && b.activo()) b.arrancar(); }
+  const estadoBot = () => (bots.length === 1 ? bot.estado() : bots.map((b) => b.estado()));
+  const purgarTodo = async () => { if (await cola.purgar(cfg.borradoDatos)) await reparto.purgar(); await recordatorios.purgar(cfg.borradoDatos); for (const b of bots) await b.purgar(cfg.borradoDatos); };
   await purgarTodo();
   const purga = setInterval(() => { purgarTodo().catch(() => {}); }, 6 * 3600 * 1000);
   purga.unref?.();
@@ -1108,7 +1124,7 @@ export async function crearApp(env = process.env, opciones = {}) {
     }
     if (p.startsWith("/api/miembros/") || /^\/miembros\/(entrar|archivo)(\/|$)/.test(p) || /^\/m\/[A-Za-z0-9]{1,40}\/?$/.test(p)) return rutaMiembros(req, res, p, url);
     if (p.startsWith("/api/admin/miembros")) return adminMiembros(req, res, p, url);
-    if (p === "/healthz") return json(res, cerrando ? 503 : 200, { ok: true, ...(await cola.estado()), recordatorios: recordatorios.activo() ? recordatorios.estado() : "apagado", whatsappBot: bot.estado() });
+    if (p === "/healthz") return json(res, cerrando ? 503 : 200, { ok: true, ...(await cola.estado()), recordatorios: recordatorios.activo() ? recordatorios.estado() : "apagado", whatsappBot: estadoBot() });
     if (p === "/api/admin/metricas") {
       { const a = autorizado(req); if (a !== true) return rechazoAdmin(res, a); }
       if (!cola.listo()) return json(res, 503, { ok: false, error: "Brevo no está configurado (BREVO_API_KEY y BREVO_LIST_ID)" });
@@ -1211,7 +1227,7 @@ export async function crearApp(env = process.env, opciones = {}) {
       await Promise.race([cerrado, new Promise((ok) => { tope = setTimeout(ok, topeMs); })]);
       clearTimeout(tope);
       recordatorios.parar();
-      await bot.parar();
+      for (const b of bots) await b.parar();
       clearInterval(purga); clearInterval(limpieza); clearInterval(relojCuotas);
       await cola.cerrar(Math.max(500, hasta + 2000 - Date.now())); // una vuelta a Brevo a medias se termina; lo demás queda en cola/
       await visitas.parar();
@@ -1229,8 +1245,8 @@ export async function crearApp(env = process.env, opciones = {}) {
   server.headersTimeout = 66000;
   // cerrar(): el cierre inmediato de las pruebas. Corta también las conexiones keep-alive (si no, una que estaba en uso al cerrar
   // deja vivo el proceso de la prueba ~65 s, lo que dura keepAliveTimeout).
-  const cerrar = () => { cola.parar(); visitas.parar(); recordatorios.parar(); bot.parar(); clearInterval(purga); clearInterval(limpieza); clearInterval(relojCuotas); server.close(); server.closeAllConnections?.(); };
-  return { server, cola, ctx, visitas, recordatorios, reparto, bot, miembros, juego, revisarCuotas, apagar, cerrar };
+  const cerrar = () => { cola.parar(); visitas.parar(); recordatorios.parar(); bots.forEach((b) => b.parar()); clearInterval(purga); clearInterval(limpieza); clearInterval(relojCuotas); server.close(); server.closeAllConnections?.(); };
+  return { server, cola, ctx, visitas, recordatorios, reparto, bot, bots, miembros, juego, revisarCuotas, apagar, cerrar };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
