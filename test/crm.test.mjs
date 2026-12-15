@@ -21,8 +21,9 @@ const clave = { authorization: "Bearer " + TOKEN };
 const guardar = (app, cuerpo, headers = clave) => fetch(app.url + "/api/admin/crm", { method: "POST", headers: { ...headers, "content-type": "application/json" }, body: typeof cuerpo === "string" ? cuerpo : JSON.stringify(cuerpo) });
 
 test("fichaCrm: limpia el correo y la nota; rechaza estado, fecha o correo que no valen", () => {
-  assert.deepEqual(fichaCrm({ correo: "  Ana@Ejemplo.COM ", estado: "interesado", sigue: "2026-12-20", nota: "  llamar\n\tdespués  " }), { correo: "ana@ejemplo.com", estado: "interesado", sigue: "2026-12-20", nota: "llamar después" });
-  assert.deepEqual(fichaCrm({ correo: "a@b.co" }), { correo: "a@b.co", estado: "nuevo", sigue: "", nota: "" });
+  assert.deepEqual(fichaCrm({ correo: "  Ana@Ejemplo.COM ", estado: "interesado", sigue: "2026-12-20", nota: "  llamar\n\tdespués  " }), { correo: "ana@ejemplo.com", estado: "interesado", sigue: "2026-12-20", nota: "llamar después", quien: "", por: "" });
+  assert.deepEqual(fichaCrm({ correo: "a@b.co", quien: "  Dario\n ", por: "R".repeat(60) }), { correo: "a@b.co", estado: "nuevo", sigue: "", nota: "", quien: "Dario", por: "R".repeat(40) });
+  assert.equal(fichaCrm({ correo: "a@b.co", estado: "intento" }).estado, "intento", "«No responde» es un estado");
   assert.equal(fichaCrm({ correo: "a@b.co", nota: "x".repeat(900) }).nota.length, 500);
   for (const mal of [null, [], "a@b.co", { correo: "sin-arroba" }, { correo: "a@b.co", estado: "vendido" }, { correo: "a@b.co", sigue: "mañana" }, { correo: "a@b.co", sigue: "2026-02-31" }, { correo: "a".repeat(260) + "@b.co" }])
     assert.equal(fichaCrm(mal), null, JSON.stringify(mal));
@@ -37,7 +38,7 @@ test("Crm: gana el último cambio, sobrevive a reiniciar, salta líneas dañadas
   assert.deepEqual(a.todas(), {});
   await a.guardar({ correo: "ana@ejemplo.com", estado: "contactado", nota: "le escribí" });
   reloj += 60000;
-  assert.deepEqual(await a.guardar({ correo: "ANA@ejemplo.com", estado: "interesado", sigue: "2026-12-18", nota: "quiere cuotas" }), { s: "interesado", f: "2026-12-18", n: "quiere cuotas", t: "2026-12-14T15:01:00.000Z" });
+  assert.deepEqual(await a.guardar({ correo: "ANA@ejemplo.com", estado: "interesado", sigue: "2026-12-18", nota: "quiere cuotas" }), { s: "interesado", f: "2026-12-18", n: "quiere cuotas", q: "", t: "2026-12-14T15:01:00.000Z" });
   await a.guardar({ correo: "beto@ejemplo.com", estado: "pago" });
   assert.equal(await a.guardar({ correo: "beto@ejemplo.com", estado: "otro" }), null, "lo que no vale no se guarda");
   await fs.appendFile(path.join(dir, "crm.jsonl"), "{esto no es json\nnull\n");
@@ -63,7 +64,7 @@ test("API del CRM: pide la clave, guarda y devuelve el seguimiento, y queda guar
     assert.match(vacio.headers.get("x-robots-tag") || "", /noindex/);
     const j0 = await vacio.json();
     assert.deepEqual(j0.fichas, {});
-    assert.deepEqual(j0.estados.map((e) => e[0]), ["nuevo", "contactado", "interesado", "pago", "no"]);
+    assert.deepEqual(j0.estados.map((e) => e[0]), ["nuevo", "intento", "contactado", "interesado", "pago", "no"]);
 
     const r = await guardar(app, { correo: "Ana@Ejemplo.com", estado: "interesado", sigue: "2026-12-20", nota: "quiere pagar en cuotas", admin: true });
     assert.equal(r.status, 200);
@@ -85,15 +86,59 @@ test("API del CRM: pide la clave, guarda y devuelve el seguimiento, y queda guar
   } finally { otra.cerrar(); }
 });
 
+test("Crm: responsable y historial — cada cambio queda con quién lo hizo, del más nuevo al más viejo, solo de esa persona", async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "lk-crm-"));
+  let reloj = Date.parse("2026-12-14T15:00:00Z");
+  const c = new Crm({ dir, log: silencio, ahora: () => (reloj += 60000) });
+  await c.iniciar();
+  await c.guardar({ correo: "ana@ejemplo.com", estado: "intento", quien: "Dario", por: "Dario" });
+  await c.guardar({ correo: "anabel@ejemplo.com", estado: "pago", por: "Rosa" });
+  await c.guardar({ correo: "ana@ejemplo.com", estado: "contactado", sigue: "2026-12-16", nota: "pide info", quien: "Rosa", por: "Rosa" });
+  assert.equal(c.todas()["ana@ejemplo.com"].q, "Rosa", "el responsable es el del último cambio");
+  const h = await c.historial(" ANA@ejemplo.com ");
+  assert.deepEqual(h.map((x) => [x.s, x.q, x.p]), [["contactado", "Rosa", "Rosa"], ["intento", "Dario", "Dario"]]);
+  assert.equal(h[0].t, "2026-12-14T15:03:00.000Z");
+  assert.deepEqual(await c.historial("nadie@ejemplo.com"), []);
+  assert.equal(await c.historial("no es un correo"), null);
+  // asignada a alguien pero todavía sin contactar: se conserva; sin responsable, fecha ni nota, se borra
+  await c.guardar({ correo: "beto@ejemplo.com", quien: "Dario" });
+  assert.equal(c.todas()["beto@ejemplo.com"].q, "Dario");
+  await c.guardar({ correo: "beto@ejemplo.com" });
+  assert.equal("beto@ejemplo.com" in c.todas(), false);
+  const vacio = new Crm({ dir: await fs.mkdtemp(path.join(os.tmpdir(), "lk-crm-")), log: silencio });
+  await vacio.iniciar();
+  assert.deepEqual(await vacio.historial("ana@ejemplo.com"), [], "sin archivo todavía no falla");
+});
+
+test("API del historial: pide la clave, va por POST con el correo en el cuerpo y trae los cambios con su autor", async () => {
+  const app = await levantar();
+  const pedir = (cuerpo, headers = clave, method = "POST") => fetch(app.url + "/api/admin/crm/historial", { method, headers: { ...headers, "content-type": "application/json" }, body: method === "POST" ? JSON.stringify(cuerpo) : undefined });
+  try {
+    await guardar(app, { correo: "ana@ejemplo.com", estado: "intento", quien: "Dario", por: "Dario" });
+    await guardar(app, { correo: "ana@ejemplo.com", estado: "interesado", nota: "quiere cuotas", quien: "Dario", por: "Rosa" });
+    assert.equal((await pedir({ correo: "ana@ejemplo.com" }, {})).status, 401);
+    assert.equal((await pedir(null, clave, "GET")).status, 405);
+    assert.equal((await pedir({ correo: "sin-arroba" })).status, 400);
+    const r = await pedir({ correo: "ana@ejemplo.com" });
+    assert.equal(r.status, 200);
+    assert.equal(r.headers.get("cache-control"), "no-store");
+    const { historial } = await r.json();
+    assert.deepEqual(historial.map((x) => [x.s, x.n, x.q, x.p]), [["interesado", "quiere cuotas", "Dario", "Rosa"], ["intento", "", "Dario", "Dario"]]);
+    const j = await (await fetch(app.url + "/api/admin/crm", { headers: clave })).json();
+    assert.equal(j.fichas["ana@ejemplo.com"].q, "Dario");
+  } finally { app.cerrar(); }
+});
+
 test("el panel trae la pestaña CRM y el script sabe pintarla", async () => {
   const app = await levantar();
   try {
     const html = await (await fetch(app.url + "/admin/")).text();
     assert.match(html, /data-v="crm"[^>]*>.*?<span>CRM<\/span>/s);
     assert.match(html, /data-view="crm"/);
-    for (const id of ["k-est", "k-q", "k-k", "k-rows", "k-mas", "n-crm"]) assert.ok(html.includes(`id="${id}"`), "falta #" + id);
+    for (const id of ["k-est", "k-q", "k-k", "k-r", "k-yo", "k-nombres", "k-rows", "k-mas", "n-crm"]) assert.ok(html.includes(`id="${id}"`), "falta #" + id);
     const js = await fs.readFile(new URL("../public/assets/js/admin.js", import.meta.url), "utf8");
     assert.match(js, /crm: pCrm/);
     assert.match(js, /\/api\/admin\/crm/);
+    assert.match(js, /\/api\/admin\/crm\/historial/);
   } finally { app.cerrar(); }
 });

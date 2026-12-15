@@ -679,7 +679,17 @@ export async function crearApp(env = process.env, opciones = {}) {
         aMedias: cola.brevo.listIdIncompletos ? fichas(medias || [], { ...cfgF, attrFecha: null, aparte: ya }) : null,
       });
     }
-    // CRM: se lee con GET y se guarda con POST {correo, estado, sigue, nota}. Con la misma clave del panel.
+    // CRM, historial de una persona: POST {correo} (el correo va en el cuerpo para que no quede en los registros de acceso).
+    if (p === "/api/admin/crm/historial") {
+      { const a = autorizado(req); if (a !== true) return rechazoAdmin(res, a); }
+      if (req.method !== "POST") return json(res, 405, { ok: false });
+      let body;
+      try { body = JSON.parse((await leerCuerpo(req, 1024)) || "{}"); } catch (e) { if (e.status === 413) cortar(req, res); return json(res, e.status || 400, { ok: false }); }
+      const historial = await crm.historial(body && body.correo);
+      if (!historial) return json(res, 400, { ok: false });
+      return json(res, 200, { ok: true, historial });
+    }
+    // CRM: se lee con GET y se guarda con POST {correo, estado, sigue, nota, quien, por}. Con la misma clave del panel.
     if (p === "/api/admin/crm") {
       { const a = autorizado(req); if (a !== true) return rechazoAdmin(res, a); }
       if (req.method === "POST") {

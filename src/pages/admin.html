@@ -119,16 +119,19 @@
     <!-- CRM: el seguimiento de cada registrado (estado, cuándo volver a escribirle y una nota) -->
     <section class="stack" data-view="crm" hidden>
       <div class="card">
-        <div class="rng r-tab" id="k-est" role="group" aria-label="Filtrar por estado"></div>
+        <label class="k-yo"><span>Estás anotando como</span><input class="inp" id="k-yo" type="text" maxlength="40" autocomplete="off" placeholder="tu nombre"></label>
+        <div class="rng r-tab k-est" id="k-est" role="group" aria-label="Filtrar por estado"></div>
         <div class="fb">
           <input class="inp" id="k-q" type="search" placeholder="Buscar por nombre, correo o WhatsApp" aria-label="Buscar personas">
           <select class="inp" id="k-k" aria-label="Kasa"><option value="">Todas las kasas</option></select>
+          <select class="inp" id="k-r" aria-label="Quién la lleva"><option value="">Todo el equipo</option><option value="-">Sin responsable</option></select>
           <span class="cnt" id="k-n"></span>
         </div>
         <div class="tw"><table class="tbl crm seg"><thead><tr><th>Persona</th><th>WhatsApp</th><th>Kasa</th><th>Estado</th><th>Volver a escribirle</th><th>Nota</th></tr></thead><tbody id="k-rows"></tbody></table></div>
         <div class="r-mas"><button class="btn sm ghost" id="k-mas" type="button" hidden>Ver más</button></div>
+        <datalist id="k-nombres"></datalist>
       </div>
-      <p class="note">Cada cambio se guarda solo y lo ve todo el equipo. <b>Toca hoy</b> son las personas cuya fecha para volver a escribirles ya llegó. La lista de personas sale de Brevo; el seguimiento se guarda en el servidor. Son datos personales: no los compartas fuera del equipo.</p>
+      <p class="note">Cada cambio se guarda solo y lo ve todo el equipo. Arriba salen primero las personas con la fecha vencida y las de hoy. <b>Toca hoy</b> son aquellas cuya fecha para volver a escribirles ya llegó; <b>Olvidados</b>, las que están en curso, sin fecha y sin moverse hace 3 días o más. Quien mueve primero a una persona queda a cargo; se cambia en su historial. La lista de personas sale de Brevo; el seguimiento se guarda en el servidor. Son datos personales: no los compartas fuera del equipo.</p>
     </section>
 
     <!-- Casas y grupos -->
