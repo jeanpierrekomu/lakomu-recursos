@@ -74,10 +74,16 @@ export function validarCatalogo(obj) {
 }
 
 export class Miembros {
-  constructor({ dir, log = console, ahora = () => Date.now(), secreto = "" }) {
+  /**
+   * `contenidoDe`: carpeta `miembros/` de otro volumen (MIEMBROS_CONTENIDO_DE). Los videos, portadas y PDFs se sirven y se
+   * suben ahí, y el catálogo se copia de ahí la primera vez. Sirve para que dos apps del mismo servidor no guarden dos copias
+   * de los videos (pesan ~38 GB). Los miembros, el secreto y la actividad siguen siendo de cada app.
+   */
+  constructor({ dir, log = console, ahora = () => Date.now(), secreto = "", contenidoDe = "" }) {
     this.dir = path.join(dir, "miembros");
     this.archivo = path.join(this.dir, "miembros.jsonl");
-    this.carpeta = path.join(this.dir, "archivos");
+    this.contenidoDe = String(contenidoDe || "").trim();
+    this.carpeta = path.join(this.contenidoDe || this.dir, "archivos");
     this.rutaCursos = path.join(this.dir, "cursos.json");
     this.log = log;
     this.ahora = ahora;
@@ -93,7 +99,13 @@ export class Miembros {
   }
 
   async iniciar() {
+    await fsp.mkdir(this.dir, { recursive: true });
     await fsp.mkdir(this.carpeta, { recursive: true });
+    if (this.contenidoDe) {
+      // el catálogo del otro volumen se copia una sola vez: después, el de esta app es el que se sube desde el panel
+      try { await fsp.copyFile(path.join(this.contenidoDe, "cursos.json"), this.rutaCursos, fs.constants.COPYFILE_EXCL); this.log.info?.("miembros: catálogo copiado de " + this.contenidoDe); }
+      catch (e) { if (e.code !== "EEXIST" && e.code !== "ENOENT") this.log.error?.("miembros: no se pudo copiar el catálogo de " + this.contenidoDe + ": " + e.message); }
+    }
     if (this.secretoEnv.length >= 32) this.secreto = Buffer.from(this.secretoEnv);
     else {
       // Sin MIEMBROS_SECRETO, se crea uno al azar la primera vez y queda en el volumen (las sesiones sobreviven a un Deploy).

@@ -169,7 +169,7 @@ export async function crearApp(env = process.env, opciones = {}) {
   const vip = new Vip({ dir: env.DATA_DIR || path.join(RAIZ, "data"), log });
   await vip.iniciar();
   // Zona de miembros (13-dic): lista de miembros, cursos y videos en /data/miembros. No entra en la purga del bootcamp.
-  const miembros = new Miembros({ dir: env.DATA_DIR || path.join(RAIZ, "data"), log, ahora: () => (opciones.ahora ? opciones.ahora() : Date.now()), secreto: env.MIEMBROS_SECRETO });
+  const miembros = new Miembros({ dir: env.DATA_DIR || path.join(RAIZ, "data"), log, ahora: () => (opciones.ahora ? opciones.ahora() : Date.now()), secreto: env.MIEMBROS_SECRETO, contenidoDe: env.MIEMBROS_CONTENIDO_DE });
   await miembros.iniciar();
   miembros.ponerOcultas(cfg.miembros?.ocultar);
   const juego = new Juego({ dir: env.DATA_DIR || path.join(RAIZ, "data"), log, ahora: () => (opciones.ahora ? opciones.ahora() : Date.now()) });

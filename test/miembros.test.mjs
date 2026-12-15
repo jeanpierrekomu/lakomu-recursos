@@ -567,3 +567,31 @@ test("pago en cuotas: si la siguiente cuota no llega se corta el acceso; al paga
     assert.ok(app.miembros.get("beto@y.com"));
   } finally { app.cerrar(); }
 });
+
+test("contenido de otro volumen (MIEMBROS_CONTENIDO_DE): sirve sus videos y copia su catálogo una sola vez; los miembros son de cada app", async () => {
+  // la primera app (la copia de prueba) tiene el catálogo y los archivos
+  const a = await levantar();
+  let b;
+  try {
+    await subirTodo(a.admin);
+    await a.admin("/api/admin/miembros", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ accion: "alta", correo: "solo-a@x.com", nombre: "Solo A", nivel: "premium" }) });
+    // la segunda (producción) apunta a la carpeta de la primera
+    b = await levantar({ MIEMBROS_CONTENIDO_DE: path.join(a.dir, "miembros") });
+    const lista = await (await b.admin("/api/admin/miembros")).json();
+    assert.equal(lista.faltan, 0);
+    assert.ok(lista.archivos >= 5);
+    assert.equal(lista.miembros.length, 0, "los miembros no se comparten");
+    assert.equal((await (await b.admin("/api/admin/miembros/cursos")).json()).cursos.length, 2);
+    // un miembro de la segunda ve el video que está en la carpeta de la primera
+    await b.admin("/api/admin/miembros", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ accion: "alta", correo: "ana@x.com", nombre: "Ana", nivel: "premium" }) });
+    await fetch(b.base + "/api/miembros/entrar", { method: "POST", headers: { "content-type": "application/json", origin: "https://lakomu.test" }, body: JSON.stringify({ correo: "ana@x.com" }) });
+    const { cookie } = await entrar(b.base, linkDe(b.correos.at(-1)));
+    const v = await fetch(b.base + "/miembros/archivo/p1.mp4", { headers: { cookie } });
+    assert.equal(v.status, 200);
+    assert.equal(await v.text(), "premium-video");
+    // el catálogo que se sube después a la segunda es solo suyo
+    assert.equal((await b.admin("/api/admin/miembros/cursos", { method: "PUT", body: JSON.stringify({ cursos: [catalogo.cursos[0]] }) })).status, 200);
+    assert.equal((await (await a.admin("/api/admin/miembros/cursos")).json()).cursos.length, 2);
+    assert.equal(JSON.parse(await fs.readFile(path.join(b.dir, "miembros", "cursos.json"), "utf8")).cursos.length, 1);
+  } finally { a.app.cerrar(); b?.app.cerrar(); }
+});
