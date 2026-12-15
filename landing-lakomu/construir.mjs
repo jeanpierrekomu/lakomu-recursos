@@ -187,7 +187,7 @@ const estructura = (html) => {
 };
 const edEstado = publicar ? "" : `<script type="application/json" id="k-ed-estado">${JSON.stringify({ quitados: ediciones._quitados || {} }).replace(/</g, "\\u003c")}</script>`;
 
-const datosJson = JSON.stringify({ horario: k.horario, grabadas: k.grabadas, directorio: { equipo: k.directorio.equipo }, kasas }).replace(/</g, "\\u003c");
+const datosJson = JSON.stringify({ horario: k.horario, grabadas: k.grabadas, directorio: { equipo: k.directorio.equipo }, kasas: kasas.map((x) => ({ ...x, frase: k.lakomu.kasas[x.id] || "" })) }).replace(/</g, "\\u003c");
 const comun = {
   css, lema: k.lema, queEs: cfg.komu.queEs, datosJson,
   avisoUrl: k.avisoUrl, organiza: cfg.legal.organiza, ruc: cfg.legal.ruc, contacto: cfg.legal.contacto,

@@ -95,7 +95,8 @@
       "que": "Tus finanzas de todos los días, explicadas en vivo y con tus preguntas",
       "img": "P12_chancho",
       "color": "#FBA920",
-      "vivo": ""
+      "vivo": "",
+      "letrero": "right"
     },
     {
       "id": "eventos",
@@ -105,7 +106,8 @@
       "que": "Cada semana toca algo distinto: deep dive millonario, un taller o una exploración emprendedora",
       "img": "P07_deepdive",
       "color": "#B9BBDD",
-      "vivo": ""
+      "vivo": "",
+      "letrero": "left"
     },
     {
       "id": "leo",
@@ -115,7 +117,8 @@
       "que": "Una hora para entender las inversiones y preguntar lo que quieras",
       "img": "P09_inversiones_leo",
       "color": "#7FD1C3",
-      "vivo": ""
+      "vivo": "",
+      "letrero": "right"
     },
     {
       "id": "camino",
@@ -125,7 +128,8 @@
       "que": "El recorrido completo: finanzas, emprendimiento e inversiones de un futuro millonario",
       "img": "P04_finanzas",
       "color": "#F28B6B",
-      "vivo": ""
+      "vivo": "",
+      "letrero": "left"
     }
   ],
   "_horario": "dia: 0 domingo … 6 sábado, hora de Lima. El lunes 7 pm del Chancho sale de la captura de Skool del 12-dic; las otras horas faltan. vivo = link de Zoom o Meet de la clase.",
