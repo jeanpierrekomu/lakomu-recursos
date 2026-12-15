@@ -21,7 +21,9 @@ if (k){
   try { document.documentElement.setAttribute("data-kasa", k.id); } catch(e){}
   $("g-kasa").hidden = false;
   var fe = document.querySelector(".g-festejo"); if (fe) fe.hidden = true; /* la revelación ocupa su lugar */
-  $("gk-icono").innerHTML = k.svg || "";
+  /* 12-dic (Rodrigo): si la kasa tiene su escudo (escudo-<kasa> en /assets/img), va el escudo; si no, el dibujo de siempre */
+  if (k.escudo){ var im = new Image(); im.alt = "Escudo de la " + k.nombre; im.decoding = "async"; im.src = k.escudo; $("gk-icono").classList.add("escudo"); $("gk-icono").appendChild(im); $("g-kasa").classList.add("con-escudo"); }
+  else $("gk-icono").innerHTML = k.svg || "";
   $("g-k-nombre").textContent = k.nombre;
   if (k.noche) $("g-k-noche").textContent = "Tu noche es la " + k.noche.n + ": " + k.noche.dia + ", «" + k.noche.titulo + "». Entra a las 3, pero esa es para ti";
   $("g-k-grupo").textContent = k.grupo || "";
@@ -104,7 +106,7 @@ if (reducido) arco.style.transition = "none";
 window.addEventListener("pageshow", function(e){ var sm = timer.querySelector("small"); if (e.persisted && !id && /[Aa]briendo/.test(sm.textContent)) sm.textContent = "Listo, entra cuando quieras con el botón"; });
 })();
 
-/* Pase VIP (2026-12-10): debajo del grupo, el pase de su kasa. El botón pide al servidor el pago (con su correo y kasa) y, si falla, usa el link fijo. */
+/* Pase VIP (2026-12-10; desde el 12-dic va ARRIBA del grupo, pedido de Rodrigo: la gente solo veía el grupo): el pase de su kasa. El botón pide al servidor el pago (con su correo y kasa) y, si falla, usa el link fijo. */
 (function(){
 "use strict";
 var $ = function(s){ return document.getElementById(s); };
@@ -129,6 +131,8 @@ b.textContent = v.boton || "Quiero mi pase VIP";
 b.href = k.link;
 $("g-vip-pago").textContent = v.pago || "";
 $("g-vip").hidden = false;
+/* con el pase arriba, el grupo queda debajo como segunda opción: su botón pasa a blanco para no competir con el dorado */
+(function(gg){ if (gg) gg.classList.add("tras-vip"); })(document.querySelector(".g-grupo"));
 /* Pablo animado: con «reducir movimiento» queda quieto en su imagen */
 (function(vd){ if (!vd) return; try { if (matchMedia("(prefers-reduced-motion: reduce)").matches){ vd.removeAttribute("autoplay"); vd.pause(); } else { var pr = vd.play(); if (pr && pr.catch) pr.catch(function(){}); } } catch(e){} })($("gv-pablo"));
 var yendo = false, cerro = false;

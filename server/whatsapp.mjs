@@ -5,10 +5,14 @@
 // La persona toca en gracias «recibe el link de tu grupo por WhatsApp» (wa.me con el mensaje ya escrito) y:
 //   1) escribe y todavía no tiene la bienvenida  -> bienvenida con el link de su grupo (lakomu.org/grupo/<GRUPO>)
 //   2) responde «sí» (ok, listo, 👍…) a la bienvenida -> mensaje 2 (la tarea de la meta), una sola vez
+//   3) es un «recuperado» (el 12-dic Rodrigo le escribió primero con recuperar.py, sin link) y escribe
+//      -> solo el link de su grupo («listo 🙌» + la bienvenida sin saludo), y nunca la tarea (versión de Darío del 13-dic, 35e5b23)
 // Cualquier otra cosa la contesta una persona del equipo. A quien escribe desde un número que no está en la lista 45
 // tampoco se le responde (lo atiende una persona).
 //
-// WhatsApp vive en Wazend (WAHA en la nube, sesión LakomuBot): aquí solo está el bucle que revisa los chats cada minuto.
+// WhatsApp vive en Wazend (WAHA en la nube): aquí solo está el bucle que revisa los chats cada minuto. Desde el 14-dic atiende
+// 2 números a la vez, cada uno con su bot: WAZEND_SESSION (LakomuBot, el 989 de Rodrigo) y WAZEND_SESSION_2 (LAKOMUOFI, el 906).
+// Contra el baneo (medidas de Darío): solo responde, «escribiendo…», pausa de 20 a 40 s, tope por hora y horario de Lima.
 // La verdad es el chat: antes de mandar se mira si ya tiene ese mensaje, así no se repite aunque se reinicie el servidor
 // o convivan dos contenedores en un Deploy (además, un candado en /data hace que responda uno solo).
 // Los textos los aprobó Darío (10, 11 y 12 de diciembre): NO cambiarlos sin su ok.
@@ -43,8 +47,16 @@ en el bootcamp la vamos a usar para armar tu plan, el que llega con su meta escr
 
 nos vemos el martes 15 a las 8:00 p. m. (hora Lima) 🐷`;
 
-export const MARCA_BIENVENIDA = "tu asistente de la komu";
+// Cómo se sabe qué tiene cada chat (como respuestas.py del 13-dic). La bienvenida ya no se reconoce por «tu asistente
+// de la komu», porque con la firma de Rodrigo esa frase no sale: se busca la línea del link, que va en todas las versiones.
+export const MARCA_LINK = "ahí mandaremos el link de zoom";
+const sinTildes = (x) => String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+export const MARCA_RECUP = "te paso el link de tu grupo"; // primer mensaje de recuperar.py (sin link)
 export const MARCA2 = "antes del martes te dejo una tarea";
+/** @deprecated: la bienvenida se reconoce por MARCA_LINK desde el 13-dic. */
+export const MARCA_BIENVENIDA = MARCA_LINK;
+/** Firma con el número 989 (pedido de Darío, 13-dic). Vacía = «soy Darío, tu asistente de la komu». */
+export const FIRMA_989 = "Rodrigo de la komu";
 
 // «confirmado/confirmada» según el nombre; si hay duda, frase neutra (aprobado por Darío, 11 dic)
 const FRASE = { m: "ya estás confirmado", f: "ya estás confirmada", null: "tu lugar ya está confirmado" };
@@ -114,11 +126,25 @@ export function linkGrupo(attrs, sitio = "https://lakomu.org") {
   return String(sitio).replace(/\/+$/, "") + "/grupo/" + encodeURIComponent(grupo.toLowerCase());
 }
 
-/** Bienvenida cuando la persona escribió primero (primera línea aprobada por Darío el 12 dic). */
-export function textoBienvenida(attrs, sitio) {
+/** La bienvenida aprobada, tal cual (texto() de bienvenida.py). */
+function bienvenidaBase(attrs, sitio) {
   const n = nombreCorregido(attrs?.FIRSTNAME);
-  return COPY.replace("{nombre}", n ? n + " " : "").replace("{link}", linkGrupo(attrs, sitio))
-    .replace("👋 soy Darío,", "👋 qué bueno que me escribiste, soy Darío,");
+  return COPY.replace("{nombre}", n ? n + " " : "").replace("{link}", linkGrupo(attrs, sitio));
+}
+
+/** Bienvenida cuando la persona escribió primero (texto_entrante de respuestas.py, 12 y 13 dic). Con firma: «soy Rodrigo de la komu,». */
+export function textoBienvenida(attrs, sitio, firma = "") {
+  let t = bienvenidaBase(attrs, sitio);
+  const f = String(firma || "").trim();
+  if (f) t = t.replace("soy Darío, tu asistente de la komu,", `soy ${f},`);
+  return t.replace("👋 soy ", "👋 qué bueno que me escribiste, soy ");
+}
+
+/** Al recuperado que escribe: la bienvenida sin el saludo (ya se presentó) ni el pedido de «SÍ» (texto_recup, 13 dic). */
+export function textoRecuperado(attrs, sitio, firma = "") {
+  let cuerpo = bienvenidaBase(attrs, sitio).split("\n").slice(2, -2).join("\n").replace(/^\n+|\n+$/g, ""); // desde 📅 hasta el link
+  if (String(firma || "").trim()) cuerpo = cuerpo.replace("guárdame como *La Komu* para que te lleguen los avisos", "guárdame en tus contactos para que te lleguen los avisos");
+  return "listo 🙌\n\n" + cuerpo;
 }
 
 /** Mensaje 2 (la tarea), con «confirmado/confirmada» según el nombre. */
@@ -157,15 +183,23 @@ export class BotWhatsapp {
    * wazend: { baseUrl, apiKey, sesion }; brevo: { apiUrl, apiKey, listId, timeoutMs }.
    * prendido: interruptor (WHATSAPP_BOT=prendido). excluir: correos del equipo que no reciben mensajes.
    */
-  constructor({ dir, wazend = {}, brevo = {}, prendido = false, excluir = [], sitio, corte, log = console, fetchImpl = fetch,
-    ahora = () => Date.now(), dormir = (ms) => new Promise((r) => setTimeout(r, ms)), pausa = [5000, 12000], timeoutMs = 30000 }) {
-    this.archivo = path.join(dir, "whatsapp-bot.json");
-    this.candado = path.join(dir, "whatsapp-bot.lock");
+  constructor({ dir, wazend = {}, brevo = {}, prendido = false, excluir = [], sitio, corte, firma = FIRMA_989, log = console, fetchImpl = fetch,
+    ahora = () => Date.now(), dormir = (ms) => new Promise((r) => setTimeout(r, ms)), pausa = [5000, 12000], timeoutMs = 30000,
+    porHora = Infinity, horario = null, sufijo = "", gruposSinRegistro = [], noResponder = [] }) {
+    // Frases que apagan el bot en ese chat (sin tildes ni mayúsculas): el mensaje que trae quien escribe desde la página de venta.
+    // A esa persona no le toca la bienvenida del bootcamp: la atiende alguien del equipo.
+    this.noResponder = noResponder.map(sinTildes).filter((x) => x.length >= 6);
+    this.deVentas = new Set();
+    // Cada número (sesión de Wazend) tiene su propio archivo y su propio candado: el primero usa los nombres de siempre.
+    const suf = sufijo ? "-" + String(sufijo).replace(/[^\w-]/g, "_") : "";
+    this.archivo = path.join(dir, `whatsapp-bot${suf}.json`);
+    this.candado = path.join(dir, `whatsapp-bot${suf}.lock`);
     this.wz = { baseUrl: String(wazend.baseUrl || "").replace(/\/+$/, ""), apiKey: wazend.apiKey || "", sesion: wazend.sesion || "" };
     this.brevo = brevo;
     this.prendido = prendido;
     this.excluir = new Set(excluir.map((c) => String(c).trim().toLowerCase()).filter(Boolean));
     this.sitio = sitio || "https://lakomu.org";
+    this.firma = String(firma ?? "").trim();
     this.corte = corte ?? Date.parse("2026-12-17T20:00:00-05:00"); // jue 17, 8 p. m. Lima: deja de responder
     this.log = log;
     this.fetchImpl = fetchImpl;
@@ -173,8 +207,15 @@ export class BotWhatsapp {
     this.dormir = dormir;
     this.pausa = pausa;
     this.timeoutMs = timeoutMs;
+    // Para que WhatsApp no banee el número (medidas de Darío, 13-dic): tope de mensajes por hora y horario en Lima ([9, 24] = 9 a. m. a 11:59 p. m.).
+    this.porHora = porHora > 0 ? porHora : Infinity;
+    this.horario = Array.isArray(horario) && horario.length === 2 ? horario : null;
+    this.envios = [];              // fechas de los mensajes de la última hora
+    // 14-dic (Hugo): en el 906, a quien escribe sin estar registrado se le manda igual la bienvenida, con el link a uno de
+    // estos grupos (siempre el mismo para el mismo número). Vacío = no se le responde (el 989, que es el número de Rodrigo).
+    this.gruposSinRegistro = (gruposSinRegistro || []).map((g) => String(g).trim()).filter(Boolean);
     this.id = crypto.randomBytes(6).toString("hex"); // este contenedor, para el candado
-    this.datos = { bienvenidas: 0, segundos: 0, hechos: {} }; // hechos: hash(número) -> { b, s } (fechas), sin datos personales
+    this.datos = { bienvenidas: 0, segundos: 0, recuperados: 0, sinRegistro: 0, hechos: {} }; // hechos: hash(número) -> { b, s, r } (fechas), sin datos personales
     this.cacheLid = new Map();     // chat @lid -> número
     this.cacheBrevo = new Map();   // número -> { hasta, contacto | null }
     this.vistos = new Map();       // chat -> { msg, hasta }: último mensaje ya revisado sin nada que hacer
@@ -183,6 +224,29 @@ export class BotWhatsapp {
     this.corriendo = false;
     this.ultima = null;            // { fecha, ok, detalle }
     this.sesionOk = null;
+  }
+
+  /** Hora de Lima (0-23) ahora. */
+  horaLima() {
+    return Number(new Intl.DateTimeFormat("en-GB", { timeZone: "America/Lima", hour: "2-digit", hourCycle: "h23" }).format(new Date(this.ahora())));
+  }
+
+  enHorario() {
+    if (!this.horario) return true;
+    const h = this.horaLima();
+    return h >= this.horario[0] && h < this.horario[1];
+  }
+
+  /** ¿Queda cupo en esta hora? */
+  conCupo() {
+    const desde = this.ahora() - 3600000;
+    this.envios = this.envios.filter((t) => t > desde);
+    return this.envios.length < this.porHora;
+  }
+
+  /** Números del equipo que no deben recibir nada aunque no estén en Brevo (WHATSAPP_BOT_EXCLUIR acepta también números). */
+  excluidoNum(num) {
+    return [...this.excluir].some((x) => /^\d{9,}$/.test(x) && x.slice(-9) === num.slice(-9));
   }
 
   configurado() {
@@ -196,7 +260,7 @@ export class BotWhatsapp {
   async iniciar() {
     try {
       const d = JSON.parse(await fs.readFile(this.archivo, "utf8"));
-      if (d && typeof d === "object" && !Array.isArray(d)) this.datos = { bienvenidas: Number(d.bienvenidas) || 0, segundos: Number(d.segundos) || 0, hechos: d.hechos && typeof d.hechos === "object" ? d.hechos : {} };
+      if (d && typeof d === "object" && !Array.isArray(d)) this.datos = { bienvenidas: Number(d.bienvenidas) || 0, segundos: Number(d.segundos) || 0, recuperados: Number(d.recuperados) || 0, sinRegistro: Number(d.sinRegistro) || 0, hechos: d.hechos && typeof d.hechos === "object" ? d.hechos : {} };
     } catch (e) { if (e.code !== "ENOENT") this.log.error("whatsapp: whatsapp-bot.json no se pudo leer, se empieza vacío:", e.message); }
   }
 
@@ -248,6 +312,9 @@ export class BotWhatsapp {
       const correo = String(j.email || "").toLowerCase();
       const enLista = (j.listIds || []).includes(this.brevo.listId);
       if (enLista && !this.excluir.has(correo) && !correo.startsWith("hugo+prueba")) contacto = { correo, attrs: j.attributes || {} };
+    } else if (r.status === 400) {
+      // número que Brevo no acepta como WhatsApp (mal escrito, de otro formato): se trata como no registrado y se sigue con los demás
+      if (!this.avisados.has("400:" + num)) { this.avisados.add("400:" + num); this.log.warn(`whatsapp: Brevo no acepta el número …${num.slice(-4)} (400); se salta`); }
     } else if (r.status !== 404) {
       throw new Error("brevo " + r.status);
     }
@@ -311,6 +378,7 @@ export class BotWhatsapp {
   }
 
   async _vuelta() {
+    if (!this.enHorario() || !this.conCupo()) return; // de madrugada o con el tope de la hora: se responde después
     if (!(await this.tomarCandado())) return; // el otro contenedor está respondiendo
     const s = encodeURIComponent(this.wz.sesion);
     const sesion = await this.waha("GET", `/api/sessions/${s}`).catch(() => null);
@@ -319,7 +387,7 @@ export class BotWhatsapp {
     if (!ok) return;
     const chats = await this.waha("GET", `/api/${s}/chats/overview?limit=300`);
     for (const c of Array.isArray(chats) ? chats : []) {
-      if (this.ahora() >= this.corte) return;
+      if (this.ahora() >= this.corte || !this.enHorario() || !this.conCupo()) return;
       const lm = c.lastMessage || {};
       if (lm.fromMe !== false) continue; // lo último lo mandamos nosotros: no hay nada nuevo que responder
       const chatId = String(c.id || "");
@@ -329,18 +397,34 @@ export class BotWhatsapp {
       if (!num) continue;
       const nada = () => this.vistos.set(chatId, { msg: idMsg, hasta: this.ahora() + 10 * 60000 });
       const msgs = (await this.mensajes(chatId)).slice().sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
-      const bienv = msgs.filter((m) => m.fromMe && String(m.body || "").includes(MARCA_BIENVENIDA));
-      const reg = await this.registrado(num);
+      if (this.noResponder.length && msgs.some((m) => !m.fromMe && this.noResponder.some((f) => sinTildes(m.body).includes(f)))) {
+        if (!this.deVentas.has(num)) { this.deVentas.add(num); this.log.info(`whatsapp: ${this.wz.sesion}: …${num.slice(-4)} escribe por la membresía (página de venta): lo atiende una persona`); }
+        this.vistos.set(chatId, { msg: idMsg, hasta: this.ahora() + 6 * 3600000 });
+        continue;
+      }
+      const nuestro = (marca) => msgs.filter((m) => m.fromMe && String(m.body || "").includes(marca));
+      const bienv = nuestro(MARCA_LINK);              // ya tiene el link de su grupo (bienvenida o respuesta de recuperado)
+      const recuperado = nuestro(MARCA_RECUP).length > 0; // Rodrigo le escribió primero el 12-dic
+      let reg = await this.registrado(num);
+      let sinRegistro = false;
+      if (!reg && this.gruposSinRegistro.length && num.length >= 9 && !this.excluidoNum(num)) {
+        const n = parseInt(hash(num).slice(0, 8), 16) % this.gruposSinRegistro.length;
+        reg = { correo: null, attrs: { GRUPO: this.gruposSinRegistro[n] } }; // sin nombre: «hola 👋 qué bueno que me escribiste…»
+        sinRegistro = true;
+      }
       if (!reg) {
-        if (!this.avisados.has(num)) { this.avisados.add(num); this.log.info(`whatsapp: escribió un número que no está registrado con ese WhatsApp (…${num.slice(-4)}): lo atiende una persona`); }
+        if (!this.avisados.has(num)) { this.avisados.add(num); this.log.info(`whatsapp: ${this.wz.sesion}: escribió un número que no está registrado con ese WhatsApp (…${num.slice(-4)}): lo atiende una persona`); }
         this.vistos.set(chatId, { msg: idMsg, hasta: this.ahora() + 120000 });
         continue;
       }
       const h = hash(num);
       let texto, marca, que;
       if (!bienv.length) {
-        texto = textoBienvenida(reg.attrs, this.sitio); marca = MARCA_BIENVENIDA; que = "bienvenida";
+        if (recuperado) { texto = textoRecuperado(reg.attrs, this.sitio, this.firma); que = "link (recuperado)"; }
+        else { texto = textoBienvenida(reg.attrs, this.sitio, this.firma); que = "bienvenida"; }
+        marca = MARCA_LINK;
       } else {
+        if (recuperado) { nada(); continue; } // a los recuperados solo el link, nunca la tarea (pedido de Darío, 12-dic)
         if (this.datos.hechos[h]?.s || msgs.some((m) => m.fromMe && String(m.body || "").includes(MARCA2))) { nada(); continue; } // ya tiene el mensaje 2
         const t0 = bienv[bienv.length - 1].timestamp || 0;
         const si = msgs.some((m) => !m.fromMe && (m.timestamp || 0) >= t0 && esSi(m.body));
@@ -350,12 +434,14 @@ export class BotWhatsapp {
       if ((this.fallos.get(num) || 0) >= 5) { nada(); continue; }
       try {
         const r = await this.mandar(num, texto, marca);
+        if (r !== "ya_estaba") this.envios.push(this.ahora());
         this.fallos.delete(num);
         const hecho = this.datos.hechos[h] || (this.datos.hechos[h] = {});
-        if (que === "bienvenida") { if (!hecho.b) this.datos.bienvenidas++; hecho.b = this.ahora(); }
+        if (que === "bienvenida") { if (!hecho.b) { this.datos.bienvenidas++; if (sinRegistro) this.datos.sinRegistro++; } hecho.b = this.ahora(); }
+        else if (que === "link (recuperado)") { if (!hecho.r) this.datos.recuperados++; hecho.r = this.ahora(); }
         else { if (!hecho.s) this.datos.segundos++; hecho.s = this.ahora(); }
         await this.guardar();
-        this.log.info(`whatsapp: ${que} → …${num.slice(-4)} (${r})`);
+        this.log.info(`whatsapp: ${this.wz.sesion}: ${que}${sinRegistro ? " (sin registro, " + reg.attrs.GRUPO + ")" : ""} → …${num.slice(-4)} (${r})`);
       } catch (e) {
         this.fallos.set(num, (this.fallos.get(num) || 0) + 1);
         this.log.warn(`whatsapp: no salió la ${que} a …${num.slice(-4)} (intento ${this.fallos.get(num)}/5): ${e.message}`);
@@ -385,6 +471,6 @@ export class BotWhatsapp {
   estado() {
     if (!this.configurado()) return "sin configurar";
     if (!this.prendido) return "apagado";
-    return { bienvenidas: this.datos.bienvenidas, mensajes2: this.datos.segundos, sesion: this.sesionOk === null ? "sin revisar" : this.sesionOk ? "conectada" : "desconectada", ultimaVuelta: this.ultima, corte: this.ahora() >= this.corte };
+    return { numero: this.wz.sesion, bienvenidas: this.datos.bienvenidas, sinRegistro: this.datos.sinRegistro, recuperados: this.datos.recuperados, mensajes2: this.datos.segundos, sesion: this.sesionOk === null ? "sin revisar" : this.sesionOk ? "conectada" : "desconectada", ultimaHora: this.envios.filter((t) => t > this.ahora() - 3600000).length, enHorario: this.enHorario(), ultimaVuelta: this.ultima, corte: this.ahora() >= this.corte };
   }
 }

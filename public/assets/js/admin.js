@@ -24,7 +24,8 @@ var VISTAS = {
   qui: ["Quiénes son", "Lo que contestaron al registrarse."],
   fue: ["De dónde llegan", "De dónde vino cada registro, según la UTM del link, y cuántos de cada fuente se registran."],
   vis: ["Visitas", "Cuánta gente abre la landing y cuántos de ellos se registran."],
-  esp: ["Qué esperan", "Lo que escribieron en «¿qué esperas del bootcamp?»."]
+  esp: ["Qué esperan", "Lo que escribieron en «¿qué esperas del bootcamp?»."],
+  mie: ["Miembros", "Quiénes entran a la zona de miembros (lakomu.org/miembros): los que pagaron la membresía, los de Skool y los que agregues aquí."]
 };
 var NOMBRE_PER = {hoy: "Hoy", ayer: "Ayer", "7d": "Últimos 7 días", "30d": "Últimos 30 días", todo: "Desde el inicio"};
 var VS = {hoy: "vs ayer", ayer: "vs el día anterior", "7d": "vs los 7 días anteriores", "30d": "vs los 30 días anteriores"};
@@ -91,6 +92,7 @@ function ir(v, sinHash){
   $$(".nv").forEach(function(b){ if (b.dataset.v === v) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
   $$("[data-view]").forEach(function(s){ s.hidden = s.dataset.view !== v; });
   $("#csv").hidden = v !== "esp" && v !== "reg";
+  $("#rng").hidden = v === "mie";
   if (!sinHash && location.hash !== "#" + v) history.replaceState(null, "", v === "res" ? location.pathname : "#" + v);
   ocultarTip();
   if (D) dibujar();
@@ -182,7 +184,7 @@ function dibujar(){
   var alertas = D.grupos.filter(function(g){ return g.casa && g.n >= g.max * 0.9; }).length;
   $("#n-cas").textContent = alertas; $("#n-cas").hidden = !alertas;
   $("#n-reg").textContent = nf.format(D.avance.total); $("#n-reg").hidden = !D.avance.total;
-  ({res: pResumen, reg: pRegistrados, cas: pCasas, qui: pQuienes, fue: pFuentes, vis: pVisitas, esp: pEsperan})[vista]();
+  ({res: pResumen, reg: pRegistrados, cas: pCasas, qui: pQuienes, fue: pFuentes, vis: pVisitas, esp: pEsperan, mie: pMiembros})[vista]();
 }
 
 /* registro a medias: dejaron sus datos y no terminaron (no cuentan como registrados) */
@@ -444,6 +446,63 @@ $("#csv").addEventListener("click", function(){
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
   }).catch(function(e){ avisar(e.message); });
 });
+/* ---------- miembros ---------- */
+var M = null, mCargando = false;
+var NIVEL = {basico: "Básico", premium: "Premium", vip: "VIP"};
+var fecha = function(s){ return s ? new Date(s).toLocaleDateString("es-PE", {day: "numeric", month: "short", year: "2-digit"}) : "—"; };
+function cargarMiembros(){
+  if (mCargando) return;
+  mCargando = true;
+  pedir("/api/admin/miembros").then(function(r){ if (r.status === 401) { cerrar("La clave cambió. Vuelve a entrar."); throw null; } return r.json(); })
+    .then(function(j){ if (!j.ok) throw new Error(j.error || "No se pudo leer la lista de miembros."); M = j; })
+    .catch(function(e){ if (e) avisar(e.message); })
+    .then(function(){ mCargando = false; if (vista === "mie" && D) pMiembros(); });
+}
+function pMiembros(){
+  if (!M) { $("#m-rows").innerHTML = '<tr><td colspan="6" class="note">Cargando…</td></tr>'; cargarMiembros(); return; }
+  var c = M.conteo;
+  $("#n-mie").textContent = nf.format(c.total); $("#n-mie").hidden = !c.total;
+  $("#m-kpis").innerHTML = kpi({l: "Miembros activos", n: nf.format(c.total), d: nf.format(c.basico) + " básico"}) + kpi({l: "Premium y VIP", n: nf.format(c.premium + c.vip), d: nf.format(c.vip) + " VIP"}) + kpi({l: "Cursos", n: nf.format(M.cursos), d: esc(M.faltan ? M.faltan + " archivos por subir" : nf.format(M.archivos) + " archivos")}) + kpi({l: "Correo de acceso", n: M.correoActivo ? "Activo" : "Apagado", d: M.whop ? "Whop conectado" : "falta MEMBRESIA_WHOP"}) + (M.oferta ? kpi({l: "Cupos de la oferta", n: nf.format(M.oferta.tomados) + " de " + nf.format(M.oferta.cupos), d: M.oferta.estado === "abierta" ? "quedan " + nf.format(M.oferta.quedan) : M.oferta.estado === "antes" ? "todavía no abre" : "ya cerró"}) : "");
+  var q = $("#m-q").value.trim().toLowerCase(), f = $("#m-f").value;
+  var filas = M.miembros.filter(function(m){
+    if (f === "baja" ? m.activo : !m.activo) return false;
+    if (f && f !== "baja" && m.nivel !== f && m.origen.split("+").indexOf(f) < 0) return false;
+    return !q || (m.correo + " " + m.nombre).toLowerCase().indexOf(q) >= 0;
+  });
+  $("#m-n").textContent = nf.format(filas.length) + (filas.length === 1 ? " persona" : " personas");
+  $("#m-rows").innerHTML = filas.slice(0, 500).map(function(m){
+    return "<tr><td><b>" + esc(m.nombre || "—") + "</b><br><small class=\"mono\">" + esc(m.correo) + "</small></td><td><span class=\"chip\">" + esc(NIVEL[m.nivel] || m.nivel) + "</span></td><td>" + esc(m.origen) + (m.cuotas ? "<br><small>" + m.cuotas.pagadas + " de " + m.cuotas.total + " cuotas" + (m.cuotas.vence && m.activo ? " · la siguiente hasta el " + fecha(new Date(m.cuotas.vence).toISOString()) : "") + "</small>" : "") + (m.baja === "cuota" ? "<br><small><b>Cortado: cuota vencida</b></small>" : "") + "</td><td>" + fecha(m.desde) + "</td><td>" + fecha(m.ultimoAcceso) + (m.activo ? "<br><small>" + (m.clave ? "Ya creó su contraseña" : "Sin contraseña todavía") + "</small>" : "") + "</td><td class=\"m-acc\">" +
+      (m.activo ? "<button class=\"lnk\" data-m=\"enlace\" data-e=\"" + esc(m.correo) + "\">Link</button> <button class=\"lnk\" data-m=\"enviar\" data-e=\"" + esc(m.correo) + "\">Reenviar correo</button> <button class=\"lnk\" data-m=\"baja\" data-e=\"" + esc(m.correo) + "\">Dar de baja</button>" : "<button class=\"lnk\" data-m=\"alta\" data-e=\"" + esc(m.correo) + "\" data-n=\"" + esc(m.nivel) + "\">Reactivar</button>") + "</td></tr>";
+  }).join("") || '<tr><td colspan="6" class="note">Nadie todavía.</td></tr>';
+}
+function accionMiembro(cuerpo){
+  return fetch("/api/admin/miembros", {method: "POST", headers: {Authorization: "Bearer " + token, "content-type": "application/json"}, body: JSON.stringify(cuerpo)})
+    .then(function(r){ return r.json(); }).then(function(j){ if (!j.ok) throw new Error(j.error || "No se pudo."); return j; });
+}
+$("#m-q").addEventListener("input", function(){ if (M) pMiembros(); });
+$("#m-f").addEventListener("change", function(){ if (M) pMiembros(); });
+$("#m-alta").addEventListener("submit", function(e){
+  e.preventDefault();
+  var msg = $("#m-msg");
+  accionMiembro({accion: "alta", correo: $("#m-correo").value, nombre: $("#m-nombre").value, nivel: $("#m-nivel").value, enviar: $("#m-enviar").checked, venta: $("#m-venta").checked})
+    .then(function(j){ msg.textContent = "Listo: " + j.miembro.correo + (j.enviado === "ok" ? " · le llegó el correo con su acceso." : j.enviado ? " · el correo NO salió (" + j.enviado + "): usa «Link»." : "."); $("#m-correo").value = ""; $("#m-nombre").value = ""; $("#m-venta").checked = false; M = null; pMiembros(); })
+    .catch(function(x){ msg.textContent = x.message; });
+});
+$("#m-rows").addEventListener("click", function(e){
+  var b = e.target.closest("[data-m]"); if (!b) return;
+  var accion = b.getAttribute("data-m"), correo = b.getAttribute("data-e");
+  if (accion === "baja" && !window.confirm("¿Dar de baja a " + correo + "? Deja de poder entrar al momento.")) return;
+  b.disabled = true;
+  accionMiembro({accion: accion, correo: correo, nivel: b.getAttribute("data-n") || undefined}).then(function(j){
+    if (accion === "enlace") {
+      var listo = function(){ b.textContent = "Copiado ✓"; };
+      if (navigator.clipboard) navigator.clipboard.writeText(j.link).then(listo, function(){ window.prompt("Copia el link:", j.link); });
+      else window.prompt("Copia el link:", j.link);
+    } else if (accion === "enviar") b.textContent = j.enviado === "ok" ? "Enviado ✓" : "No salió (" + j.enviado + ")";
+    else { M = null; pMiembros(); }
+  }).catch(function(x){ avisar(x.message); }).then(function(){ b.disabled = false; });
+});
+
 window.addEventListener("hashchange", function(){ ir(location.hash.slice(1), true); });
 /* se actualiza solo cada 2 minutos mientras la pestaña está a la vista */
 setInterval(function(){ if (token && D && !document.hidden) cargar(false); }, 120000);

@@ -45,8 +45,24 @@ function pintar(){
     var s = Math.floor(e.falta/1000), v = {d: Math.floor(s/86400), h: Math.floor(s%86400/3600), m: Math.floor(s%3600/60), s: s%60};
     $$("[data-u]").forEach(function(el){ el.textContent = dos(v[el.getAttribute("data-u")]); });
   }
+  /* franja de arriba: «hoy», «mañana» o el día de la próxima noche (cambia a medianoche, por eso va antes del corte) */
+  var cuandoTxt = "";
+  if (e.tipo === "vivo") cuandoTxt = "en vivo ahora";
+  else if (e.tipo === "antes"){
+    var hoyA = new Date(ahora() + D.desfaseMs).toISOString().slice(0,10), faltanD = Math.round((Date.parse(D.noches[e.i].fecha) - Date.parse(hoyA)) / 86400000);
+    cuandoTxt = (faltanD <= 0 ? "hoy" : faltanD === 1 ? "mañana" : "el " + D.noches[e.i].dia) + ", " + D.horaTexto;
+  }
+  $$("[data-aviso-cuando]").forEach(function(a){ if (a.textContent !== cuandoTxt) a.textContent = cuandoTxt; });
+  /* mientras una noche está en vivo la franja no repite «en vivo» («Bootcamp gratuito en vivo · en vivo ahora») */
+  $$("[data-aviso] > b").forEach(function(t){
+    if (!t.dataset.txt) t.dataset.txt = t.textContent;
+    var txt = e.tipo === "vivo" ? t.dataset.txt.replace(/\s+en vivo$/i, "") : t.dataset.txt;
+    if (t.textContent !== txt) t.textContent = txt;
+  });
   if (clave === previo) return;
   previo = clave;
+  $$("[data-aviso]").forEach(function(a){ a.hidden = e.tipo === "paso"; });
+  if (typeof calAlDia === "function") calAlDia();
   $$("[data-cd]").forEach(function(el){ el.classList.toggle("sin-cd", e.tipo !== "antes"); });
   $$("[data-cd-kicker]").forEach(function(k){ k.textContent = e.tipo === "antes" && e.i > 0 ? "La noche " + (e.i+1) + " empieza en" : "Empieza en"; });
   var html = "";
@@ -64,13 +80,38 @@ function cerrar(){
   /* los botones siguen llevando a #registro, donde se explica que ya cerró (el onboarding ya no se abre) */
   $$('a.btn[href="#registro"]').forEach(function(a){ a.textContent = D.cerradoTexto; });
   $$(".cupos").forEach(function(c){ c.textContent = D.cerradoTexto; });
+  $$("[data-aviso-cupos]").forEach(function(c){ c.hidden = true; });
   var ab = $(".abrir-onb"); if (ab){ ab.textContent = D.cerradoTexto; ab.disabled = true; }
   var intro = $(".reg-intro");
   if (intro && D.cerradoDetalle){ var p = document.createElement("p"); p.className = "cerrado-detalle"; p.textContent = D.cerradoDetalle; intro.appendChild(p); }
   var rf = $(".reg-form"); if (rf) rf.hidden = true;
   if (window.__lkOnb && window.__lkOnb.open) window.__lkOnb.close();
 }
-pintar(); cerrar(); setInterval(function(){ pintar(); cerrar(); }, 1000);
+/* ---------- etapas (15-dic): después de cada noche la portada invita a la siguiente ---------- */
+var ETAPAS = (D.etapas || []).map(function(e){ return {t: Date.parse(e.desde), e: e}; }).filter(function(x){ return !isNaN(x.t); });
+var etapaHecha = -1;
+function conOro(el, txt){
+  el.textContent = "";
+  var i = txt.toLowerCase().indexOf("camino al millón");
+  if (i < 0){ el.textContent = txt; return; }
+  el.appendChild(document.createTextNode(txt.slice(0, i)));
+  var s = document.createElement("span"); s.className = "oro"; s.textContent = txt.slice(i, i + 16); el.appendChild(s);
+  el.appendChild(document.createTextNode(txt.slice(i + 16)));
+}
+function etapa(){
+  if (cerrado) return;
+  var t = ahora(), k = -1;
+  for (var i = 0; i < ETAPAS.length; i++) if (t >= ETAPAS[i].t) k = i;
+  if (k === etapaHecha || k < 0) return;
+  etapaHecha = k;
+  var e = ETAPAS[k].e;
+  var h = $("#h-hero"); if (h && e.titular) conOro(h, e.titular);
+  var b = $(".bajada"); if (b && e.bajada) b.textContent = e.bajada;
+  var r = $("#h-reg"); if (r && e.registroTitular) conOro(r, e.registroTitular);
+  /* los botones chicos (cabecera y barra del celular) se quedan con su texto corto: el largo no entra a 320 px */
+  if (e.cta) $$('a.btn[href="#registro"]').forEach(function(a){ if (!a.classList.contains("chico") && !a.closest(".barra-movil")) a.textContent = e.cta; });
+}
+pintar(); cerrar(); etapa(); setInterval(function(){ pintar(); cerrar(); etapa(); }, 1000);
 try {
   var zona = Intl.DateTimeFormat().resolvedOptions().timeZone;
   if (zona && zona !== "America/Lima" && zona !== "America/Bogota" && zona !== "America/Guayaquil"){
@@ -108,14 +149,23 @@ if (cal){
   var celdaHoy = $('[data-f="' + hoy + '"]', cal); if (celdaHoy) celdaHoy.classList.add("hoy");
   var textoFalta = function(i){
     var t = ahora(), n = NOCHES[i];
-    if (t >= n.ini + DUR) return "Ya pasó · fue en vivo, sin repetición pública";
+    if (t >= n.ini + DUR) return i < NOCHES.length - 1 && !(t >= CIERRE) ? "Ya pasó · únete a la próxima noche" : "Ya pasó · fue en vivo, sin repetición pública";
     if (t >= n.ini) return "En vivo ahora";
     var dias = Math.round((Date.parse(D.noches[i].fecha) - Date.parse(hoy)) / 86400000);
     if (dias <= 0) return "Es hoy, a las " + D.horaTexto;
     if (dias === 1) return "Es mañana";
     return "Faltan " + dias + " días";
   };
-  $$("[data-falta]", cal).forEach(function(el){ el.textContent = textoFalta(+el.dataset.falta); });
+  var calAlDia = function(){
+    $$("[data-falta]", cal).forEach(function(el){ el.textContent = textoFalta(+el.dataset.falta); });
+    /* la noche que ya pasó queda marcada en la semana */
+    $$("[data-noche]", cal).forEach(function(b){
+      var i = +b.dataset.noche, ya = ahora() >= NOCHES[i].ini + DUR, s = $("small", b);
+      b.classList.toggle("c-paso", ya);
+      if (s) s.textContent = ya ? "Ya pasó" : "Noche " + (i + 1);
+    });
+  };
+  calAlDia();
   var e0 = estado(); selNoche(e0.tipo === "paso" ? 0 : e0.i);
 }
 

@@ -638,12 +638,12 @@ test("SIGTERM en pleno despliegue: no se pierde ningún registro (lo que no sali
 
 test("cupos cerrados: desde sala.cierreRegistro ya no registra (410 en JSON, 303 al formulario), antes sí", async () => {
   const b = await brevoFalso();
-  let reloj = Date.parse("2026-12-15T19:59:00-05:00");
+  let reloj = Date.parse("2026-12-16T19:59:00-05:00");
   const app = await levantar(envBrevo(b), { ahora: () => reloj });
   try {
     let r = await registro(app, { correo: "antes@ejemplo.com" });
     assert.equal(r.status, 200, "un minuto antes del cierre todavía entra");
-    reloj = Date.parse("2026-12-15T20:00:00-05:00");
+    reloj = Date.parse("2026-12-16T20:00:00-05:00");
     r = await registro(app, { correo: "tarde@ejemplo.com" });
     assert.equal(r.status, 410);
     const j = await r.json();

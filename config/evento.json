@@ -40,6 +40,27 @@
   "fechasTexto": "martes 15, miércoles 16 y jueves 17 de diciembre",
   "fechasCorto": "15, 16 y 17 de diciembre",
   "titular": "¿Y si empiezas tu camino al millón antes de que termine el 2026?",
+  "subtitular": "La metodología práctica que me ayudó a pasar de malgastar mis ahorros a invertir +S/ 100.000 en mi propio negocio",
+  "ceja": "Tres noches en vivo con Rodrigo",
+  "aviso": {
+    "_nota": "15-dic (Jean Pierre): franja de arriba. El «cuándo» lo pone la página sola (hoy / mañana / el día, y la hora). «cupos» vacío = no se muestra. Cuando cierra el registro, «cupos» se quita; cuando pasan las 3 noches, se quita la franja.",
+    "texto": "Bootcamp gratuito en vivo",
+    "cupos": "Últimos cupos"
+  },
+  "boton": "Reserva mi asiento gratuito",
+  "botonCorto": "Reserva mi asiento",
+  "aprenderas": {
+    "_nota": "15-dic (Jean Pierre): la sección de las 3 noches se llama «Qué aprenderás» y lleva esta bajada. La bajada de arriba queda para la descripción de la página (buscadores).",
+    "titulo": "Qué aprenderás",
+    "_notaPuntos": "un punto por noche: el tema aprobado de cada noche, dicho como lo que la persona aprende y con lo que respondieron los registrados (menos de S/ 300 al mes, no sé por dónde empezar, nunca invertí). El cierre retoma la idea de la oferta: el bootcamp muestra el camino y se hace acompañado.",
+    "puntos": [
+      ["Noche 1", "A ver a dónde se va tu plata cada mes y cómo hacer que te sobre, aunque hoy separes menos de S/ 300"],
+      ["Noche 2", "A ganar más con lo que ya sabes hacer: un aumento, un cachuelo o algo tuyo, aunque no sepas por dónde empezar"],
+      ["Noche 3", "A poner a crecer lo que ahorras y por dónde empezar a invertir, aunque nunca lo hayas hecho"]
+    ],
+    "cierre": "Tres noches, tres partes del mismo problema. Y no lo haces a solas: lo trabajas en vivo, con Rodrigo y con tu kasa",
+    "bajada": "Cuando por fin entiendes cómo funciona el dinero, puedes controlarlo. Y cuando cambias tu perspectiva, puedes cambiar tu vida"
+  },
   "bajada": "3 noches en vivo conmigo, con papel y lápiz, para que sepas por dónde empezar con tu plata aunque hoy sientas que el sueldo no te alcanza",
   "sala": {
     "plataforma": "Zoom",
@@ -47,10 +68,10 @@
     "mostrarCupo": false,
     "cupo": "1.000",
     "cuposTexto": "Cupos limitados",
-    "cierreRegistro": "2026-12-15T20:00:00-05:00",
+    "cierreRegistro": "2026-12-16T20:00:00-05:00",
     "cerradoTexto": "Cupos cerrados",
     "cerradoDetalle": "El registro al bootcamp ya cerró. Si te registraste, el link está en el grupo de tu kasa y en tu correo",
-    "_notaCierre": "reunión 9-dic (con Lucas): cuando empieza la noche 1 se cierran los cupos y la página se queda tal cual, sin precio ni oferta. cierreRegistro vacío = no cierra nunca"
+    "_notaCierre": "15-dic (Rodrigo, plan de la IA de Hormozi): el registro sigue abierto 24 horas más y cierra al empezar la noche 2 (Rodrigo, 11:11 a. m.: no hay anuncios ni registro para la noche 3; a los leads directos se les pasa el link por privado). Antes (reunión 9-dic, con Lucas): cuando empieza la noche 1 se cerraban los cupos y la página se queda tal cual, sin precio ni oferta. cierreRegistro vacío = no cierra nunca"
   },
   "formulario": {
     "whatsappObligatorio": true,
@@ -586,6 +607,24 @@
       ]
     }
   },
+  "etapas": [
+    {
+      "_nota": "15-dic (Rodrigo, plan de la IA de Hormozi): desde que empieza la noche 1 la portada invita a la noche 2. El navegador cambia los textos solo a esta hora; si no hay JS se ve el texto de siempre.",
+      "desde": "2026-12-15T20:00:00-05:00",
+      "titular": "Todavía puedes entrar a camino al millón",
+      "bajada": "Mañana trabajamos cómo aumentar tus ingresos con lo que ya sabes hacer y usando IA",
+      "cta": "Reservar mi lugar para mañana",
+      "registroTitular": "Todavía puedes entrar a camino al millón"
+    },
+    {
+      "_nota": "desde la medianoche del miércoles 16 la noche 2 ya es «hoy», no «mañana»: mismos textos con el día corregido, hasta que cierra el registro (8:00 p. m.)",
+      "desde": "2026-12-16T00:00:00-05:00",
+      "titular": "Todavía puedes entrar a camino al millón",
+      "bajada": "Hoy trabajamos cómo aumentar tus ingresos con lo que ya sabes hacer y usando IA",
+      "cta": "Reservar mi lugar para hoy",
+      "registroTitular": "Todavía puedes entrar a camino al millón"
+    }
+  ],
   "komu": {
     "rodrigo": "Soy Rodrigo y fundé La Komu. En estas 3 noches te cuento, con papel y lápiz, lo que haría si hoy empezara desde cero con mi plata",
     "queEs": "Una comunidad de jóvenes ambiciosos que están construyendo su carrera, su negocio o su patrimonio. Nos juntamos en vivo cada semana, nos vemos en persona y nos ayudamos entre nosotros",
@@ -655,6 +694,27 @@
           "logo-komu"
         ]
       ],
+      "ficha": {
+        "_nota": "15-dic (Jean Pierre): la sección de Rodrigo va como una ficha de presentación: saludo, nombre, cargo, su historia en 3 párrafos y 3 cifras. Los datos salen del video (S/ 15.000, 6 empresas, 2034) y del subtítulo de la portada (+S/ 100.000). Con ficha, los hitos de arriba no se muestran.",
+        "ceja": "Hola, soy",
+        "nombre": "Rodrigo Solís",
+        "cargo": "Fundador de La Komu · Creador de Pablo",
+        "_notaDatos": "15-dic (Jean Pierre): +100 mil en Instagram, su libro sale en 2027, La Komu (abril 2025) va antes que Pablo (marzo 2026). Falta el dato de la nominación (a qué premio y qué año) para ponerla.",
+        "hitos": [
+          ["Abril 2025", "Fundó La Komu", "logo-komu"],
+          ["Marzo 2026", "Creó Pablo, la IA financiera", "logo-pablo"]
+        ],
+        "parrafos": [
+          "A los 18 perdí S/ 15.000 de mis ahorros en cuestión de meses. Después intenté 6 empresas que no me funcionaron",
+          "Hoy tengo una metodología práctica: la que me ayudó a pasar de malgastar mis ahorros a invertir más de S/ 100.000 en mi propio negocio",
+          "La comparto en La Komu, la comunidad de futuros millonarios del Perú. Y en estas 3 noches te cuento, con papel y lápiz, lo que haría si hoy empezara desde cero con mi plata"
+        ],
+        "cifras": [
+          ["+100 mil", "personas me siguen en Instagram"],
+          ["2027", "el año en que sale mi libro"],
+          ["2034", "mi meta para el primer millón"]
+        ]
+      },
       "falta": "",
       "_notaFoto": "9-dic: Jean Pierre propuso la foto del jardín (rodrigo-jardin.webp / rodrigo-jardin-web.webp), pero en el escenario sale otra persona y falta su permiso. Hasta tenerlo va la foto del retiro, ya aprobada."
     },
@@ -867,20 +927,21 @@
     "mostrar": true,
     "aprobado": true,
     "_nota": "reunión 9-dic: abrir el dolor antes de mostrar las 3 noches, como un pitch (dolor → lo que ya intentó → la oportunidad). Textos escritos por Claude: Rodrigo los aprueba o los cambia. 9-dic (2ª parte): más gráfico, con dibujitos; dos ángulos (al que no le alcanza y al que sí tiene pero no sabe dónde ponerla)",
+    "_notaLeads": "15-dic (Jean Pierre): título y puntos enfocados en lo que más respondieron los registrados en el formulario: pueden separar poco al mes, quieren generar más ingresos o tener algo propio pero no saben por dónde empezar, y la mayoría nunca invirtió. Falta que Rodrigo los lea.",
     "ceja": "Antes de las 3 noches",
-    "titulo": "¿Llegas a fin de mes sin saber a dónde se fue tu plata… o sin saber dónde invertirla?",
+    "titulo": "¿Trabajas todo el mes y a fin de mes casi no te queda nada para ahorrar?",
     "puntos": [
       {
         "icono": "billetera",
-        "texto": "Cobras, pagas lo de siempre y los gastos hormiga siempre hacen que te pases de tu presupuesto"
+        "texto": "Cobras, pagas lo de siempre y los gastos hormiga se llevan el resto: con suerte te quedan menos de S/ 300 al mes"
       },
       {
         "icono": "tienda",
-        "texto": "Mantienes un emprendimiento o tienes dos trabajos, y al final del mes no te sobra nada"
+        "texto": "Quieres ganar más o tener algo propio, pero no sabes por dónde empezar"
       },
       {
         "icono": "grafico",
-        "texto": "Tienes la plata para invertir, solo que no sabes cómo, y te da miedo arriesgarte y perderlo todo"
+        "texto": "Nunca has invertido: no sabes cómo y te da miedo arriesgarte y perderlo todo"
       }
     ],
     "intentosTitulo": "Y no es que no lo hayas intentado",
@@ -895,28 +956,27 @@
   "vsl": {
     "mostrar": true,
     "_nota": "2026-12-11: video largo de Rodrigo (VSL, 2:20, subtítulos quemados) que Rodrigo le pasó a Hugo. Va en la 2ª sección de la landing, justo después de la portada (pedido de Hugo, 11-dic), enmarcado como el de komusoftware.com: arranca solo y sin sonido cuando se ve, y al tocarlo vuelve al inicio con sonido. El video corto (rodrigo-kasa) va en el último paso del registro: formulario.kasa.elegida.",
-    "ceja": "La historia de Rodrigo en 2 minutos",
-    "titulo": "De perder sus ahorros a los 18 a ir por su primer millón",
+    "_nota15dic": "15-dic (Jean Pierre): sin ceja; el título presenta a Rodrigo. Debajo del video va «salioEn» (dónde ha salido Rodrigo: sin medios no se muestra; cada medio es { tipo, nombre, logo, url }) y la lista de lo práctico. Las 3 cifras de su historia pasaron a su ficha (komu.perfil.ficha).",
+    "ceja": "",
+    "titulo": "De perder mis ahorros a ir por mi primer millón",
+    "firma": "Rodrigo Solís, fundador de La Komu",
+    "listaTitulo": "Para las 3 noches necesitas",
+    "salioEn": {
+      "titulo": "Rodrigo ha salido en",
+      "medios": []
+    },
+    "lista": [
+      "Conexión a internet",
+      "Mejor desde tu compu o laptop",
+      "Trae un cuaderno: lo trabajamos juntos"
+    ],
     "video": "/assets/video/rodrigo-vsl.mp4",
     "videoMovil": "/assets/video/rodrigo-vsl-movil.mp4",
     "poster": "/assets/img/rodrigo-vsl-poster.webp",
     "escuchar": "con sonido",
     "chip": "2 min 20 s · con subtítulos",
-    "boton": "Regístrame gratis",
-    "datos": [
-      {
-        "cifra": "S/ 15.000",
-        "texto": "Los ahorros que perdió a los 18, en cuestión de meses"
-      },
-      {
-        "cifra": "6",
-        "texto": "Empresas que intentó y no le funcionaron"
-      },
-      {
-        "cifra": "2034",
-        "texto": "El año que se puso de meta para su primer millón"
-      }
-    ]
+    "boton": "Reserva mi asiento gratuito",
+    "datos": []
   },
   "_aprobaciones": "7-dic-2026, dicho por Hugo: Rodrigo aprobó los textos de la página (noches, su perfil y foto, membresía, frases de Figma, calendario e historias) y la regla de las casas; Legal aprobó el aviso v2 con las preguntas de ahorro e inversión y el píxel de Meta. Dominio: bootcamp.lakomu.org.",
   "metricas": {
@@ -925,8 +985,13 @@
     "maxPorGrupo": 1024
   },
   "whatsappBot": {
+    "_numero": "14-dic, pedido de Hugo: el bot vuelve al 906 021 067 (antes 51989246847, sesión LakomuBot). Con el 906 la firma va vacía (WHATSAPP_BOT_FIRMA=): «soy Darío, tu asistente de la komu».",
     "_nota": "12-dic (Darío): botón en gracias que abre WhatsApp con el mensaje ya escrito; la persona le escribe al bot y el bot le responde con el link de su grupo (server/whatsapp.mjs). Solo sale con WHATSAPP_BOT=prendido. {nombre} = su primer nombre",
-    "numero": "51989246847",
+    "numero": "51906021067",
+    "botonEnGracias": false,
+    "_notaNoResponder": "Si alguien le escribe al número del bot con una de estas frases (sin tildes ni mayúsculas), el bot no le responde en ese chat: lo atiende una persona. Es el mensaje que trae quien toca «Escríbenos por WhatsApp» en la página de venta (oferta.cuotas.mensaje).",
+    "noResponder": ["quiero entrar a la komu"],
+    "_botonEnGracias": "12-dic: apagado a pedido de Jean Pierre; en gracias queda solo «Entrar al grupo de WhatsApp». Con true vuelve a salir el botón (y su ayuda) si WHATSAPP_BOT=prendido",
     "boton": "Recibe el link de tu grupo por WhatsApp",
     "ayuda": "Solo toca «enviar» en WhatsApp y te respondemos con tu link",
     "mensaje": "hola, soy {nombre} 👋 me acabo de registrar en lakomu.org al bootcamp \"camino al millón\" y quiero el link de mi grupo 🙌"
@@ -982,6 +1047,851 @@
         "Cualquier pregunta, hazla ahí en vivo o en el grupo de tu kasa"
       ],
       "fallo": "El pago no se completó. Puedes intentarlo de nuevo desde tu página de registro. Si ves un cargo en tu tarjeta, escríbenos a team@lakomu.org"
+    }
+  },
+  "oferta": {
+    "_nota": "BORRADOR de Hugo (14-dic), con lo que Rodrigo dijo en la reunión del 9-dic: 50 cupos a US$ 300 por un año (La Komu va a costar US$ 600 al año), 3 cuotas sin comisiones por WhatsApp, cierra el lunes 21 sin falta. Falta que Rodrigo o Jean vean los textos. El cobro va en Dokploy: MEMBRESIA_WHOP (producto y plan de Whop) y, si se quiere otro link de pago, MEMBRESIA_LINK. OFERTA_WHATSAPP = número para dudas antes de pagar (sin él, ese bloque no sale). OFERTA_ABRE y OFERTA_CIERRA mueven las horas sin tocar este archivo. Los cupos se cuentan solos: pagos de Whop y altas del panel marcadas como venta.",
+    "mostrar": true,
+    "nombre": "La Komu · Membresía de 1 año",
+    "precioTexto": "US$ 300",
+    "antesTexto": "US$ 600",
+    "valor": 300,
+    "moneda": "USD",
+    "cupos": 50,
+    "abre": "2026-12-15T20:00:00-05:00",
+    "cierra": "2026-12-21T23:59:00-05:00",
+    "cierraTexto": "lunes 21 de diciembre",
+    "ceja": "Oferta del bootcamp · hasta el lunes 21",
+    "titulo": "Tu año para empezar el camino al millón",
+    "bajada": "Ya viste el problema en el bootcamp. La Komu es donde lo resuelves, acompañado: un año de comunidad, clases y Pablo, a mitad de precio",
+    "precioNota": "Por todo el año, en 1 pago o en cuotas",
+    "ahorro": "50 % menos",
+    "boton": "Quiero entrar a La Komu",
+    "planesTitulo": "Elige cómo pagar",
+    "_notaPlanes": "pedido de Hugo (14-dic): 1 pago de US$ 300, 2 cuotas de US$ 150 o 3 cuotas de US$ 110. Cada plan lleva a su cobro de Whop: MEMBRESIA_LINK (1 pago), MEMBRESIA_LINK_2 y MEMBRESIA_LINK_3 (plan_… o link de Whop). Un plan sin cobro no sale. Confirmado por Hugo (14-dic): una cuota por mes, y si no se paga se corta el acceso (\"cuotas\" en cada plan dice cuántas son; los días van en MEMBRESIA_CUOTA_DIAS y MEMBRESIA_GRACIA_DIAS)",
+    "planes": [
+      {
+        "id": "1",
+        "titulo": "1 pago",
+        "precio": "US$ 300",
+        "detalle": "Pagas hoy y listo",
+        "etiqueta": "Mejor precio",
+        "boton": "Pagar US$ 300",
+        "valor": 300
+      },
+      {
+        "id": "2",
+        "titulo": "2 cuotas",
+        "cuotas": 2,
+        "precio": "US$ 150",
+        "detalle": "Hoy US$ 150 y el otro mes US$ 150 · total US$ 300",
+        "boton": "Pagar la primera cuota · US$ 150",
+        "valor": 300
+      },
+      {
+        "id": "3",
+        "titulo": "3 cuotas",
+        "cuotas": 3,
+        "precio": "US$ 110",
+        "detalle": "Hoy US$ 110 y 2 cuotas más, una por mes · total US$ 330",
+        "boton": "Pagar la primera cuota · US$ 110",
+        "valor": 330
+      }
+    ],
+    "pago": "Pago seguro con Whop, con tarjeta de crédito o débito",
+    "llenos": "Los 50 cupos ya se llenaron. Abrimos unos pocos más, adelantados del próximo grupo",
+    "incluyeTitulo": "Todo lo que te llevas",
+    "incluye": [
+      {
+        "icono": "komu",
+        "titulo": "1 año de La Komu",
+        "texto": "La comunidad de educación financiera para peruanos, con más de 90 clases grabadas para ver a tu ritmo"
+      },
+      {
+        "icono": "pablo",
+        "titulo": "1 año de Pablo",
+        "texto": "Tu IA financiera, en plan Comunitario: te ayuda con tus cuentas toda la semana"
+      },
+      {
+        "icono": "vivo",
+        "titulo": "Clases en vivo cada semana",
+        "texto": "Finanzas e inversiones con Rodrigo y su equipo, para preguntar lo que quieras"
+      },
+      {
+        "icono": "reto",
+        "titulo": "Reto «Empieza tu camino al millón»",
+        "texto": "Tu primer mes, paso a paso, para que arranques ordenado"
+      },
+      {
+        "icono": "llamada",
+        "titulo": "Una llamada 1 a 1",
+        "texto": "Con Rodrigo o alguien de su equipo, para ver tu caso"
+      },
+      {
+        "icono": "chocolatada",
+        "titulo": "Entrada a la chocolatada komunitaria",
+        "texto": "El próximo evento en persona de La Komu"
+      },
+      {
+        "icono": "marketplace",
+        "titulo": "Marketplace komunitario",
+        "texto": "Descuentos y negocios de komunitarios, para komunitarios"
+      }
+    ],
+    "dentroTitulo": "Así es por dentro",
+    "dentroTexto": "Entras a la aldea: tu kasa, tus clases, el reto del primer mes y el ranking de los komunitarios",
+    "dentroPortadas": [
+      "P01_onboarding",
+      "P06_inversiones_fm",
+      "P05_emprendimiento",
+      "P07_deepdive",
+      "P11_talleres",
+      "P02_toolkit",
+      "P03_biblioteca",
+      "P16_marketplace"
+    ],
+    "pasosTitulo": "Cómo entras",
+    "pasos": [
+      {
+        "titulo": "Pagas aquí",
+        "texto": "Con tarjeta, en un minuto"
+      },
+      {
+        "titulo": "Creas tu contraseña",
+        "texto": "Con el botón que te llega al correo con el que pagaste"
+      },
+      {
+        "titulo": "Entras a la aldea",
+        "texto": "Eliges tu kasa y empiezas con tu primera clase"
+      }
+    ],
+    "preguntas": [
+      {
+        "p": "¿Qué pasa después de pagar?",
+        "r": "Te llega un correo al correo con el que pagaste, con el botón para crear tu contraseña. Con tu correo y esa contraseña entras a la zona de miembros de La Komu: ahí están tus clases, el reto y tus beneficios"
+      },
+      {
+        "p": "¿Puedo pagar en cuotas?",
+        "r": "Sí. Puedes pagar en 2 cuotas de US$ 150 o en 3 cuotas de US$ 110, una por mes. Lo eliges arriba, antes de pagar, y entras desde la primera cuota. Si una cuota no se paga, tu acceso se pausa hasta que la pagues",
+        "si": "planes"
+      },
+      {
+        "p": "Compré el Pase VIP, ¿se descuenta?",
+        "r": "Sí: tus US$ 10 se descuentan de la membresía. Escríbenos antes de pagar y te pasamos tu pago con el descuento"
+      },
+      {
+        "p": "¿Hasta cuándo puedo entrar?",
+        "r": "Hasta el lunes 21 de diciembre o hasta que se acaben los cupos, lo que pase primero. Después La Komu vuelve a su precio normal de US$ 600 al año"
+      },
+      {
+        "p": "¿Se renueva sola?",
+        "r": "No. Pagas una vez, o en tus 2 o 3 cuotas, y tienes un año completo. Al terminar el año no se te cobra nada más"
+      }
+    ],
+    "cuotas": {
+      "texto": "¿Tienes una duda antes de pagar?",
+      "boton": "Escríbenos por WhatsApp",
+      "mensaje": "Hola, quiero entrar a La Komu y tengo una duda"
+    },
+    "antes": {
+      "titulo": "La oferta se abre en vivo",
+      "texto": "Rodrigo la anuncia en la primera noche del bootcamp. Vuelve a esta página cuando te avise"
+    },
+    "cerrado": {
+      "titulo": "La oferta del bootcamp ya cerró",
+      "texto": "Los cupos se cerraron el lunes 21 de diciembre. Si quieres saber cuándo se abre el próximo grupo, escríbenos"
+    },
+    "listo": {
+      "titulo": "¡Bienvenido a La Komu!",
+      "texto": "Tu pago ya está. En unos minutos te llega un correo para crear tu contraseña y entrar a la aldea",
+      "pasos": [
+        "Revisa tu correo, también en spam y promociones: llega al correo con el que pagaste",
+        "Toca «Crear mi contraseña», elige tu contraseña y entras a elegir tu kasa",
+        "¿No te llega en 10 minutos? Toca el botón de abajo y escribe ese mismo correo: te lo mandamos de nuevo"
+      ],
+      "boton": "Entrar a la aldea",
+      "fallo": "El pago no se completó. Puedes intentarlo de nuevo. Si ves un cargo en tu tarjeta, escríbenos a team@lakomu.org"
+    }
+  },
+  "miembros": {
+    "_leeme": "Zona de miembros (lakomu.org/miembros, 13-dic-2026). Textos de la oferta de la reunión del 9-dic; borrador de Hugo, falta que Rodrigo los vea. Los links de WhatsApp, llamada y Pablo van en Dokploy (MIEMBROS_LINK_*).",
+    "portadas": {
+      "onboarding": "P01_onboarding",
+      "toolkit-komunitario": "P02_toolkit",
+      "camino-al-millon": "P04_finanzas",
+      "deep-dive-millonario": "P07_deepdive",
+      "exploraciones-emprendedoras": "P08_exploraciones",
+      "biblioteca-komunitaria": "P03_biblioteca",
+      "inversiones-con-leo": "P09_inversiones_leo",
+      "masterclasses-especiales": "P10_masterclasses",
+      "talleres-komunitarios": "P11_talleres",
+      "salvando-al-chancho": "P12_chancho",
+      "sala-v-i-p": "P13_vip",
+      "tutorial-de-pablo": "P14_tutorial_pablo",
+      "habilidades-de-alto-valor": "P15_habilidades",
+      "marketplace-komunitario": "P16_marketplace"
+    },
+    "ocultar": ["Cómo usar Skool"],
+    "primeraClase": {
+      "curso": "onboarding"
+    },
+    "reto": {
+      "curso": "camino-al-millon",
+      "titulo": "Reto «Empieza tu camino al millón»",
+      "dias": 30,
+      "texto": "Tu primer mes en La Komu: una clase a la vez, a tu ritmo"
+    },
+    "agenda": [
+      {
+        "dia": 2,
+        "hora": "20:00",
+        "titulo": "Eventos komunitarios",
+        "texto": "Cada semana algo distinto: Salvando al chancho, Deep dive millonario, un taller o una exploración emprendedora"
+      },
+      {
+        "dia": 3,
+        "hora": "20:00",
+        "titulo": "Inversiones con Leo",
+        "texto": "Una hora para entender las inversiones y preguntar lo que quieras"
+      },
+      {
+        "dia": 4,
+        "hora": "20:00",
+        "titulo": "Camino al millón",
+        "texto": "Finanzas, emprendimiento e inversiones de un futuro millonario"
+      }
+    ],
+    "agendaNota": "El link de cada clase llega por el grupo de miembros. ¿No llegas? Queda grabada aquí",
+    "beneficios": [
+      {
+        "id": "pablo",
+        "icono": "pablo",
+        "titulo": "1 año de Pablo",
+        "texto": "Tu IA financiera, en plan Comunitario: te ayuda con tus cuentas toda la semana",
+        "mision": "pablo",
+        "link": "pablo",
+        "boton": "Activar Pablo"
+      },
+      {
+        "id": "vivo",
+        "icono": "vivo",
+        "titulo": "Clases en vivo cada semana",
+        "texto": "Finanzas e inversiones, martes, miércoles y jueves a las 8 p. m.",
+        "ir": "agenda",
+        "boton": "Ver la semana"
+      },
+      {
+        "id": "reto",
+        "icono": "reto",
+        "titulo": "Reto «Empieza tu camino al millón»",
+        "texto": "Tu primer mes, paso a paso",
+        "curso": "camino-al-millon",
+        "boton": "Ir al reto"
+      },
+      {
+        "id": "llamada",
+        "icono": "llamada",
+        "titulo": "Llamada 1 a 1",
+        "texto": "Con Rodrigo o alguien de su equipo, para ver tu caso",
+        "mision": "llamada",
+        "link": "llamada",
+        "boton": "Agendar"
+      },
+      {
+        "id": "chocolatada",
+        "icono": "chocolatada",
+        "titulo": "Chocolatada komunitaria",
+        "texto": "Tu entrada al próximo evento en persona. Te avisamos la fecha por el grupo",
+        "boton": ""
+      },
+      {
+        "id": "marketplace",
+        "icono": "marketplace",
+        "titulo": "Marketplace komunitario",
+        "texto": "Descuentos y negocios de komunitarios, para komunitarios",
+        "curso": "marketplace-komunitario",
+        "boton": "Ver el marketplace"
+      }
+    ],
+    "metas": [
+      {
+        "kasa": "ahorrador",
+        "titulo": "Ordenar mi plata",
+        "texto": "Saber a dónde se va, dejar de llegar con las justas y empezar a ahorrar"
+      },
+      {
+        "kasa": "emprendedor",
+        "titulo": "Construir algo propio",
+        "texto": "Un negocio o un ingreso extra que crezca"
+      },
+      {
+        "kasa": "inversionista",
+        "titulo": "Poner mi plata a trabajar",
+        "texto": "Empezar a invertir con cabeza y sin miedo"
+      }
+    ],
+    "retoKasa": {
+      "_leeme": "Reto por kasa (pedido de Rodrigo, 2026-12-14): cada persona ve el checklist de su kasa. Salen de los Google Docs de Rodrigo «Ahorrador en 7 minutos», «Emprendedor en 7 minutos» e «Inversionista en 7 minutos»; las clases de cada paso las eligió Hugo (falta que Rodrigo las vea). Una kasa sin checklist ve el reto del curso (miembros.reto). Los ids no se cambian: son lo que queda guardado de cada persona.",
+      "ahorrador": {
+        "titulo": "Ahorrador en 7 minutos",
+        "bajada": "Tu checklist para dejar de terminar el mes en cero, aunque ganes S/ 1.500 al mes",
+        "texto": "La plata no se controla con fuerza de voluntad: se controla con un **sistema**. No necesitas hacerlo perfecto: solo seguir el orden y marcar cada casilla cuando la cumplas.",
+        "secciones": [
+          {
+            "titulo": "Antes de empezar: mira tu realidad",
+            "items": [
+              {
+                "id": "aho-base-saldo",
+                "texto": "Abre la app de tu banco y anota tu **saldo de hoy**: S/ ____"
+              },
+              {
+                "id": "aho-base-estado",
+                "texto": "Descarga tu **estado de cuenta del último mes** y tu historial de Yape o Plin"
+              },
+              {
+                "id": "aho-base-dia",
+                "texto": "Elige un día de la semana para revisar tu plata (10 minutos, no más)"
+              },
+              {
+                "id": "aho-base-gustitos",
+                "texto": "Recuerda: esto no es para dejar de darte gustitos, es para que tus gustitos no te dejen misio"
+              }
+            ],
+            "clases": [
+              {
+                "curso": "camino-al-millon",
+                "leccion": "5583fa1b8d6e4b72ab61f844474af246"
+              },
+              {
+                "curso": "tutorial-de-pablo",
+                "leccion": "a8649a2e1d0141a89d308170484641ad"
+              }
+            ]
+          },
+          {
+            "titulo": "Paso 1: ¿en qué se me va?",
+            "texto": "**Gastos hormiga:** gastos chiquitos que haces casi sin darte cuenta y que se repiten casi todos los días: el cafecito, la gaseosa, el piqueo de la carretilla, el taxi de 5 cuadras, la suscripción que ya no usas. Solos no parecen nada. Juntos, a fin de mes, son un montón.\n\nPuedes registrar tus gastos de tres formas. Elige una:\n\n- **[Pablo](https://usapablo.com)** (nuestro asistente con IA por WhatsApp): le mandas tu gasto por audio, con una foto del voucher o por mensaje, y él lo registra, te dice a dónde se va tu plata y te ayuda a armar tu presupuesto. Igual tienes que acordarte de escribirle: ponte una alarma en la noche las primeras semanas\n- **[La plantilla básica de Excel de La Komu](https://drive.google.com/file/d/1kH315GoJSLeWtm7H2tEmBz4gxWM6DUjj/view?usp=sharing):** ya viene armada, solo anotas fecha, gasto, categoría y monto. Es la que más rápido se abandona si te da flojera abrir la compu\n- **Las notas del cel o una libreta:** cero fricción, lo anotas apenas pagas. Al final de la semana tienes que sumar todo a mano\n\n**En simple:** usa la que te dé menos flojera. El mejor método es el que sí usas los 7 días.",
+            "items": [
+              {
+                "id": "aho-va-7dias",
+                "texto": "Anota **todo lo que gastes por 7 días**: desde tu pasaje hasta el yape de tu pan con pollo (puedes hacerlo mientras avanzas con los siguientes pasos)"
+              },
+              {
+                "id": "aho-va-repetidos",
+                "texto": "Revisa tu estado de cuenta y tu Yape o Plin y **marca los pagos chiquitos que se repiten**"
+              },
+              {
+                "id": "aho-va-categorias",
+                "texto": "Agrupa tus gastos en categorías: comida fuera, delivery, transporte, suscripciones, antojos y otros"
+              },
+              {
+                "id": "aho-va-suma",
+                "texto": "Suma tus gastos hormiga de la semana: S/ ____ × 4 = S/ ____ al mes · × 12 = S/ ____ al año"
+              }
+            ],
+            "clases": [
+              {
+                "curso": "camino-al-millon",
+                "leccion": "c86da058a4b34fef8e2c40b5548fa0d6"
+              },
+              {
+                "curso": "salvando-al-chancho",
+                "leccion": "c538249148ce4015a67947c4b8da4602"
+              }
+            ]
+          },
+          {
+            "titulo": "Paso 2: ¿qué corto?",
+            "texto": "Sin dejar de vivir. Si después de pensarlo igual lo compras, está bien: lo importante es esa lucha interna, porque ahí es donde empiezas a mandar tú y no el antojo.\n\n**Haz la cuenta:** S/ 5 al día en antojos son S/ 150 al mes y S/ 1.800 al año. No es que no te alcance: es que se te va de a poquitos.",
+            "items": [
+              {
+                "id": "aho-corto-limite",
+                "texto": "Ponte un **límite semanal** para tus gastos hormiga: S/ ____ (y trata de respetarlo)"
+              },
+              {
+                "id": "aho-corto-alternativa",
+                "texto": "Busca **1 alternativa** para tu gasto hormiga más grande (por ejemplo: café de la esquina → café en táper; taxi corto → caminar o bus)"
+              },
+              {
+                "id": "aho-corto-suscripciones",
+                "texto": "Revisa tus **suscripciones** y cancela las que no usaste el último mes (sin asco)"
+              },
+              {
+                "id": "aho-corto-preguntas",
+                "texto": "Antes de comprar algo «inofensivo», hazte 3 preguntas: ¿vine con esa intención o solo lo vi y me provocó? ¿Esta compra me acerca o me aleja de mi meta? ¿Si no lo hubiera visto, igual lo querría?"
+              }
+            ],
+            "clases": [
+              {
+                "curso": "salvando-al-chancho",
+                "leccion": "915e5bcf01d24c1491c718c0d8313711"
+              },
+              {
+                "curso": "salvando-al-chancho",
+                "leccion": "bc5275c3ed044516ad7028c36247c66d"
+              }
+            ]
+          },
+          {
+            "titulo": "Paso 3: ¿cuánto ahorro?",
+            "texto": "Págate primero. **Colchón de emergencia:** plata guardada solo para imprevistos (te enfermas, se malogra el cel, te quedas sin chamba). No es para viajes ni para el iPhone: es lo que hace que un mal mes no se convierta en una deuda.",
+            "items": [
+              {
+                "id": "aho-cuanto-monto",
+                "texto": "Elige un **10 % de tus ingresos** (o empieza con lo que puedas) y escríbelo: «voy a ahorrar S/ ____ cada mes». El mismo monto, todos los meses, pase lo que pase"
+              },
+              {
+                "id": "aho-cuanto-meta",
+                "texto": "Escribe tu **meta**: ¿para qué?, ¿cuánto? y ¿para cuándo?"
+              },
+              {
+                "id": "aho-cuanto-colchon",
+                "texto": "Tu primera meta es tu **colchón de emergencia**: 3 meses de tus gastos básicos = S/ ____"
+              },
+              {
+                "id": "aho-cuanto-alarma",
+                "texto": "Pon una **alarma el día que te pagan**: lo primero que haces es mover tu ahorro. Lo que sobra se gasta, no al revés"
+              }
+            ],
+            "clases": [
+              {
+                "curso": "camino-al-millon",
+                "leccion": "e4585c697d534e66a2ed01835cda9dcd"
+              },
+              {
+                "curso": "salvando-al-chancho",
+                "leccion": "f9c0fc2bf9dd4accb785ef5410e96334"
+              }
+            ]
+          },
+          {
+            "titulo": "Paso 4: ¿dónde lo guardo?",
+            "texto": "Ahorro que ves todos los días, se gasta. Por eso va en una **cuenta aparte**, que no sea la de tu tarjeta de débito y que además te pague intereses. Cuatro opciones en soles (tasas revisadas en comparativas de noviembre de 2026; confírmalas en la app antes de abrir):\n\n- **Pibank** (de Banco Pichincha): 5 % TREA, sin monto mínimo ni costo de mantenimiento, todo desde la app. No tiene tarjeta de débito ni retiros en cajero: para usar tu plata la transfieres a tu otra cuenta (para ahorrar, eso es una ventaja)\n- **Santander Consumer** (Cuenta Imparable): 5,10 % TREA desde S/ 500 (campaña hasta el 30 de abril de 2027) y la abres 100 % online. Es una tasa de campaña: revisa cuál queda después\n- **Alfin Banco** (ahorro digital): de 4,5 % a 4,8 % TREA según tu saldo, todo desde la app y con depósitos sin costo. Si tu saldo baja de S/ 100, te cobran mantenimiento\n- **Compartamos Banco** (cuenta Wow): 4,6 % TREA (campaña), sin monto de apertura, y puedes depositar en agentes y agencias. Te cobran S/ 6 si tu saldo del mes está debajo de S/ 300\n\n**En simple:** ¿lo más fácil y sin mínimo? Pibank. ¿Ya tienes S/ 500 para empezar? Santander Consumer. ¿Prefieres depositar en efectivo? Compartamos.\n\n**TREA:** la tasa que de verdad ganas en un año, ya con comisiones y gastos incluidos. Sirve para comparar cuentas entre sí.\n\n**Regla de oro:** no necesitas ganar más para empezar a ahorrar. Necesitas saber a dónde se va lo que ya ganas.\n\n**Bonus, tips que a Rodrigo le funcionan:**\n\n- Haz tu **lista antes de ir al súper**: compras menos cosas que no necesitas y te demoras menos\n- Guarda tus **monedas** en una alcancía al final del día: así como hay gastos hormiga, hay ahorros hormiga\n- Ahorra **con alguien**: cuéntale tu meta a un amigo o a tu kasa. Ahorrar solo es como ir al gimnasio solo: dura hasta febrero",
+            "items": [
+              {
+                "id": "aho-donde-cuenta",
+                "texto": "Elige tu cuenta"
+              },
+              {
+                "id": "aho-donde-fsd",
+                "texto": "Antes de abrirla, revisa que la entidad sea **miembro del Fondo de Seguro de Depósitos** ([fsd.org.pe](https://fsd.org.pe)): protege tus ahorros hasta un tope por persona y por entidad"
+              },
+              {
+                "id": "aho-donde-abre",
+                "texto": "Ábrela con tu **DNI y tu correo** y, si tu banco lo permite, programa una transferencia automática el día que te pagan"
+              },
+              {
+                "id": "aho-donde-limite",
+                "texto": "Al final de cada semana, **revisa tu límite**: si lo cumples fácil, bájalo un poco; si te pasas siempre, súbelo un poquito"
+              },
+              {
+                "id": "aho-donde-mes",
+                "texto": "Cada mes, anota **cuánto más ahorraste** con tus nuevos hábitos. Ver ese número es lo que te hace seguir"
+              }
+            ],
+            "clases": [
+              {
+                "curso": "salvando-al-chancho",
+                "leccion": "07cb88be3c264310939b55629b2e5e0a"
+              },
+              {
+                "curso": "salvando-al-chancho",
+                "leccion": "733395a1a6154ccd8ce43d1f3c8a6dd2"
+              },
+              {
+                "curso": "salvando-al-chancho",
+                "leccion": "25f8aad365c94a12a2643b815a4cecfa"
+              }
+            ]
+          }
+        ],
+        "ia": {
+          "titulo": "Hazlo guiado con tu IA",
+          "texto": "Copia este prompt, pégaselo a tu inteligencia artificial de preferencia (ChatGPT, Claude, Gemini u otra) y te guía por todo el camino.",
+          "prompt": "Actúa como mi guía para ordenar mi plata y empezar a ahorrar desde cero. Vivo en Perú y siento que termino el mes en cero sin saber en qué se me va. Vamos a seguir un método de 4 pasos. Llévame paso por paso, hazme una pregunta a la vez y no pases al siguiente paso hasta que yo te confirme que terminé el anterior.\n\nAntes de empezar: pregúntame cuánto gano al mes, cuánto tengo hoy en mi cuenta y si tengo deudas. Si tengo deudas con intereses altos (como tarjeta de crédito), ayúdame a ordenarlas también.\n\nPaso 1, ¿en qué se me va?: pídeme que anote todos mis gastos por 7 días, incluidos Yape y Plin. Cuando te los pase, agrúpalos por categoría, marca mis gastos hormiga (pequeños y repetidos) y calcula cuánto suman al mes y al año.\n\nPaso 2, ¿qué corto?: ayúdame a poner un límite semanal para mis gastos hormiga y a encontrar una alternativa más barata para los 3 más grandes, sin quitarme todos mis gustos. Pregúntame qué suscripciones tengo y cuáles no uso.\n\nPaso 3, ¿cuánto ahorro?: ayúdame a elegir un monto fijo mensual (alrededor del 10% de mis ingresos o lo que pueda) y a calcular mi colchón de emergencia de 3 meses de gastos básicos. Ayúdame a definir una meta con monto y fecha.\n\nPaso 4, ¿dónde lo guardo?: ayúdame a comparar cuentas de ahorro en soles en Perú (por ejemplo Pibank, Santander Consumer, Alfin Banco y Compartamos) según su TREA actual, monto mínimo y costos, y recuérdame verificar que la entidad sea miembro del Fondo de Seguro de Depósitos. Al final, resume mi plan en 4 líneas y propón cómo revisar mi avance cada semana.\n\nReglas: háblame simple, como a alguien que nunca ha hecho un presupuesto, y explica cada término. No me hagas sentir culpable por mis gastos: el objetivo es que tenga control, no que deje de vivir. Las tasas cambian: pídeme que las confirme en la app de cada entidad. Esto es educación financiera, no asesoría personalizada."
+        },
+        "nota": "Esto es educación financiera, no asesoría personalizada. Las tasas y condiciones de cada cuenta pueden cambiar: revísalas en la app o la web de la entidad antes de abrirla."
+      },
+      "emprendedor": {
+        "titulo": "Emprendedor en 7 minutos",
+        "bajada": "Tu checklist para conseguir tu primer cliente con IA, aunque no tengas capital ni dejes tu chamba",
+        "texto": "Un negocio no empieza con una idea genial: empieza con **alguien que te paga**. Por eso la regla de este checklist es una sola: vende antes de construir. No necesitas saberlo todo hoy ni hacerlo perfecto: solo seguir el orden y marcar cada casilla cuando la cumplas.",
+        "secciones": [
+          {
+            "titulo": "Antes de empezar: asegura tu base",
+            "items": [
+              {
+                "id": "emp-base-chamba",
+                "texto": "**No renuncies a tu chamba**: empieza en tus ratos libres y deja que tu negocio te demuestre que funciona"
+              },
+              {
+                "id": "emp-base-horas",
+                "texto": "Separa tus **horas fijas a la semana** para esto (con 5 horas ya empiezas)"
+              },
+              {
+                "id": "emp-base-colchon",
+                "texto": "Ten tu **colchón de emergencia**, aunque sea chiquito, para no depender de tu primera venta"
+              },
+              {
+                "id": "emp-base-experimento",
+                "texto": "Recuerda: tu primer negocio no tiene que ser tu negocio para siempre. Es tu primer experimento"
+              }
+            ],
+            "clases": [
+              {
+                "curso": "camino-al-millon",
+                "leccion": "918491ec8ce2417882e7e09343288c70"
+              },
+              {
+                "curso": "salvando-al-chancho",
+                "leccion": "7e0e38ca3c4047358b3e6a260a80a81e"
+              }
+            ]
+          },
+          {
+            "titulo": "Paso 1: ¿qué vendo?",
+            "texto": "Empieza con un servicio. **¿Por qué un servicio y no un producto?** Porque no necesitas capital, cobras antes de gastar y aprendes qué quiere tu cliente de verdad. El producto viene después.\n\nIdeas de servicios que hoy se hacen más rápido con IA: posts y diseños para negocios de tu barrio, manejo de redes sociales, edición de videos cortos, atención de WhatsApp para un negocio, CVs y cartas de presentación, clases o tutorías, ordenar el Excel o los reportes de una pyme.",
+            "items": [
+              {
+                "id": "emp-que-sabes",
+                "texto": "Escribe **3 cosas que sabes hacer** o que tus amigos y tu familia siempre te piden"
+              },
+              {
+                "id": "emp-que-problemas",
+                "texto": "Escribe **3 problemas** por los que la gente que conoces ya paga (o se queja)"
+              },
+              {
+                "id": "emp-que-una",
+                "texto": "Cruza las dos listas y **elige UNA cosa** que sabes hacer y que alguien pagaría"
+              },
+              {
+                "id": "emp-que-ia",
+                "texto": "Súmale IA: ¿cómo te ayuda la IA a hacerlo más rápido o mejor?"
+              }
+            ],
+            "clases": [
+              {
+                "curso": "salvando-al-chancho",
+                "leccion": "89c4f3eb83c043b0b3e27acb798824cb"
+              },
+              {
+                "curso": "masterclasses-especiales",
+                "leccion": "a06d6f14523b41d3bb972d46b81975d0"
+              },
+              {
+                "curso": "masterclasses-especiales",
+                "leccion": "fdf4c3aad74f4912b8e8b7adb2d6c17d"
+              }
+            ]
+          },
+          {
+            "titulo": "Paso 2: ¿a quién se lo vendo?",
+            "texto": "**Cliente ideal:** la persona a la que tu servicio le resuelve un problema que ya le duele, y que puede pagarlo. Si le hablas a todo el mundo, no le hablas a nadie.",
+            "items": [
+              {
+                "id": "emp-quien-frase",
+                "texto": "Escribe tu frase en 1 línea: «ayudo a ____ a ____ para que ____»"
+              },
+              {
+                "id": "emp-quien-lista",
+                "texto": "Haz una **lista de 20 personas o negocios** que conoces y que podrían necesitarlo"
+              },
+              {
+                "id": "emp-quien-habla",
+                "texto": "**Habla con 5** antes de crear nada. No les vendas: pregúntales «¿qué es lo que más te cuesta de ____?»"
+              },
+              {
+                "id": "emp-quien-palabras",
+                "texto": "Anota las **palabras exactas** que usan: así vas a escribir tu oferta"
+              }
+            ],
+            "clases": [
+              {
+                "curso": "camino-al-millon",
+                "leccion": "d9debb5cf69b4399a37bac11b63e1302"
+              },
+              {
+                "curso": "masterclasses-especiales",
+                "leccion": "12b3835cf0e944eda0da097977f68c14"
+              }
+            ]
+          },
+          {
+            "titulo": "Paso 3: ¿cuánto cobro y con qué lo hago?",
+            "texto": "Con estas herramientas gratis ya puedes empezar:\n\n- **ChatGPT, Claude o Gemini:** en su versión gratis te ayudan a escribir tu oferta y tus mensajes, a preparar el trabajo y a entregarlo más rápido. Revisa todo lo que te dan: la IA se equivoca y tu cliente te paga a ti, no a la IA\n- **Canva:** plantillas gratis para tu portafolio, tus posts y tus propuestas, desde el cel. Si usas la plantilla tal cual, tu trabajo se ve igual al de todos: personalízala\n- **WhatsApp Business:** gratis, con catálogo, mensajes de bienvenida, respuestas rápidas y etiquetas para ordenar a tus clientes. No lo uses para mandar el mismo mensaje a todos tus contactos: eso es spam, y se nota\n\n**En simple:** la IA te ayuda a hacer el trabajo, Canva a que se vea bien y WhatsApp Business a venderlo y cobrarlo.",
+            "items": [
+              {
+                "id": "emp-cuanto-referencia",
+                "texto": "Busca a **3 personas que ya hagan lo mismo** y anota cuánto cobran"
+              },
+              {
+                "id": "emp-cuanto-precio",
+                "texto": "Pon tu **precio**: empieza un poco debajo del promedio, pero **nunca gratis**"
+              },
+              {
+                "id": "emp-cuanto-oferta",
+                "texto": "Arma tu **oferta en 1 mensaje**: qué haces, en cuánto tiempo lo entregas, cuánto cuesta y qué pasa si no queda contento (por ejemplo: «si no te gusta, lo corrijo sin costo»)"
+              },
+              {
+                "id": "emp-cuanto-pago",
+                "texto": "Define cómo te pagan: para empezar, Yape o Plin. Cuando ya vendas seguido, sácate tu RUC en SUNAT"
+              }
+            ],
+            "clases": [
+              {
+                "curso": "camino-al-millon",
+                "leccion": "34efd6bbceb74f1396f9bec0ad81d9c0"
+              },
+              {
+                "curso": "talleres-komunitarios",
+                "leccion": "447ca70d387c494f8c5ca97ed581f44b"
+              }
+            ]
+          },
+          {
+            "titulo": "Paso 4: ¿cómo consigo mi primera venta?",
+            "texto": "Ya sabes qué vendes, a quién y cuánto cobras. Ahora, micropaso por micropaso.\n\n**Lo bueno y lo malo, sin adornos:** la mayoría te va a decir que no o no te va a responder, y eso es normal. Si de 20 mensajes sale 1 cliente, ya tienes algo que ninguna idea en un cuaderno te da: prueba de que alguien te paga.\n\n**Regla de oro:** vende antes de construir.",
+            "items": [
+              {
+                "id": "emp-venta-20",
+                "texto": "Manda tu oferta a las **20 personas de tu lista**, con un mensaje personal para cada una (nada de copiar y pegar)"
+              },
+              {
+                "id": "emp-venta-post",
+                "texto": "Haz **1 publicación** en tus redes contando qué ofreces y a quién ayudas"
+              },
+              {
+                "id": "emp-venta-seguimiento",
+                "texto": "A los 2 días, haz **seguimiento** a los que no respondieron (la mayoría de ventas salen del segundo mensaje)"
+              },
+              {
+                "id": "emp-venta-entrega",
+                "texto": "Cuando cierres tu primera venta, **entrega más de lo prometido**"
+              },
+              {
+                "id": "emp-venta-testimonio",
+                "texto": "Pídele un **testimonio** (una captura vale) y **1 recomendado**"
+              },
+              {
+                "id": "emp-venta-anota",
+                "texto": "Anota cada semana: mensajes enviados, respuestas, ventas y soles ganados"
+              },
+              {
+                "id": "emp-venta-repite",
+                "texto": "Repite cada semana y mejora tu mensaje según lo que te respondan"
+              }
+            ],
+            "clases": [
+              {
+                "curso": "salvando-al-chancho",
+                "leccion": "6c42129be63c4c0da2fa356bb8ee45e4"
+              },
+              {
+                "curso": "masterclasses-especiales",
+                "leccion": "d909e8761c5d497f8399bac9cf1cbff5"
+              },
+              {
+                "curso": "salvando-al-chancho",
+                "leccion": "bc5275c3ed044516ad7028c36247c66d"
+              }
+            ]
+          }
+        ],
+        "ia": {
+          "titulo": "Hazlo guiado con tu IA",
+          "texto": "Copia este prompt, pégaselo a tu inteligencia artificial de preferencia (ChatGPT, Claude, Gemini u otra) y te guía por todo el camino.",
+          "prompt": "Actúa como mi guía para conseguir mi primer cliente con un servicio, desde cero. Vivo en Perú, tengo trabajo o estudio y quiero empezar algo propio en mis ratos libres, sin capital. Vamos a seguir un método de 4 pasos con la regla \"vende antes de construir\". Llévame paso por paso, hazme una pregunta a la vez y no pases al siguiente paso hasta que yo te confirme que terminé el anterior.\n\nAntes de empezar: pregúntame cuántas horas a la semana tengo, a qué me dedico hoy y si tengo un colchón de emergencia.\n\nPaso 1, ¿qué vendo?: hazme preguntas para descubrir 3 cosas que sé hacer y 3 problemas por los que la gente de mi entorno paga. Ayúdame a elegir UN servicio y a ver cómo la IA me ayuda a hacerlo más rápido o mejor.\n\nPaso 2, ¿a quién?: ayúdame a escribir mi frase \"ayudo a ___ a ___ para que ___\", a armar una lista de 20 posibles clientes y a preparar 3 preguntas para conversar con 5 de ellos sin venderles.\n\nPaso 3, ¿cuánto cobro?: ayúdame a investigar precios de referencia, a poner mi primer precio y a escribir mi oferta en un solo mensaje de WhatsApp, con una garantía simple.\n\nPaso 4, ¿cómo vendo?: ayúdame a personalizar mi mensaje para cada persona de mi lista, a escribir el mensaje de seguimiento y a pedir un testimonio. Al final, resume mi plan en 4 líneas y dame una rutina semanal para medir mensajes, respuestas y ventas.\n\nReglas: háblame simple y directo, como a alguien que nunca ha vendido nada. No me prometas ingresos ni me vendas atajos: dime lo bueno y lo malo. Si algo suena a pirámide, multinivel o \"hazte rico rápido\", avísame."
+        },
+        "nota": "Esto es educación, no asesoría personalizada. Los resultados dependen de tu trabajo, tu mercado y tu constancia: nadie te puede garantizar ingresos."
+      },
+      "inversionista": {
+        "titulo": "Inversionista en 7 minutos",
+        "bajada": "Tu checklist para empezar a invertir en la bolsa, aunque ganes S/ 2.000 al mes",
+        "texto": "A la bolsa no se entra con suerte: se entra con **estrategia**. No necesitas saberlo todo hoy ni hacerlo perfecto: solo seguir el orden y marcar cada casilla cuando la cumplas.",
+        "secciones": [
+          {
+            "titulo": "Antes de empezar: asegura tu base",
+            "items": [
+              {
+                "id": "inv-base-colchon",
+                "texto": "Ten un **colchón de emergencia** en una cuenta aparte"
+              },
+              {
+                "id": "inv-base-100",
+                "texto": "Separa tus primeros **S/ 100** para invertir (no es dinero para gastar)"
+              },
+              {
+                "id": "inv-base-largo",
+                "texto": "Recuerda: este dinero es para largo plazo, e invertir no es apostar"
+              },
+              {
+                "id": "inv-base-perfil",
+                "texto": "Haz el [test de perfil de riesgo de la SMV](https://www.smv.gob.pe/ServicioDefensoriaInversionista/Frm_Cuestionario?data=243A402336589A21A773BCB936D723D00922FDE9C5) y anota tu perfil"
+              }
+            ],
+            "clases": [
+              {
+                "curso": "camino-al-millon",
+                "leccion": "5583fa1b8d6e4b72ab61f844474af246"
+              },
+              {
+                "curso": "salvando-al-chancho",
+                "leccion": "25f8aad365c94a12a2643b815a4cecfa"
+              }
+            ]
+          },
+          {
+            "titulo": "Paso I: ¿cuánto invierto?",
+            "texto": "Constancia > cantidad. Con S/ 2.000 al mes, desde S/ 100 ya empiezas. **Interés compuesto:** tu dinero no solo gana intereses, sino que esos intereses también generan más dinero con el tiempo. Cuanto antes empiezas y más constante eres, más crece.",
+            "items": [
+              {
+                "id": "inv-cuanto-porcentaje",
+                "texto": "Elige un **10 % a 20 % de tus ingresos** al mes (o empieza con lo que puedas)"
+              },
+              {
+                "id": "inv-cuanto-monto",
+                "texto": "Escribe tu monto fijo: «voy a invertir S/ ____ cada mes». El mismo monto, todos los meses, pase lo que pase"
+              },
+              {
+                "id": "inv-cuanto-calculadora",
+                "texto": "Prueba tu monto en la [calculadora de interés compuesto](https://www.investor.gov/financial-tools-calculators/calculators/calculadora-de-interes-compuesto) y anota cuánto tendrías a 5, 10 y 20 años"
+              }
+            ],
+            "clases": [
+              {
+                "curso": "camino-al-millon",
+                "leccion": "cc195c5ba2f94ffe9a42ea012456e92d"
+              },
+              {
+                "curso": "inversiones-con-leo",
+                "leccion": "9f0ccb63370540babc8f07b985c0d049"
+              },
+              {
+                "curso": "salvando-al-chancho",
+                "leccion": "bf5b31e1b35d4fbebe28c3abf034df60"
+              }
+            ]
+          },
+          {
+            "titulo": "Paso II: ¿dónde invierto?",
+            "texto": "Un **broker** es el intermediario entre la bolsa y tú: la app donde compras y vendes acciones y ETFs desde tu cel. Cuatro apps que puedes usar desde Perú (tarifas revisadas en diciembre de 2026; míralas en la app antes de depositar):\n\n- **[Trii](https://trii.pe):** trabaja con Kallpa SAB (supervisada por la SMV), todo en soles y con el S&P 500 en la Bolsa de Lima. Cobra S/ 12,50 por compra de hasta S/ 2.000 y no vende pedacitos: conviene para montos grandes\n- **[Hapi](https://hapi.trade/es):** pedacitos de acciones y ETFs de EE. UU. desde US$ 5, regulada por la SEC y FINRA. Cobra US$ 0,15 por orden, más depositar, retirar y cambiar a dólares\n- **[XTB](https://www.xtb.com/lat):** 0 % de comisión en acciones y ETFs, sin mínimo, con pedacitos y plan automático. En Latinoamérica la regula Belice, cobra 0,5 % al cambiar de moneda y US$ 30 si retiras menos de US$ 100\n- **[Flip](https://flipinversiones.com):** fondos mutuos supervisados por la SMV; ellos invierten por ti. Mínimo US$ 100 por aporte y de 0,65 % a 1 % + IGV al año\n\n**En simple:** ¿quieres comprar tú el S&P 500 con poquito? Hapi o XTB. ¿Prefieres que alguien lo haga por ti? Flip. ¿Montos grandes y todo en soles? Trii.",
+            "items": [
+              {
+                "id": "inv-donde-app",
+                "texto": "Elige tu app"
+              },
+              {
+                "id": "inv-donde-papeles",
+                "texto": "Alista tu **DNI, tu correo y tu cuenta bancaria** (abrir la cuenta no te obliga a invertir hoy)"
+              },
+              {
+                "id": "inv-donde-estafas",
+                "texto": "Ojo con las estafas: nadie serio te promete ganancias fijas ni rápidas, ni te pide plata por WhatsApp"
+              }
+            ],
+            "clases": [
+              {
+                "curso": "inversiones-con-leo",
+                "leccion": "e4398d1fa7bd4a04bff4980300208a41"
+              },
+              {
+                "curso": "camino-al-millon",
+                "leccion": "1185461ee02c4a71bd72a5293f75e05b"
+              }
+            ]
+          },
+          {
+            "titulo": "Paso III: ¿en qué invierto?",
+            "texto": "Si recién empiezas, olvídate de adivinar qué empresa «va a explotar». **Lo bueno y lo malo, sin adornos:** la bolsa de EE. UU. promedió cerca de 10 % al año desde 1957, pero en 2008 cayó 37 %. No es garantía: el secreto no es cuánto pones, es cuánto tiempo lo dejas.",
+            "items": [
+              {
+                "id": "inv-que-etf",
+                "texto": "Entiende qué es un **ETF**: un fondo que agrupa muchas inversiones y se compra como si fuera una sola acción"
+              },
+              {
+                "id": "inv-que-sp500",
+                "texto": "Busca un **ETF del S&P 500** en tu app (las 500 empresas más grandes de EE. UU. en una sola compra)"
+              },
+              {
+                "id": "inv-que-riesgo",
+                "texto": "Entiende el riesgo: diversificar reduce la exposición a una sola empresa, pero no elimina el riesgo; en el corto plazo puede subir o bajar"
+              },
+              {
+                "id": "inv-que-objetivo",
+                "texto": "Escribe tu objetivo con esta inversión"
+              }
+            ],
+            "clases": [
+              {
+                "curso": "camino-al-millon",
+                "leccion": "ca3f02f34cac41b3a6a1fdaa6a28cabd"
+              },
+              {
+                "curso": "inversiones-con-leo",
+                "leccion": "842f7b3e7960456589e58512ce9295f0"
+              },
+              {
+                "curso": "inversiones-con-leo",
+                "leccion": "7c5f2d8b36d7476f8b618d1f126e8f58"
+              }
+            ]
+          },
+          {
+            "titulo": "Paso IV: ¿cómo invierto?",
+            "texto": "Ya sabes cuánto, dónde y en qué. Ahora, micropaso por micropaso. **Regla de oro:** invertir es un proceso, no un evento.",
+            "items": [
+              {
+                "id": "inv-como-cuenta",
+                "texto": "Descarga la app que elegiste y **crea tu cuenta** con tu DNI"
+              },
+              {
+                "id": "inv-como-deposito",
+                "texto": "**Deposita tu monto fijo** desde tu cuenta bancaria"
+              },
+              {
+                "id": "inv-como-compra",
+                "texto": "Busca el ETF del S&P 500 y **compra** con tu monto fijo"
+              },
+              {
+                "id": "inv-como-anota",
+                "texto": "**Anota tu inversión**: fecha, monto y en qué"
+              },
+              {
+                "id": "inv-como-alarma",
+                "texto": "Pon una **alarma el día que te pagan** para repetir esto cada mes (se llama DCA: invertir el mismo monto todos los meses)"
+              },
+              {
+                "id": "inv-como-igual",
+                "texto": "¿La bolsa cayó? Compra igual (con el mismo monto te llevas más acciones). ¿Subió? Compra igual"
+              },
+              {
+                "id": "inv-como-revisa",
+                "texto": "Revisa tu inversión **máximo 1 vez al mes** y no decidas por emociones: no se trata de ser un genio, sino de ser constante"
+              }
+            ],
+            "clases": [
+              {
+                "curso": "camino-al-millon",
+                "leccion": "db954856abd14039a6577894d5695e2f"
+              },
+              {
+                "curso": "inversiones-con-leo",
+                "leccion": "94bff0034f5d47eb96aec545d44767b3"
+              },
+              {
+                "curso": "inversiones-con-leo",
+                "leccion": "ed8b3b62ee4f4e2d9e06fce815caa049"
+              }
+            ]
+          }
+        ],
+        "ia": {
+          "titulo": "Hazlo guiado con tu IA",
+          "texto": "Copia este prompt, pégaselo a tu inteligencia artificial de preferencia (ChatGPT, Claude, Gemini u otra) y te guía por todo el camino.",
+          "prompt": "Actúa como mi guía para empezar a invertir en la bolsa desde cero. Vivo en Perú y nunca he invertido. Vamos a seguir un método de 4 pasos con la estrategia DCA (dollar cost averaging). Llévame paso por paso, hazme una pregunta a la vez y no pases al siguiente paso hasta que yo te confirme que terminé el anterior.\n\nAntes de empezar: pregúntame cuánto gano al mes, cuánto gasto y si tengo un colchón de emergencia. Si no lo tengo, ayúdame a armarlo primero, porque esa plata no se invierte. Pídeme que haga el test de perfil de riesgo de la SMV y que te diga mi resultado.\n\nPaso I, ¿cuánto?: ayúdame a elegir un monto fijo mensual, entre 10% y 20% de mis ingresos o lo que pueda, revisando mis gastos hormiga. Muéstrame con interés compuesto cuánto podría tener a 5, 10 y 20 años, aclarando que es una estimación y no una promesa.\n\nPaso II, ¿dónde?: ayúdame a elegir entre Trii, Hapi, XTB y Flip según mi monto y mi perfil. Para cada una, revisa conmigo sus comisiones actuales, quién la regula y cuánto cuesta depositar y retirar. Dime qué documentos voy a necesitar.\n\nPaso III, ¿en qué?: explícame qué es un ETF del S&P 500 y por qué diversifica, y cuáles son sus riesgos.\n\nPaso IV, ¿cómo?: guíame micropaso por micropaso para crear mi cuenta, depositar, hacer mi primera compra y anotarla. Ayúdame a armar mi plan: el mismo monto, el día que cobro, todos los meses, pase lo que pase. Al final, resume mi plan en 4 líneas y dime qué temas debo seguir aprendiendo.\n\nReglas: háblame simple, como a alguien que nunca ha invertido, y explica cada término técnico. Sé honesto con lo bueno y lo malo: la bolsa sube y baja, el pasado no garantiza el futuro y no me prometas ganancias. Si algo que te pregunte suena a ganancia rápida, pirámide o estafa, avísame. Esto es educación financiera, no asesoría personalizada."
+        },
+        "nota": "Esto es educación financiera, no asesoría personalizada. Invertir tiene riesgo y puedes perder parte de lo que pones. Las tarifas de cada app pueden cambiar: revísalas antes de depositar."
+      }
     }
   }
 }

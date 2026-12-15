@@ -220,3 +220,8 @@ button.kpi.hi:hover{border-color:var(--crema)}
 .crm .por{margin:12px 0 0;font-size:13px;line-height:1.45}
 .crm em.vip{display:inline-block;margin-left:8px;padding:1px 7px;border-radius:999px;background:#FBA920;color:#101130;font:700 10.5px/1.6 var(--X);letter-spacing:.06em;vertical-align:2px}
 .tbl .sub{display:block;font-size:12.5px;color:var(--muted);font-weight:400}
+
+/* miembros */
+.m-chk{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:var(--text)}
+.m-acc{white-space:nowrap}
+.m-acc .lnk{margin-right:10px}

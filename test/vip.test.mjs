@@ -196,3 +196,19 @@ test("/vip/listo/: página sin indexar, con el texto de confirmación y el scrip
     assert.equal((await fetch(base + "/vip/listo", { redirect: "manual" })).status, 301);
   } finally { app.server.close(); }
 });
+
+test("/vip/: página de venta para el correo, sin indexar, con el pase de cada kasa y el script de venta", async () => {
+  const { app, base } = await levantar({ VIP_WHOP_AHORRADOR: "plan_A", VIP_WHOP_EMPRENDEDOR: "plan_E", VIP_WHOP_INVERSIONISTA: "plan_I" }, undefined);
+  try {
+    const r = await fetch(base + "/vip/?k=ahorrador");
+    assert.equal(r.status, 200);
+    assert.equal(r.headers.get("x-robots-tag"), "noindex");
+    const html = await r.text();
+    assert.match(html, /Vive el bootcamp en VIP/);
+    assert.match(html, /\/assets\/js\/vip-venta\.js/);
+    const datos = JSON.parse(html.match(/<script id="g-vip-datos" type="application\/json">([\s\S]*?)<\/script>/)[1]);
+    assert.deepEqual(Object.keys(datos.kasas).sort(), ["ahorrador", "emprendedor", "inversionista"]);
+    assert.equal((await fetch(base + "/vip", { redirect: "manual" })).status, 301);
+    assert.equal((await fetch(base + "/assets/js/vip-venta.js")).status, 200);
+  } finally { app.server.close(); }
+});
