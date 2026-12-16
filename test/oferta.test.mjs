@@ -55,6 +55,9 @@ test("oferta: cuentan como cupo los pagos de Whop y las ventas a mano que siguen
   assert.equal(cuposTomados(lista, {}), 3);
   assert.equal(cuposTomados(lista, { OFERTA_CUPOS_EXTRA: "4" }), 7);
   assert.equal(cuposTomados(lista, { OFERTA_CUPOS_EXTRA: "-2" }), 3);
+  assert.equal(cuposTomados(lista, {}, 8), 11);
+  assert.equal(cuposTomados(lista, { OFERTA_CUPOS_EXTRA: "4" }, 8), 7);
+  assert.equal(cuposTomados(lista, { OFERTA_CUPOS_EXTRA: "" }, 8), 11);
 });
 
 test("oferta: el WhatsApp de las cuotas solo sale con un número válido", () => {
@@ -74,7 +77,7 @@ async function levantar(env = {}, reloj = { t: ABRE + 60000 }) {
     if (String(url).endsWith("/checkout_configurations")) return new Response(JSON.stringify({ purchase_url: "https://whop.com/checkout/cfg_1/" }), { status: 200 });
     return new Response('{"messageId":"x"}', { status: 201 });
   };
-  const app = await crearApp({ DATA_DIR: dir, ADMIN_TOKEN: TOKEN, SITE_URL: "https://lakomu.test", WHATSAPP_GRUPOS_AHORRADOR: "https://chat.whatsapp.com/AH1", WHATSAPP_GRUPOS_EMPRENDEDOR: "https://chat.whatsapp.com/EM1", WHATSAPP_GRUPOS_INVERSIONISTA: "https://chat.whatsapp.com/IN1", BREVO_API_KEY: "k", BREVO_LIST_ID: "45", MIEMBROS_REMITENTE: "rodrigo@usapablo.com", WHOP_WEBHOOK_SECRET: SECRETO, MEMBRESIA_WHOP: "prod_MEMB,plan_MEMB", ...env }, { log: silencio, sinWorker: true, fetchImpl, ahora: () => reloj.t });
+  const app = await crearApp({ DATA_DIR: dir, ADMIN_TOKEN: TOKEN, SITE_URL: "https://lakomu.test", WHATSAPP_GRUPOS_AHORRADOR: "https://chat.whatsapp.com/AH1", WHATSAPP_GRUPOS_EMPRENDEDOR: "https://chat.whatsapp.com/EM1", WHATSAPP_GRUPOS_INVERSIONISTA: "https://chat.whatsapp.com/IN1", BREVO_API_KEY: "k", BREVO_LIST_ID: "45", MIEMBROS_REMITENTE: "rodrigo@usapablo.com", WHOP_WEBHOOK_SECRET: SECRETO, MEMBRESIA_WHOP: "prod_MEMB,plan_MEMB", OFERTA_CUPOS_EXTRA: "0", ...env }, { log: silencio, sinWorker: true, fetchImpl, ahora: () => reloj.t });
   await new Promise((ok) => app.server.listen(0, "127.0.0.1", ok));
   app.server.unref();
   const base = `http://127.0.0.1:${app.server.address().port}`;

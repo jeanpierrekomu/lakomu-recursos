@@ -1064,6 +1064,8 @@
     "valor": 300,
     "moneda": "USD",
     "cupos": 50,
+    "cuposFuera": 8,
+    "_notaCuposFuera": "16-dic (Rodrigo): 8 pagos por Plin, fuera de Whop, que todavía no están dados de alta en el panel. Se restan de los cupos. Cuando se den de alta como venta en el panel, bajar este número para no contarlos dos veces. OFERTA_CUPOS_EXTRA en Dokploy, si está puesto, manda sobre este número.",
     "abre": "2026-12-15T20:00:00-05:00",
     "cierra": "2026-12-21T23:59:00-05:00",
     "cierraTexto": "lunes 21 de diciembre",
