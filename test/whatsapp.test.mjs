@@ -442,6 +442,29 @@ test("bot (15-dic): a quien escribe «asistiré» le manda el link de la sala, u
   assert.ok(a("51922222222@c.us")[2].text.includes(MARCA2), "un «sí» normal sigue trayendo la tarea");
 });
 
+test("bot (16-dic): «CONFIRMO» también trae el link de la sala con la clave; «te confirmo…» no", async () => {
+  for (const t of ["CONFIRMO", "confirmo 🙌", "Confirmo!", "hola, confirmo", "sí confirmo", "Confirmado", "confirmamos los dos", "asistiré", "confirmo asistencia"]) assert.equal(pideAsistir(t), true, t);
+  for (const t of ["te confirmo la reunión de mañana", "le confirmo el pago", "no confirmo todavía", "confirmación de pedido", "hola", "sí"]) assert.equal(pideAsistir(t), false, t);
+  const f = falso({ registrados: { "51922222222": beto } });
+  f.escribe("51900000201@c.us", "CONFIRMO");                 // no está registrado: igual recibe la sala
+  f.escribe("51922222222@c.us", "confirmo 🙌");              // registrado: la sala, no la bienvenida de su grupo
+  f.escribe("51900000202@c.us", "te confirmo mañana, bro"); // otra conversación
+  const texto = "tu link:\n" + SALA + "\n\nCódigo de acceso: 60k";
+  const b = await bot(f, { asistire: { link: SALA, texto } });
+  await b.vuelta();
+  const a = (id) => f.enviados.filter((e) => e.chatId === id);
+  assert.equal(a("51900000201@c.us").length, 1);
+  assert.ok(a("51900000201@c.us")[0].text.includes(SALA) && a("51900000201@c.us")[0].text.includes("Código de acceso: 60k"));
+  assert.equal(a("51922222222@c.us").length, 1);
+  assert.ok(a("51922222222@c.us")[0].text.includes(SALA) && !a("51922222222@c.us")[0].text.includes(MARCA_LINK));
+  assert.equal(a("51900000202@c.us").filter((e) => e.text.includes(SALA)).length, 0, "«te confirmo…» no pide la sala");
+  // una vez por persona
+  f.escribe("51900000201@c.us", "confirmo");
+  b.vistos.clear();
+  await b.vuelta();
+  assert.equal(a("51900000201@c.us").length, 1);
+});
+
 test("bot (15-dic): el link de la sala tiene su propio tope por hora y no gasta el de las bienvenidas; otra noche, otro link", async () => {
   const f = falso({ registrados: { "51922222222": beto } });
   for (let i = 1; i <= 5; i++) f.escribe(`5190000010${i}@c.us`, "asistiré");

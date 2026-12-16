@@ -179,7 +179,13 @@ export function esSi(texto) {
 }
 
 /** ¿Pide el link de la sala? («asistiré», «ASISTIRE», «sí asistiré 🙌», «voy a asistir»). El aviso de Darío del 15-dic pedía escribir «ASISTIRÉ». */
-export const pideAsistir = (texto) => /(^|[^a-z])asistir/.test(sinTildes(texto));
+// 16-dic (noche 2): el aviso de los grupos pide escribir «CONFIRMO» para recibir la clave del Zoom, así que también cuenta
+// «confirmo», «confirmado», «confirmamos». No cuenta «te confirmo…», «le confirmo…» ni «no confirmo»: eso es otra conversación
+// (el 989 es el WhatsApp personal de Rodrigo).
+export const pideAsistir = (texto) => {
+  const t = sinTildes(texto);
+  return /(^|[^a-z])asistir/.test(t) || (/(^|[^a-z])confirm(o|ado|ada|amos)([^a-z]|$)/.test(t) && !/(^|[^a-z])(te|le|les|se|lo|la|no) confirm/.test(t));
+};
 
 /* ---------------- el bot ---------------- */
 
