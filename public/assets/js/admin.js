@@ -97,7 +97,7 @@ function ir(v, sinHash){
   vista = v;
   $$(".nv").forEach(function(b){ if (b.dataset.v === v) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
   $$("[data-view]").forEach(function(s){ s.hidden = s.dataset.view !== v; });
-  $("#csv").hidden = v !== "esp" && v !== "reg";
+  $("#csv").hidden = v !== "esp" && v !== "reg" && v !== "crm";
   $("#rng").hidden = v === "mie" || v === "crm"; /* miembros y el seguimiento no van por periodo */
   if (!sinHash && location.hash !== "#" + v) history.replaceState(null, "", v === "res" ? location.pathname : "#" + v);
   ocultarTip();
@@ -535,17 +535,10 @@ function respuestasHtml(e){
     (filas.length ? "<ol class=\"rec\">" + filas.map(function(f){ var x = textoCampo(f[0], f[1]); return "<li><span>" + esc(x.p) + "</span><b>" + esc(x.t) + "</b></li>"; }).join("") + "</ol>" : "<p class=\"por\">No hay respuestas guardadas de esta persona.</p>") +
     (c && c.por.length ? "<p class=\"por\">Suma por: " + esc(c.por.join(" · ")) + "</p>" : "") + "</div>";
 }
-function pCrm(forzar){
-  var rows = $("#k-rows");
-  if (!G || gViejo) cargarRegistrados(gViejo === "forzar");
-  if (!C || cViejo) cargarCrm();
-  if (!G || !C) { rows.innerHTML = "<tr><td class=\"none\" colspan=\"6\">Cargando…</td></tr>"; return; }
-  var selK = $("#k-k");
-  if (selK.options.length === 1) (D.casas || []).forEach(function(c){ var o = document.createElement("option"); o.value = c.id; o.textContent = c.nombre; selK.appendChild(o); });
-  cuentaCrm();
-  if (!forzar && rows.contains(document.activeElement)) return;
+/* la lista del CRM con los filtros puestos y en su orden: la usan la tabla y el CSV */
+function listaCrm(){
   var llano = function(t){ t = String(t).toLowerCase(); try { t = t.normalize("NFD").replace(/[̀-ͯ]/g, ""); } catch(e){} return t; };
-  var q = llano($("#k-q").value.trim()), qd = q.replace(/\D/g, ""), k = selK.value, qr = $("#k-r").value, qc = $("#k-c").value;
+  var q = llano($("#k-q").value.trim()), qd = q.replace(/\D/g, ""), k = $("#k-k").value, qr = $("#k-r").value, qc = $("#k-c").value;
   var lista = [];
   personasCrm().forEach(function(r, i){
     var x = fichaCrm(r.e);
@@ -559,6 +552,18 @@ function pCrm(forzar){
   });
   /* primero lo urgente; a igual urgencia y fecha, primero quien más se parece a quien ya paga */
   lista.sort(function(a, b){ return a.u - b.u || (a.x.f || "").localeCompare(b.x.f || "") || (b.c ? b.c.n : -1) - (a.c ? a.c.n : -1) || a.i - b.i; });
+  return lista;
+}
+function pCrm(forzar){
+  var rows = $("#k-rows");
+  if (!G || gViejo) cargarRegistrados(gViejo === "forzar");
+  if (!C || cViejo) cargarCrm();
+  if (!G || !C) { rows.innerHTML = "<tr><td class=\"none\" colspan=\"6\">Cargando…</td></tr>"; return; }
+  var selK = $("#k-k");
+  if (selK.options.length === 1) (D.casas || []).forEach(function(c){ var o = document.createElement("option"); o.value = c.id; o.textContent = c.nombre; selK.appendChild(o); });
+  cuentaCrm();
+  if (!forzar && rows.contains(document.activeElement)) return;
+  var lista = listaCrm();
   $("#k-n").textContent = nf.format(lista.length) + (lista.length === 1 ? " persona" : " personas");
   var hayAbierta = false;
   rows.innerHTML = lista.length ? lista.slice(0, cVer).map(function(o){
@@ -642,6 +647,20 @@ function csvRegistrados(){
     .concat(P.map(function(q){ var v = (r.r || {})[q.id]; return v ? etiqueta(q, v) : ""; })).map(celda).join(","); });
   return "\ufeffdia,nombre,correo,whatsapp,kasa,grupo,fuente,utm_source,utm_campaign,utm_content,ocupacion,acepta_marketing,pase_vip" + P.map(function(q){ return "," + celda(q.pregunta); }).join("") + "\n" + filas.join("\n");
 }
+/* CRM (16-dic, pedido de Jean): todo el seguimiento en un CSV. Baja lo que se está viendo; sin filtros, a todos. */
+function csvCrm(){
+  var celda = function(x){ var v = String(x == null ? "" : x); if (/^[=+\-@\t\r]/.test(v) && !/^\+\d[\d ]{5,20}$/.test(v)) v = "'" + v; return "\"" + v.replace(/"/g, "\"\"") + "\""; };
+  var P = pregs();
+  var filas = listaCrm().map(function(o){
+    var r = o.r, x = o.x, c = o.c, pg = pagoDe(r.e);
+    return [r.n, r.e, r.w, r.k ? nombreKasa(r.k) : "", r.g, nombreEstado(x.s), x.f, x.n, x.q, x.t ? horaCorta(x.t) : "",
+      c ? CAL_TXT[c.l] : "", c ? c.n : "", c ? c.por.join(" · ") : "",
+      pg ? (pg.v ? "cuota vencida" : "sí") : "no", pg ? (pg.o === "venta" ? "venta anotada en Miembros" : "en la web") : "", pg ? pg.d : "", pg && pg.c ? pg.c[0] + " de " + pg.c[1] : "",
+      r.fuera ? "no" : "sí", r.d, FUENTE[r.f] || r.f, r.us, r.uca, r.uc, OCUP[r.o] || r.o, r.v ? "sí" : "no"]
+      .concat(P.map(function(q){ var v = (r.r || {})[q.id]; return v ? etiqueta(q, v) : ""; })).map(celda).join(",");
+  });
+  return "\ufeffnombre,correo,whatsapp,kasa,grupo,estado,volver_a_escribirle,nota,a_cargo_de,ultimo_cambio,calificacion,puntos,suma_por,pago_membresia,como_pago,dia_del_pago,cuotas,registrado_al_bootcamp,dia_de_registro,fuente,utm_source,utm_campaign,utm_content,ocupacion,pase_vip" + P.map(function(q){ return "," + celda(q.pregunta); }).join("") + "\n" + filas.join("\n");
+}
 function bajar(blob, nombre){
   var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nombre;
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
@@ -706,6 +725,7 @@ $("#k-rows").addEventListener("change", function(e){
 });
 $("#k-rows").addEventListener("click", function(e){ var b = e.target.closest(".k-h"); if (b && C) alternarHistorial(b.closest("tr")); });
 $("#csv").addEventListener("click", function(){
+  if (vista === "crm") { if (G && C) bajar(new Blob([csvCrm()], {type: "text/csv;charset=utf-8"}), "crm-bootcamp-" + hoyLima() + ".csv"); else avisar("Espera a que cargue la lista."); return; }
   if (vista === "reg") { if (G) bajar(new Blob([csvRegistrados()], {type: "text/csv;charset=utf-8"}), (gTab === "medias" ? "a-medias" : "registrados") + "-bootcamp.csv"); return; }
   pedir("/api/admin/respuestas.csv").then(function(r){ if (!r.ok) throw new Error("No se pudo descargar."); return r.blob(); }).then(function(b){
     var a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "respuestas-bootcamp.csv";
