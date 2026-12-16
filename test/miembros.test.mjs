@@ -773,3 +773,28 @@ test("sin MIEMBROS_ACCESO_PRONTO todo sigue igual: la página de venta promete e
     assert.match(await (await fetch(base + "/unete/listo/")).text(), /<a class="btn grande" href="\/miembros\/">Entrar a la aldea<\/a>/);
   } finally { app.cerrar(); }
 });
+
+test("Pablo se activa a mano (16-dic): el botón abre el WhatsApp del equipo con «quiero activar a Pablo» y el correo del miembro; sin número, el link de siempre", async () => {
+  const cfg = JSON.parse(await fs.readFile(new URL("../config/evento.json", import.meta.url), "utf8"));
+  const sin = (x) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const mensaje = cfg.miembros.beneficios.find((b) => b.id === "pablo").whatsapp;
+  assert.ok(cfg.whatsappBot.noResponder.some((f) => sin(mensaje).includes(f)), "el bot no tiene que contestarle a quien escribe para activar Pablo");
+  const linkDePablo = async (env) => {
+    const { base, admin, app } = await levantar(env);
+    try {
+      await subirTodo(admin);
+      await admin("/api/admin/miembros", { method: "POST", body: JSON.stringify({ accion: "importar", lista: [{ correo: "ana+k@x.com", nombre: "Ana", nivel: "premium", origen: "skool" }] }) });
+      const { cookie } = await entrar(base, "https://lakomu.test/miembros/entrar/?t=" + app.miembros.enlace("ana+k@x.com"));
+      return (await (await fetch(base + "/api/miembros/cursos", { headers: { cookie } })).json()).club.links.pablo;
+    } finally { app.cerrar(); }
+  };
+  const conVenta = new URL(await linkDePablo({ OFERTA_WHATSAPP: "+51 906 021 067" }));
+  assert.equal(conVenta.origin + conVenta.pathname, "https://wa.me/51906021067");
+  assert.equal(conVenta.searchParams.get("text"), mensaje.replace("{correo}", "ana+k@x.com"));
+  assert.match(sin(conVenta.searchParams.get("text")), /quiero activar a pablo/);
+  // un número propio para Pablo manda sobre el de la página de venta
+  assert.match(await linkDePablo({ OFERTA_WHATSAPP: "51906021067", MIEMBROS_PABLO_WHATSAPP: "51911222333" }), /^https:\/\/wa\.me\/51911222333\?text=/);
+  // apagado a propósito, o sin ningún número: el link de siempre
+  assert.equal(await linkDePablo({ OFERTA_WHATSAPP: "51906021067", MIEMBROS_PABLO_WHATSAPP: "no" }), "https://usapablo.com");
+  assert.equal(await linkDePablo({ MIEMBROS_LINK_PABLO: "https://app.usapablo.com/x" }), "https://app.usapablo.com/x");
+});

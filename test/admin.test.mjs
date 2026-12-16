@@ -180,7 +180,8 @@ test("los incompletos NO entran en registrados; el panel muestra cuántos dejaro
     if (/lists\/46$/.test(u)) return Response.json({ totalSubscribers: 7 });
     return new Response("{}", { status: 404 });
   };
-  const app = await levantar({ BREVO_LIST_ID_INCOMPLETOS: "46", RECORDATORIO_REMITENTE: "rodrigo@ejemplo.com" }, { fetchImpl: impl });
+  // fecha fija: los recordatorios dejan de agendarse el 15-dic a las 7:30 p. m., y con el reloj de verdad esta prueba fallaba desde esa hora
+  const app = await levantar({ BREVO_LIST_ID_INCOMPLETOS: "46", RECORDATORIO_REMITENTE: "rodrigo@ejemplo.com" }, { fetchImpl: impl, ahora: () => Date.parse("2026-12-10T15:00:00-05:00") });
   try {
     await app.recordatorios.agendar("a@ejemplo.com", "Ana");
     const m = await (await fetch(app.url + "/api/admin/metricas", conClave())).json();

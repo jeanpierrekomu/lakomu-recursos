@@ -733,12 +733,19 @@ export async function crearApp(env = process.env, opciones = {}) {
   }
 
   /** Lo que la página de miembros muestra además de los cursos: agenda de la semana, beneficios y links (con sesión). */
-  const clubMiembros = () => ({
+  // Pablo se activa a mano (16-dic, pedido de Rodrigo): el botón abre el WhatsApp del equipo con «quiero activar a Pablo» y el correo del miembro.
+  // El número: MIEMBROS_PABLO_WHATSAPP o, si no está, el de la página de venta. Con MIEMBROS_PABLO_WHATSAPP=no vuelve el link de siempre.
+  const pabloWa = String(env.MIEMBROS_PABLO_WHATSAPP || "").trim() ? String(env.MIEMBROS_PABLO_WHATSAPP).replace(/\D/g, "") : String(env.OFERTA_WHATSAPP || "").replace(/\D/g, "");
+  const pabloMensaje = String((cfg.miembros?.beneficios || []).find((b) => b.id === "pablo")?.whatsapp || "");
+  const linkPablo = (m) => pabloWa.length >= 8 && pabloMensaje
+    ? `https://wa.me/${pabloWa}?text=${encodeURIComponent(pabloMensaje.replaceAll("{correo}", m?.correo || ""))}`
+    : /^https:\/\//.test(env.MIEMBROS_LINK_PABLO || "") ? env.MIEMBROS_LINK_PABLO : "https://usapablo.com";
+  const clubMiembros = (m) => ({
     ...(cfg.miembros || {}),
     links: {
       whatsapp: /^https:\/\//.test(env.MIEMBROS_LINK_WHATSAPP || "") ? env.MIEMBROS_LINK_WHATSAPP : "",
       llamada: /^https:\/\//.test(env.MIEMBROS_LINK_LLAMADA || "") ? env.MIEMBROS_LINK_LLAMADA : "",
-      pablo: /^https:\/\//.test(env.MIEMBROS_LINK_PABLO || "") ? env.MIEMBROS_LINK_PABLO : "https://usapablo.com",
+      pablo: linkPablo(m),
     },
   });
 
@@ -847,7 +854,7 @@ export async function crearApp(env = process.env, opciones = {}) {
       await juego.entrarHoy(m.correo);
       const yo = { nombre: m.nombre, correo: m.correo, nivel: m.nivel, desde: m.desde };
       if (p === "/api/miembros/yo") return json(res, 200, { ok: true, yo, juego: juego.estado(m.correo) });
-      return jsonGzip(req, res, 200, { ok: true, yo, juego: juego.estado(m.correo), rangos: RANGOS, club: clubMiembros(), cursos: miembros.vistaPara(m) });
+      return jsonGzip(req, res, 200, { ok: true, yo, juego: juego.estado(m.correo), rangos: RANGOS, club: clubMiembros(m), cursos: miembros.vistaPara(m) });
     }
     if (p === "/api/miembros/kasa") {
       if (req.method !== "GET") return json(res, 405, { ok: false });

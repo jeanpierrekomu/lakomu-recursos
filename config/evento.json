@@ -989,8 +989,8 @@
     "_nota": "12-dic (Darío): botón en gracias que abre WhatsApp con el mensaje ya escrito; la persona le escribe al bot y el bot le responde con el link de su grupo (server/whatsapp.mjs). Solo sale con WHATSAPP_BOT=prendido. {nombre} = su primer nombre",
     "numero": "51906021067",
     "botonEnGracias": false,
-    "_notaNoResponder": "Si alguien le escribe al número del bot con una de estas frases (sin tildes ni mayúsculas), el bot no le responde en ese chat: lo atiende una persona. Es el mensaje que trae quien toca «Escríbenos por WhatsApp» en la página de venta (oferta.cuotas.mensaje).",
-    "noResponder": ["quiero entrar a la komu"],
+    "_notaNoResponder": "Si alguien le escribe al número del bot con una de estas frases (sin tildes ni mayúsculas), el bot no le responde en ese chat: lo atiende una persona. Es el mensaje que trae quien toca «Escríbenos por WhatsApp» en la página de venta (oferta.cuotas.mensaje). Desde el 16-dic también el de quien toca «Activar Pablo» en la zona de miembros (miembros.beneficios › whatsapp).",
+    "noResponder": ["quiero entrar a la komu", "quiero activar a pablo"],
     "_notaAsistire": "15-dic (Hugo): Darío mandó a los grupos un aviso para escribirle «ASISTIRÉ» al 906 y recibir primero el link. El bot responde con este texto a quien escriba esa palabra, una vez por persona. {link} = WHATSAPP_BOT_ASISTIRE_LINK (variable en Dokploy; el link de la sala nunca va en este archivo). Borrador de Hugo: falta que Darío lo lea",
     "asistire": {
       "texto": "¡listo! 🙌 aquí tienes tu link para entrar al bootcamp:\n{link}\n\nempezamos a las 8:00 p. m. (hora Lima). te recomiendo entrar desde las 7:40 p. m. porque los cupos de la sala son limitados 💪",
@@ -1321,7 +1321,9 @@
         "id": "pablo",
         "icono": "pablo",
         "titulo": "1 año de Pablo",
-        "texto": "Tu IA financiera, en plan Comunitario: te ayuda con tus cuentas toda la semana",
+        "texto": "Tu IA financiera, incluida en tu membresía. Escríbenos por WhatsApp y te la activamos con tu correo",
+        "_notaWhatsapp": "16-dic (Rodrigo): por ahora Pablo se activa a mano. El botón abre el WhatsApp del equipo con este mensaje ({correo} es el correo del miembro). El número es MIEMBROS_PABLO_WHATSAPP o, si no está, OFERTA_WHATSAPP; con MIEMBROS_PABLO_WHATSAPP=no el botón vuelve a MIEMBROS_LINK_PABLO. La frase tiene que seguir dentro de whatsappBot.noResponder para que el bot no conteste ese chat.",
+        "whatsapp": "Hola, quiero activar a Pablo. Mi correo de La Komu es {correo}",
         "mision": "pablo",
         "link": "pablo",
         "boton": "Activar Pablo"
