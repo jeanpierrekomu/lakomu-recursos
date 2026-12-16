@@ -601,11 +601,43 @@ test("bot (15-dic): un chat @lid sin teléfono conocido igual recibe el link de 
   b.vistos.clear();
   await b.vuelta(); await b.vuelta();
   assert.equal(f.enviados.length, 3, "no repite, y al @lid no le manda la bienvenida del grupo");
-  assert.deepEqual(b.estado().revision, { chats: 5, sinUltimo: 0, noSonPersonas: 1, sinTelefono: 2, ventas: 0, yaTienen: 3, nuncaEscribieron: 1, equipo: 0 });
+  assert.deepEqual(b.estado().revision, { chats: 5, sinUltimo: 0, noSonPersonas: 1, sinTelefono: 2, ventas: 0, yaTienen: 3, nuncaEscribieron: 1, equipo: 0, noSonDelBootcamp: 0 });
   // sin el aviso, un @lid sin teléfono se sigue saltando como antes
   const g = falso();
   g.escribe("777000111@lid", "hola");
   const g1 = await bot(g, { gruposSinRegistro: ["emprendedor 1"] });
   await g1.vuelta();
   assert.equal(g.enviados.length, 0);
+});
+
+test("bot (15-dic): en el número personal (989) el link va solo a los del bootcamp, nunca a los contactos de Rodrigo", async () => {
+  const f = falso({ registrados: { "51911111111": ana, "51922222222": beto } });
+  let hora = 2000000;
+  f.escribe("51922222222@c.us", "hola");                      // registrado: ya tiene la bienvenida de este bot
+  const antes = await bot(f, { ahora: () => hora });
+  await antes.vuelta();
+  assert.equal(f.enviados.length, 1);
+  f.escribe("51911111111@c.us", "oye, ¿a qué hora es lo de hoy?"); // registrada, sin mensajes del bot
+  f.escribe("51933333333@c.us", "hermano, nos vemos el sábado?");   // contacto personal de Rodrigo
+  f.escribe("51944444444@c.us", "no voy a poder asistir a la reunión del lunes"); // contacto personal, hace días
+  f.escribe("51955555555@c.us", "asistiré");                        // no registrado, lo pide hoy
+  f.escribe("777000333@lid", "qué tal");                           // sin teléfono y sin mensajes del bot: no se sabe quién es
+  hora += 3 * 86400000;                                             // pasan 3 días…
+  f.chats["51955555555@c.us"][0].timestamp = hora / 1000;           // …y lo de «asistiré» es de hoy
+  const b = await bot(f, { ahora: () => hora, asistire: { link: SALA, todos: true, soloBootcamp: true } });
+  await b.vuelta(); await b.vuelta();
+  const sala = f.enviados.filter((e) => e.text.includes(SALA)).map((e) => e.chatId).sort();
+  assert.deepEqual(sala, ["51911111111@c.us", "51922222222@c.us", "51955555555@c.us"]);
+  assert.equal(f.enviados.filter((e) => /5193|5194|777000333/.test(e.chatId)).length, 0, "a los contactos personales, nada (tampoco la bienvenida)");
+  assert.equal(b.estado().revision.noSonDelBootcamp, 3);
+  b.vistos.clear();
+  await b.vuelta();
+  assert.equal(f.enviados.filter((e) => e.text.includes(SALA)).length, 3);
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "bot-sb-"));
+  const app = await crearApp({ DATA_DIR: dir, MODO: "prueba", WAZEND_APIKEY: "llave", BREVO_API_KEY: "k", BREVO_LIST_ID: "45", WHATSAPP_BOT: "prendido", WAZEND_SESSION: "LakomuBot", WAZEND_SESSION_2: "LAKOMUOFI",
+    WHATSAPP_BOT_ASISTIRE_LINK: SALA, WHATSAPP_BOT_ASISTIRE_TODOS: "1", WHATSAPP_BOT_ASISTIRE_EN: "LAKOMUOFI,LakomuBot", WHATSAPP_BOT_ASISTIRE_SOLO_BOOTCAMP: "LakomuBot" }, { log: silencio, sinWorker: true });
+  assert.equal(app.bots[0].asistire.soloBootcamp, true);
+  assert.equal(app.bots[0].asistire.todos, true);
+  assert.equal(app.bots[1].asistire.soloBootcamp, false);
+  app.cerrar();
 });

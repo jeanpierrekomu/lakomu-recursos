@@ -203,6 +203,10 @@ export class BotWhatsapp {
       // 15-dic, 6:20 p. m. (Hugo): mandárselo también a todos los que le han escrito a este número, aunque no hayan puesto «asistiré».
       // Va con otro texto (no lo pidieron), más despacio y de a pocos por vuelta, para atender primero a quien lo pide.
       todos: Boolean(asistire.todos),
+      // 15-dic, 7:20 p. m. (Hugo): lo mismo en el 989, que es el WhatsApp personal de Rodrigo. Ahí «todos» son solo los del bootcamp:
+      // quien ya tiene en el chat un mensaje de este bot (bienvenida, recuperado o tarea) o está registrado con ese número. A sus
+      // contactos personales no se les manda nada, y «asistiré» solo cuenta si lo escribieron en las últimas 24 horas.
+      soloBootcamp: Boolean(asistire.soloBootcamp),
       textoTodos: String(asistire.textoTodos || "hola 👋 te paso el link para entrar al bootcamp:\n{link}").replace("{link}", linkSala),
       porVuelta: asistire.porVuelta > 0 ? asistire.porVuelta : 8,
       pausaTodos: Array.isArray(asistire.pausaTodos) && asistire.pausaTodos.length === 2 ? asistire.pausaTodos : [6000, 12000],
@@ -210,7 +214,7 @@ export class BotWhatsapp {
     for (const k of ["texto", "textoTodos"]) if (this.asistire && !this.asistire[k].includes(linkSala)) this.asistire[k] += "\n" + linkSala; // el texto siempre lleva el link
     this.quedan = false;           // quedó gente de «a todos» para la vuelta siguiente
     // Para saber a quién no le llegó y por qué (solo cuentas, en /healthz): chats de la última lectura y, acumulado, los que se saltaron.
-    this.rev = { chats: 0, sinUltimo: new Set(), noSonPersonas: new Set(), sinTelefono: new Set(), ventas: new Set(), yaTienen: new Set(), nuncaEscribieron: new Set(), equipo: new Set() };
+    this.rev = { chats: 0, sinUltimo: new Set(), noSonPersonas: new Set(), sinTelefono: new Set(), ventas: new Set(), yaTienen: new Set(), nuncaEscribieron: new Set(), equipo: new Set(), noSonDelBootcamp: new Set() };
     this.enviosSala = [];          // fechas de los links de la sala de la última hora
     // Frases que apagan el bot en ese chat (sin tildes ni mayúsculas): el mensaje que trae quien escribe desde la página de venta.
     // A esa persona no le toca la bienvenida del bootcamp: la atiende alguien del equipo.
@@ -480,13 +484,23 @@ export class BotWhatsapp {
       // «asistiré»: el link de la sala, una vez por persona (esté registrada o no: no se consulta Brevo, así sale más rápido)
       const hz = hash(num);
       const tieneSala = Boolean(this.asistire) && (this.datos.hechos[hz]?.z === this.asistire.id || nuestro(this.asistire.link).length > 0);
-      const pide = Boolean(this.asistire) && msgs.some((m) => !m.fromMe && pideAsistir(m.body));
-      const aTodos = todos && !pide && msgs.some((m) => !m.fromMe) && !this.excluidoNum(num); // le escribió alguna vez a este número
+      const solo = Boolean(this.asistire?.soloBootcamp);
+      const pide = Boolean(this.asistire) && msgs.some((m) => !m.fromMe && pideAsistir(m.body) && (!solo || this.reciente(m.timestamp)));
+      let aTodos = todos && !pide && msgs.some((m) => !m.fromMe) && !this.excluidoNum(num); // le escribió alguna vez a este número
+      if (aTodos && solo && !tieneSala) { // en el número personal: solo a quien es del bootcamp
+        let es = [MARCA_LINK, MARCA_RECUP, MARCA2].some((x) => nuestro(x).length > 0);
+        if (!es && !soloLid) {
+          try { es = Boolean(await this.registrado(num)); }
+          catch { continue; } // Brevo no respondió: se mira en la vuelta siguiente
+        }
+        if (!es) { this.rev.noSonDelBootcamp.add(chatId); aTodos = false; }
+      }
       if (todos) {
         if (tieneSala) this.rev.yaTienen.add(chatId);
         else if (!msgs.some((m) => !m.fromMe)) this.rev.nuncaEscribieron.add(chatId);
         else if (this.excluidoNum(num)) this.rev.equipo.add(chatId);
       }
+      if (todos && solo && !tieneSala && !pide && !aTodos) { this.vistos.set(chatId, { msg: idMsg, hasta: this.ahora() + 6 * 3600000 }); if (pendienteSala) continue; } // no es del bootcamp: no se vuelve a mirar en un buen rato
       if (this.asistire && !tieneSala && (pide || aTodos)) {
         if (!this.conCupoSala()) continue; // tope de la hora: le toca en una vuelta siguiente
         if (aTodos && sinPedir >= this.asistire.porVuelta) { this.quedan = true; continue; }

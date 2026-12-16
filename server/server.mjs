@@ -227,6 +227,8 @@ export async function crearApp(env = process.env, opciones = {}) {
           // WHATSAPP_BOT_ASISTIRE_TODOS=1: también a todos los que le han escrito a ese número, aunque no hayan puesto «asistiré» (15-dic, Hugo).
           // De a WHATSAPP_BOT_ASISTIRE_TODOS_POR_VUELTA (8) y con pausa WHATSAPP_BOT_ASISTIRE_TODOS_PAUSA (s, «6-12»).
           todos: /^(1|si|sí|true)$/i.test(String(env.WHATSAPP_BOT_ASISTIRE_TODOS || "").trim()),
+          // WHATSAPP_BOT_ASISTIRE_SOLO_BOOTCAMP: números personales (el 989 de Rodrigo), donde solo se le manda a quien es del bootcamp
+          soloBootcamp: String(env.WHATSAPP_BOT_ASISTIRE_SOLO_BOOTCAMP || "").split(",").map((x) => x.trim()).includes(n.sesion),
           textoTodos: conDatosSala(cfg.whatsappBot?.asistire?.textoTodos || "hola 👋 te paso el link para entrar al bootcamp:\n{link}"),
           porVuelta: Number(env.WHATSAPP_BOT_ASISTIRE_TODOS_POR_VUELTA) || 8,
           pausaTodos: rango(env.WHATSAPP_BOT_ASISTIRE_TODOS_PAUSA, [6, 12]).map((x) => x * 1000) } : null,
