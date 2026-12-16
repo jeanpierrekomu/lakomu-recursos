@@ -491,6 +491,24 @@ function cargarHistorial(e){
 }
 function filaCrm(e){ var hallada = null; $$("#k-rows tr[data-e]").forEach(function(tr){ if (tr.getAttribute("data-e") === e) hallada = tr; }); return hallada; }
 /* forzar: cuando lo pide la persona (un filtro, la búsqueda). Si es el refresco automático y alguien está escribiendo en una fila, no se repinta. */
+/* Calificación (15-dic): cuánto se parece cada lead a quienes ya pagan La Komu. Los pesos vienen de config › crm.calificacion. */
+function calificar(r){
+  var K = G && G.calificacion; if (!K) return null;
+  var resp = r.r || {}, pts = 0, por = [], hay = false;
+  var suma = function(tabla, valor, etiqueta){
+    if (!tabla || !valor || !(valor in tabla)) return;
+    hay = true; var p = Number(tabla[valor]) || 0; pts += p;
+    if (p > 0) por.push(etiqueta + " (+" + p + ")");
+  };
+  suma(K.ocupacion, r.o, OCUP[r.o] || r.o);
+  [["ahorroMes", "Puede separar"], ["invertir", "Quiere empezar"], ["rubro", "Rubro"]].forEach(function(c){
+    var v = resp[c[0]]; if (!v) return;
+    var x = textoCampo(c[0], v); suma(K[c[0]], v, c[1] + ": " + x.t);
+  });
+  if (r.v && K.vip){ hay = true; pts += Number(K.vip) || 0; por.push("Compró el pase VIP (+" + K.vip + ")"); }
+  if (!hay) return null;
+  return {n: pts, l: pts >= K.a ? "A" : pts >= K.b ? "B" : "C", por: por};
+}
 function pCrm(forzar){
   var rows = $("#k-rows");
   if (!G || gViejo) cargarRegistrados(gViejo === "forzar");
@@ -501,7 +519,7 @@ function pCrm(forzar){
   cuentaCrm();
   if (!forzar && rows.contains(document.activeElement)) return;
   var llano = function(t){ t = String(t).toLowerCase(); try { t = t.normalize("NFD").replace(/[̀-ͯ]/g, ""); } catch(e){} return t; };
-  var q = llano($("#k-q").value.trim()), qd = q.replace(/\D/g, ""), k = selK.value, qr = $("#k-r").value;
+  var q = llano($("#k-q").value.trim()), qd = q.replace(/\D/g, ""), k = selK.value, qr = $("#k-r").value, qc = $("#k-c").value;
   var lista = [];
   G.registrados.forEach(function(r, i){
     var x = fichaCrm(r.e);
@@ -509,16 +527,20 @@ function pCrm(forzar){
     if (k && r.k !== k) return;
     if (qr === "-" ? x.q : qr && x.q !== qr) return;
     if (q && !(llano(r.n + " " + r.e + " " + (x.n || "") + " " + (x.q || "")).indexOf(q) >= 0 || (qd.length >= 3 && String(r.w).replace(/\D/g, "").indexOf(qd) >= 0))) return;
-    lista.push({r: r, x: x, u: urgencia(x), i: i});
+    var c = calificar(r);
+    if (qc === "-" ? c : qc && (!c || c.l !== qc)) return;
+    lista.push({r: r, x: x, u: urgencia(x), i: i, c: c});
   });
-  lista.sort(function(a, b){ return a.u - b.u || (a.x.f || "").localeCompare(b.x.f || "") || a.i - b.i; });
+  /* primero lo urgente; a igual urgencia y fecha, primero quien más se parece a quien ya paga */
+  lista.sort(function(a, b){ return a.u - b.u || (a.x.f || "").localeCompare(b.x.f || "") || (b.c ? b.c.n : -1) - (a.c ? a.c.n : -1) || a.i - b.i; });
   $("#k-n").textContent = nf.format(lista.length) + (lista.length === 1 ? " persona" : " personas");
   var hayAbierta = false;
   rows.innerHTML = lista.length ? lista.slice(0, cVer).map(function(o){
     var r = o.r, x = o.x, wa = String(r.w || "").replace(/\D/g, ""), nom = r.n || r.e, meta = metaCrm(x, r.e), ab = cAbierta === r.e, pg = pagoDe(r.e), fijo = pg && !pg.v;
     if (ab) hayAbierta = true;
     return "<tr data-e=\"" + esc(r.e) + "\" class=\"" + (tocaHoy(x) ? "toca" : "") + (o.u === 0 ? " venc" : "") + (pg && pg.v ? " cuota" : "") + "\">" +
-      "<td class=\"c-main\"><b>" + esc(r.n || "(sin nombre)") + "</b>" + (r.v ? "<em class=\"vip\">VIP</em>" : "") + "<small>" + esc(r.e) + "</small>" +
+      "<td class=\"c-main\"><b>" + esc(r.n || "(sin nombre)") + "</b>" + (r.v ? "<em class=\"vip\">VIP</em>" : "") +
+        (o.c ? "<em class=\"cal cal-" + o.c.l.toLowerCase() + "\" title=\"" + esc(o.c.n + (o.c.n === 1 ? " punto · " : " puntos · ") + (o.c.por.join(" · ") || "nada suma")) + "\">" + o.c.l + "</em>" : "") + "<small>" + esc(r.e) + "</small>" +
         "<span class=\"k-meta\"" + (meta ? "" : " hidden") + ">" + esc(meta) + "</span>" +
         "<button class=\"k-h\" type=\"button\" aria-expanded=\"" + ab + "\">" + (ab ? "ocultar historial" : "historial") + "</button></td>" +
       "<td data-l=\"WhatsApp\">" + (wa.length >= 7 ? "<a class=\"wa\" href=\"https://wa.me/" + esc(wa) + "\" target=\"_blank\" rel=\"noopener\" title=\"Abrir el chat\">" + esc(r.w) + "</a>" : "—") + "</td>" +
@@ -644,6 +666,7 @@ $("#r-mas").addEventListener("click", function(){ gVer += 200; pRegistrados(); }
 $("#k-est").addEventListener("click", function(e){ var b = e.target.closest("button[data-s]"); if (!b) return; cFiltro = b.dataset.s; cVer = 200; if (G && C) pCrm(true); });
 $("#k-q").addEventListener("input", function(){ cVer = 200; if (G && C) pCrm(true); });
 $("#k-k").addEventListener("change", function(){ cVer = 200; if (G && C) pCrm(true); });
+$("#k-c").addEventListener("change", function(){ cVer = 200; if (G && C) pCrm(true); });
 $("#k-r").addEventListener("change", function(){ cVer = 200; if (G && C) pCrm(true); });
 $("#k-mas").addEventListener("click", function(){ cVer += 200; pCrm(true); });
 $("#k-yo").value = cYo;

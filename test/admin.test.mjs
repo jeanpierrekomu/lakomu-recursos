@@ -260,6 +260,9 @@ test("API registrados: pide la clave, trae nombre y WhatsApp, «a medias» sin l
     const j = await r.json();
     assert.equal(j.registrados.length, 1);
     assert.equal(j.registrados[0].n, "Ana");
+    // CRM: con los registrados llegan los puntos para calificar a cada lead, sin las notas de la config
+    assert.equal(j.calificacion.ocupacion.negocio, 3);
+    assert.ok(j.calificacion.a > j.calificacion.b && !("_nota" in j.calificacion));
     assert.equal(j.registrados[0].w, "+51987654321");
     assert.equal(j.registrados[0].g, "ahorrador 1");
     assert.deepEqual(j.aMedias.map((x) => x.n), ["Luis"], "Ana ya terminó: no sale en a medias");

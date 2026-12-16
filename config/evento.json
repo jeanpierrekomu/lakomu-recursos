@@ -979,6 +979,18 @@
     "datos": []
   },
   "_aprobaciones": "7-dic-2026, dicho por Hugo: Rodrigo aprobó los textos de la página (noches, su perfil y foto, membresía, frases de Figma, calendario e historias) y la regla de las casas; Legal aprobó el aviso v2 con las preguntas de ahorro e inversión y el píxel de Meta. Dominio: bootcamp.lakomu.org.",
+  "crm": {
+    "calificacion": {
+      "_nota": "15-dic (Jean Pierre): cada lead se califica según cuánto se parece a quienes ya pagan La Komu, con lo que respondió en el registro. Los pesos salen del perfil que más se repite en el directorio de komunitarios (solo totales, sin datos de nadie): gente con negocio o con trabajo estable, que puede separar plata cada mes, y de los rubros marketing, ingeniería y finanzas. Los puntos se suman; desde «a» es A (se parece mucho), desde «b» es B, menos es C.",
+      "ocupacion": { "negocio": 3, "independiente": 3, "dependiente": 3, "estudia_trabaja": 2, "estudiante": 1, "sin_trabajo": 0 },
+      "ahorroMes": { "mas_2000": 3, "800_2000": 3, "300_800": 2, "menos_300": 0 },
+      "invertir": { "ya": 2, "pronto": 1, "primero_ordenarme": 0 },
+      "rubro": { "marketing": 1, "ingenieria": 1, "finanzas": 1 },
+      "vip": 2,
+      "a": 7,
+      "b": 4
+    }
+  },
   "metricas": {
     "_nota": "panel /admin: meta de registros del bootcamp y tope de personas por grupo de WhatsApp",
     "metaRegistros": 10000,
