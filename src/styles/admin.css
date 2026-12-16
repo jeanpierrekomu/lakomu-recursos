@@ -282,3 +282,6 @@ button.kpi.hi:hover{border-color:var(--crema)}
 .k-ans-t em.cal{margin-left:4px;text-transform:none;letter-spacing:.02em}
 .k-ans-t span{text-transform:none;letter-spacing:0;font-weight:400}
 .k-ans .por{margin-top:10px}
+
+/* CRM: pagó la membresía con un correo que no está entre los registrados del bootcamp */
+.crm em.fuera{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;border:1px solid currentColor;font:700 10.5px/1.6 var(--X);font-style:normal;letter-spacing:.02em;white-space:nowrap;vertical-align:2px;color:var(--muted);cursor:help}

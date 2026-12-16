@@ -409,6 +409,19 @@ function cargarCrm(){
 function hoyLima(){ return new Date(Date.now() - 5 * 3600e3).toISOString().slice(0, 10); }
 /* quien ya pagó la membresía (lo dice la lista de miembros: Whop o una venta anotada) sale como «Pagó», lo haya marcado alguien o no */
 function pagoDe(e){ return (C && C.pagos && C.pagos[e]) || null; }
+/* La lista del CRM: los registrados del bootcamp y, además, quien pagó la membresía con un correo que no está entre ellos
+   (16-dic, pedido de Rodrigo: que se vea solo quién pagó). De esos solo se sabe el nombre y el correo del pago. */
+var cFuera = {};
+function personasCrm(){
+  var enLista = {}, extra = [];
+  cFuera = {};
+  G.registrados.forEach(function(r){ enLista[r.e] = 1; });
+  Object.keys((C && C.pagos) || {}).forEach(function(e){
+    if (enLista[e]) return;
+    cFuera[e] = 1; extra.push({e: e, n: C.pagos[e].n || "", w: "", k: "", r: {}, fuera: true});
+  });
+  return extra.length ? extra.concat(G.registrados) : G.registrados;
+}
 function fichaCrm(e){
   var x = (C && C.fichas[e]) || {s: "nuevo", f: "", n: "", q: ""}, p = pagoDe(e);
   return p && !p.v && x.s !== "pago" ? {s: "pago", f: x.f, n: x.n, q: x.q, t: x.t} : x;
@@ -417,7 +430,7 @@ function textoPago(e){
   var p = pagoDe(e); if (!p) return "";
   var cuotas = p.c ? p.c[0] + " de " + p.c[1] + " cuotas" : "";
   if (p.v) return "Cuota vencida" + (cuotas ? ": pagó " + cuotas : "") + " (ya no tiene acceso)";
-  return (p.o === "venta" ? "Pagó · venta anotada en Miembros" : "Pagó en la web") + (cuotas ? " · " + cuotas : "");
+  return (p.o === "venta" ? "Pagó · venta anotada en Miembros" : "Pagó en la web") + (p.d ? " el " + diaCorto(p.d) : "") + (cuotas ? " · " + cuotas : "");
 }
 function cerrada(x){ return x.s === "pago" || x.s === "no"; }
 /* ya llegó el día de volver a escribirle y todavía no pagó ni dijo que no */
@@ -434,24 +447,23 @@ function nombreEstado(s){ var n = s; C.estados.forEach(function(e){ if (e[0] ===
 function metaCrm(x, e){
   var p = [], pago = textoPago(e);
   if (pago) p.push(pago);
+  if (cFuera[e]) p.push("no se registró al bootcamp con este correo");
   if (x.q) p.push("A cargo de " + x.q);
   if (olvidada(x)) p.push("sin mover hace " + diasSin(x) + " días");
   else if (x.f && x.f < hoyLima() && !cerrada(x)) p.push("se pasó la fecha");
   return p.join(" · ");
 }
 function cuentaCrm(){
-  var c = {todos: G.registrados.length, hoy: 0, olv: 0}, nombres = {};
+  var personas = personasCrm(), c = {todos: personas.length, hoy: 0, olv: 0}, nombres = {};
   C.estados.forEach(function(e){ c[e[0]] = 0; });
-  G.registrados.forEach(function(r){ var x = fichaCrm(r.e); c[x.s] = (c[x.s] || 0) + 1; if (tocaHoy(x)) c.hoy++; if (olvidada(x)) c.olv++; if (x.q) nombres[x.q] = 1; });
+  personas.forEach(function(r){ var x = fichaCrm(r.e); c[x.s] = (c[x.s] || 0) + 1; if (tocaHoy(x)) c.hoy++; if (olvidada(x)) c.olv++; if (x.q) nombres[x.q] = 1; });
   $("#k-est").innerHTML = [["todos", "Todos"], ["hoy", "Toca hoy"], ["olv", "Olvidados"]].concat(C.estados).map(function(e){
     return "<button type=\"button\" data-s=\"" + esc(e[0]) + "\" aria-pressed=\"" + (cFiltro === e[0]) + "\"" + (e[0] === "olv" ? " title=\"En curso, sin fecha para volver a escribirles y sin moverse hace 3 días o más\"" : "") + ">" + esc(e[1]) + " <span>" + nf.format(c[e[0]] || 0) + "</span></button>";
   }).join("");
   $("#n-crm").textContent = nf.format(c.hoy); $("#n-crm").hidden = !c.hoy;
-  var enLista = {}, fuera = 0;
-  G.registrados.forEach(function(r){ enLista[r.e] = 1; });
-  Object.keys(C.pagos || {}).forEach(function(e){ if (!enLista[e] && !C.pagos[e].v) fuera++; });
+  var fuera = Object.keys(cFuera).length;
   $("#k-fuera").hidden = !fuera;
-  $("#k-fuera").textContent = fuera ? nf.format(fuera) + (fuera === 1 ? " persona pagó" : " personas pagaron") + " la membresía con un correo que no está entre los registrados del bootcamp: " + (fuera === 1 ? "está" : "están") + " en Miembros, no en esta lista." : "";
+  $("#k-fuera").textContent = fuera ? nf.format(fuera) + (fuera === 1 ? " persona de esta lista pagó" : " personas de esta lista pagaron") + " la membresía con un correo que no está entre los registrados del bootcamp: " + (fuera === 1 ? "sale" : "salen") + " en «Pagó», sin WhatsApp ni kasa (ese dato no viene con el pago)." : "";
   /* los nombres del equipo que ya llevan a alguien: para el filtro y para sugerirlos al escribir */
   if (cYo) nombres[cYo] = 1;
   var lista = Object.keys(nombres).sort(function(a, b){ return a.localeCompare(b); }), firma = lista.join("\n");
@@ -535,7 +547,7 @@ function pCrm(forzar){
   var llano = function(t){ t = String(t).toLowerCase(); try { t = t.normalize("NFD").replace(/[̀-ͯ]/g, ""); } catch(e){} return t; };
   var q = llano($("#k-q").value.trim()), qd = q.replace(/\D/g, ""), k = selK.value, qr = $("#k-r").value, qc = $("#k-c").value;
   var lista = [];
-  G.registrados.forEach(function(r, i){
+  personasCrm().forEach(function(r, i){
     var x = fichaCrm(r.e);
     if (cFiltro === "hoy" ? !tocaHoy(x) : cFiltro === "olv" ? !olvidada(x) : cFiltro !== "todos" && x.s !== cFiltro) return;
     if (k && r.k !== k) return;
@@ -554,7 +566,7 @@ function pCrm(forzar){
     if (ab) hayAbierta = true;
     return "<tr data-e=\"" + esc(r.e) + "\" class=\"" + (tocaHoy(x) ? "toca" : "") + (o.u === 0 ? " venc" : "") + (pg && pg.v ? " cuota" : "") + "\">" +
       "<td class=\"c-main\"><b>" + esc(r.n || "(sin nombre)") + "</b>" + (r.v ? "<em class=\"vip\">VIP</em>" : "") +
-        calHtml(o.c) + "<small>" + esc(r.e) + "</small>" +
+        calHtml(o.c) + (r.fuera ? "<em class=\"fuera\" title=\"Pagó la membresía con un correo que no está entre los registrados del bootcamp\">Sin registro</em>" : "") + "<small>" + esc(r.e) + "</small>" +
         "<span class=\"k-meta\"" + (meta ? "" : " hidden") + ">" + esc(meta) + "</span>" +
         "<button class=\"k-h\" type=\"button\" aria-expanded=\"" + ab + "\">" + (ab ? "ocultar historial" : "historial") + "</button></td>" +
       "<td data-l=\"WhatsApp\">" + (wa.length >= 7 ? "<a class=\"wa\" href=\"https://wa.me/" + esc(wa) + "\" target=\"_blank\" rel=\"noopener\" title=\"Abrir el chat\">" + esc(r.w) + "</a>" : "—") + "</td>" +
@@ -563,7 +575,7 @@ function pCrm(forzar){
       "<td data-l=\"Volver a escribirle\"><input class=\"inp k-f\" type=\"date\" value=\"" + esc(x.f || "") + "\" aria-label=\"Día para volver a escribirle a " + esc(nom) + "\"></td>" +
       "<td data-l=\"Nota\"><input class=\"inp k-n\" type=\"text\" maxlength=\"500\" value=\"" + esc(x.n || "") + "\" placeholder=\"Agregar una nota\" aria-label=\"Nota sobre " + esc(nom) + "\"></td></tr>" +
       (ab ? htmlFicha(r.e) : "");
-  }).join("") : "<tr><td class=\"none\" colspan=\"6\">" + (G.registrados.length ? "Nadie con ese filtro." : "Todavía no hay registrados.") + "</td></tr>";
+  }).join("") : "<tr><td class=\"none\" colspan=\"6\">" + (G.registrados.length || Object.keys(cFuera).length ? "Nadie con ese filtro." : "Todavía no hay registrados.") + "</td></tr>";
   if (hayAbierta && !cHist[cAbierta]) cargarHistorial(cAbierta);
   $("#k-mas").hidden = lista.length <= cVer;
   $("#k-mas").textContent = "Ver " + nf.format(Math.min(200, lista.length - cVer)) + " más";

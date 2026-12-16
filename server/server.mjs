@@ -1282,8 +1282,11 @@ export async function crearApp(env = process.env, opciones = {}) {
       await crm.refrescar();
       await miembros.refrescar();
       // quién ya pagó la membresía (15-dic): sale de la lista de miembros (pagos de Whop y ventas anotadas a mano), no de lo que
-      // alguien marque en el panel. {o: "whop" | "venta", c: [cuotas pagadas, total] o null, v: true si se le cortó por cuota vencida}
+      // alguien marque en el panel. {o: "whop" | "venta", c: [cuotas pagadas, total] o null, v: true si se le cortó por cuota vencida,
+      // n: nombre, d: día (de Lima) en que entró}. El nombre y el día son para listar en el CRM a quien pagó con un correo que no está
+      // entre los registrados del bootcamp (16-dic, pedido de Rodrigo).
       const pagos = {};
+      const diaLima = (t) => { const ms = Date.parse(t || ""); return Number.isNaN(ms) ? "" : new Date(ms - 5 * 3600000).toISOString().slice(0, 10); }; // el día de Lima, no el de UTC
       for (const m of miembros.lista()) {
         const o = String(m.origen || "").split("+");
         const deWhop = o.includes("whop") && (m.pagos || []).length > 0;
@@ -1291,7 +1294,7 @@ export async function crearApp(env = process.env, opciones = {}) {
         const vencida = !m.activo && m.baja === "cuota";
         if (!m.activo && !vencida) continue;
         const c = miembros.cuotas(m, cuotasDe, cuotaMs);
-        pagos[m.correo] = { o: deWhop ? "whop" : "venta", c: c ? [c.pagadas, c.total] : null, v: vencida };
+        pagos[m.correo] = { o: deWhop ? "whop" : "venta", c: c ? [c.pagadas, c.total] : null, v: vencida, n: String(m.nombre || "").slice(0, 120), d: diaLima(m.desde) };
       }
       return jsonGzip(req, res, 200, { ok: true, estados: ESTADOS_CRM, fichas: crm.todas(), pagos });
     }

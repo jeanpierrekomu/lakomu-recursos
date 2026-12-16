@@ -187,7 +187,11 @@ test("15-dic: la API cambia un solo campo y dice quién ya pagó la membresía (
     assert.equal((await alta({ correo: "Juan@ejemplo.com", nombre: "Juan", venta: true })).status, 200);
     assert.equal((await alta({ correo: "skool@ejemplo.com", nombre: "De Skool" })).status, 200);
     j = await (await fetch(app.url + "/api/admin/crm", { headers: clave })).json();
-    assert.deepEqual(j.pagos, { "juan@ejemplo.com": { o: "venta", c: null, v: false } }, "solo quien pagó; el correo, en minúsculas");
+    assert.deepEqual(Object.keys(j.pagos), ["juan@ejemplo.com"], "solo quien pagó; el correo, en minúsculas");
+    assert.deepEqual((({ o, c, v }) => ({ o, c, v }))(j.pagos["juan@ejemplo.com"]), { o: "venta", c: null, v: false });
+    // con el pago van el nombre y el día: el CRM lista también a quien pagó con un correo que no está entre los registrados del bootcamp
+    assert.equal(j.pagos["juan@ejemplo.com"].n, "Juan");
+    assert.match(j.pagos["juan@ejemplo.com"].d, /^\d{4}-\d{2}-\d{2}$/);
     assert.equal(j.fichas["juan@ejemplo.com"].s, "contactado", "lo anotado por el equipo no se toca: el panel lo muestra como «Pagó»");
     // si se le da de baja, deja de figurar como pago
     await fetch(app.url + "/api/admin/miembros", { method: "POST", headers: { ...clave, "content-type": "application/json" }, body: JSON.stringify({ accion: "baja", correo: "juan@ejemplo.com" }) });
