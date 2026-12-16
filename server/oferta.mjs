@@ -50,9 +50,11 @@ export function estadoOferta(horas, ahoraMs) {
 }
 
 /** Cupos tomados: quien pagó por Whop y quien fue dado de alta a mano como venta (cuotas por WhatsApp), mientras siga activo.
- *  OFERTA_CUPOS_EXTRA suma ventas que todavía no están cargadas (por ejemplo, las cerradas por llamada antes de darlas de alta). */
-export function cuposTomados(lista, env = {}) {
-  const extra = Math.max(0, Math.floor(Number(env.OFERTA_CUPOS_EXTRA) || 0));
+ *  Se suman las ventas que todavía no están cargadas (por ejemplo, pagos por Plin o cerradas por llamada antes de darlas de alta):
+ *  OFERTA_CUPOS_EXTRA (Dokploy) si está puesto; si no, oferta.cuposFuera del archivo de config. */
+export function cuposTomados(lista, env = {}, fuera = 0) {
+  const crudo = String(env.OFERTA_CUPOS_EXTRA ?? "").trim() !== "" ? env.OFERTA_CUPOS_EXTRA : fuera;
+  const extra = Math.max(0, Math.floor(Number(crudo) || 0));
   let n = 0;
   for (const m of lista || []) {
     if (!m.activo) continue;
