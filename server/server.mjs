@@ -288,6 +288,20 @@ export async function crearApp(env = process.env, opciones = {}) {
       : "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; font-src 'self'; frame-src https://www.youtube-nocookie.com https://www.loom.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
     ...(produccion ? { "strict-transport-security": "max-age=31536000" } : {}),
   };
+  // El pago dentro de /unete/ (16-dic, idea de Rayyan): el cobro de Whop se monta en la misma página (Whop Elements), así que SOLO esa
+  // página deja entrar su script y sus marcos (cdn.whop.com), su API (api.whop.com) y lo que Whop pide para Apple Pay, Google Pay y PayPal
+  // (docs.whop.com/elements/latest/getting-started › Content security policy). OFERTA_PAGO_EMBEBIDO=no vuelve al link de Whop de siempre.
+  const pagoEmbebido = !/^(no|0|false|apagado)$/i.test(String(env.OFERTA_PAGO_EMBEBIDO || "").trim());
+  const CSP_WHOP = {
+    "script-src": "https://cdn.whop.com https://t.whop.tw https://pay.google.com https://applepay.cdn-apple.com https://js.braintreegateway.com https://assets.braintreegateway.com https://www.paypal.com https://c.paypal.com",
+    "frame-src": "https://cdn.whop.com https://checkout.paypal.com https://assets.braintreegateway.com https://www.paypal.com",
+    "connect-src": "https://api.whop.com https://t.whop.tw https://pay.google.com https://google.com https://account.google.com https://www.google.com https://api.basistheory.com https://payments.braintree-api.com https://api.braintreegateway.com https://api-m.paypal.com https://www.paypal.com",
+    "img-src": "https://www.paypalobjects.com",
+    "font-src": "https://applepay.cdn-apple.com", // la letra del botón de Apple Pay (visto en la consola al probarlo)
+  };
+  const cspPago = pagoEmbebido
+    ? cabeceras["content-security-policy"].split("; ").map((d) => { const k = d.split(" ")[0]; return CSP_WHOP[k] ? d + " " + CSP_WHOP[k] : d; }).join("; ") + "; worker-src 'self' blob:" // Whop abre un worker desde un blob
+    : null;
 
   /** Un solo rango «bytes=a-b», «a-» o «-n». null = sin rango (se manda todo), "invalido" = 416. */
   function rangoPedido(req, e) {
@@ -308,6 +322,7 @@ export async function crearApp(env = process.env, opciones = {}) {
     const ae = String(req.headers["accept-encoding"] || "");
     const h = { ...cabeceras, "content-type": e.tipo, "cache-control": extra.cache || e.cache, etag: e.etag, vary: "Accept-Encoding", "accept-ranges": "bytes" };
     if (extra.robots) h["x-robots-tag"] = extra.robots;
+    if (extra.csp) h["content-security-policy"] = extra.csp;
     const inm = String(req.headers["if-none-match"] || "");
     if (inm && inm.split(",").some((t) => t.trim().replace(/^W\//, "") === e.etag)) { res.writeHead(304, h); return res.end(); }
     const rango = rangoPedido(req, e);
@@ -648,7 +663,8 @@ export async function crearApp(env = process.env, opciones = {}) {
     if (!plan.cobro) return json(res, 503, { ok: false, error: "El pago todavía no está listo" });
     const sitio = (env.SITE_URL || `http://${req.headers.host}`).replace(/\/+$/, "");
     const url = plan.cobro.plan ? await crearCheckout({ plan: plan.cobro.plan, correo: "", kasa: "", volver: `${sitio}/unete/listo/` }, whop, opciones.fetchImpl) : null;
-    return json(res, 200, { ok: true, url: url || plan.cobro.link });
+    // plan: el plan_… de Whop, para montar el cobro dentro de la página; url queda como plan B (y para OFERTA_PAGO_EMBEBIDO=no)
+    return json(res, 200, { ok: true, url: url || plan.cobro.link, ...(pagoEmbebido && plan.cobro.plan ? { plan: plan.cobro.plan } : {}) });
   }
   const BIENVENIDA_MIN = 7 * 1440; // el link del correo de bienvenida vale 7 días; el que se pide en la página, 30 minutos
   const pedidosEnlace = new Map(); // correo → última vez que se pidió (un correo por minuto)
@@ -1333,6 +1349,7 @@ export async function crearApp(env = process.env, opciones = {}) {
     if (e) {
       const esPagina = e.tipo.startsWith("text/html");
       return servir(req, res, e, {
+        ...(p === "/unete/" && cspPago ? { csp: cspPago } : {}),
         // el ?v=hash solo vuelve «para siempre» a los archivos, nunca a una página (si no, un ?v=1 de un link la congelaría un año)
         ...(url.searchParams.has("v") && !esPagina ? { cache: "public, max-age=31536000, immutable" } : {}),
         ...(NO_INDEXAR.includes(p) ? { robots: "noindex" } : {}),

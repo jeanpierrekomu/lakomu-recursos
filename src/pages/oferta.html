@@ -118,6 +118,18 @@
     <a class="btn of-btn" href="#" rel="noopener" data-of-pagar>Quiero entrar</a>
   </div>
 </main>
+<!-- el pago dentro de la página: aquí se monta el cobro de Whop (si algo falla, el botón lleva al link de Whop de siempre) -->
+<div class="of-cobro" id="of-cobro" hidden role="dialog" aria-modal="true" aria-labelledby="of-cobro-t">
+  <div class="of-cobro-caja">
+    <header>
+      <p id="of-cobro-t"><b>{{ofNombre}}</b><span id="of-cobro-plan"></span></p>
+      <button type="button" id="of-cobro-x" aria-label="Cerrar el pago">✕</button>
+    </header>
+    <p class="of-cobro-carga" id="of-cobro-carga" role="status">Abriendo el pago seguro…</p>
+    <div class="of-cobro-whop" id="of-cobro-whop"></div>
+    <p class="of-cobro-pie">Pago seguro procesado por Whop. <a id="of-cobro-fuera" href="#" rel="noopener">¿No te carga? Paga en la página de Whop</a></p>
+  </div>
+</div>
 <script id="of-datos" type="application/json">{{{ofertaJson}}}</script>
 <script src="{{@/assets/js/oferta.js}}" defer></script>
 </body>

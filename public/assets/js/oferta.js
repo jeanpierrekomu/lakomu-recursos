@@ -117,9 +117,78 @@ function pagar(e){
   setTimeout(function(){ ir(); }, 6000);
   fetch("/api/oferta/pago", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ plan: plan ? plan.id : "" }) })
     .then(function(r){ if (r.status === 410){ cerro = true; listo = true; yendo = false; return r.json().catch(function(){ return {}; }).then(function(j){ forzada = j && j.estado === "antes" ? "antes" : "cerrada"; pintar(); return null; }); } return r.json().catch(function(){ return {}; }); })
-    .then(function(j){ if (cerro) return; ir(j && j.ok && j.url); })
+    .then(function(j){
+      if (cerro || listo) return;
+      /* el servidor dio el plan de Whop: el cobro se abre aquí mismo, sin salir de la página */
+      if (j && j.ok && j.plan && window.Promise && $("of-cobro")) { listo = true; yendo = false; ocupar(false); abrirPago(j.plan, j.url || fijo); return; }
+      ir(j && j.ok && j.url);
+    })
     .catch(function(){ ir(); });
 }
+
+/* ---- el pago dentro de la página (16-dic, idea de Rayyan): el cobro de Whop (Whop Elements) montado en una ventana sobre /unete/.
+   No lleva llave ni pasa datos de pago por aquí: el formulario vive en un marco de Whop. El alta la sigue haciendo el aviso de Whop
+   al servidor. Si el script no carga o el cobro falla, se va al link de Whop de siempre. ---- */
+var WHOP_JS = "https://cdn.whop.com/elements/amber/elements.js";
+var whopListo = null, cobro = null, pagoT = 0;
+function cargarWhop(){
+  if (whopListo) return whopListo;
+  whopListo = new Promise(function(ok, mal){
+    if (window.WhopElements) return ok();
+    var s = document.createElement("script");
+    s.src = WHOP_JS; s.async = true; s.setAttribute("data-whop-elements", "");
+    s.onload = function(){ if (window.WhopElements) ok(); else mal(new Error("sin WhopElements")); };
+    s.onerror = function(){ mal(new Error("no cargó")); };
+    document.head.appendChild(s);
+  });
+  whopListo.catch(function(){ whopListo = null; });
+  return whopListo;
+}
+function cerrarPago(){
+  clearTimeout(pagoT);
+  try { if (cobro) cobro.destroy(); } catch(x){}
+  cobro = null;
+  $("of-cobro").hidden = true; $("of-cobro-whop").innerHTML = "";
+  document.documentElement.classList.remove("of-pagando");
+}
+function abrirPago(planWhop, url){
+  var caja = $("of-cobro"), carga = $("of-cobro-carga"), fuera = $("of-cobro-fuera"), vivo = true;
+  var aWhop = function(){ if (!vivo) return; vivo = false; cerrarPago(); if (url) location.assign(url); };
+  var cargo = function(){ clearTimeout(pagoT); carga.hidden = true; fuera.classList.remove("fuerte"); };
+  $("of-cobro-plan").textContent = plan ? " · " + (enCuotas ? plan.titulo + " de " + plan.precio : plan.precio) : "";
+  carga.hidden = false; carga.textContent = "Abriendo el pago seguro…";
+  if (url) fuera.href = url; fuera.hidden = !url; fuera.classList.remove("fuerte");
+  caja.hidden = false; document.documentElement.classList.add("of-pagando");
+  $("of-cobro-x").onclick = function(){ vivo = false; cerrarPago(); };
+  $("of-cobro-x").focus();
+  /* si a los 15 s no pintó, no se saca a nadie de la página (puede estar escribiendo): se resalta el link de Whop */
+  clearTimeout(pagoT);
+  pagoT = setTimeout(function(){ if (!vivo) return; carga.textContent = "Está tardando más de lo normal."; fuera.classList.add("fuerte"); }, 15000);
+  cargarWhop().then(function(){
+    if (!vivo) return;
+    cobro = window.WhopElements({ locale: "es" }).checkout.create({
+      plan: planWhop,
+      locale: "es",
+      returnUrl: location.origin + "/unete/listo/",
+      metadata: { origen: "unete", plan: plan ? String(plan.id) : "" },
+      appearance: { theme: { appearance: "dark", accentColor: "amber" } },
+      onComplete: function(c){
+        /* pagó: a la página de gracias, que marca la compra en el píxel (el alta la hace el aviso de Whop al servidor) */
+        if (!c || c.result !== "payment") return;
+        vivo = false;
+        location.assign("/unete/listo/?status=succeeded&payment=" + encodeURIComponent(c.paymentId || ""));
+      }
+    });
+    cobro.create("checkout", { onReady: cargo, onError: function(){ aWhop(); } }).mount("#of-cobro-whop");
+    /* por si onReady no avisa: en cuanto el marco de Whop tiene alto, ya se ve */
+    var n = 0, mira = setInterval(function(){
+      var f = $("of-cobro-whop").querySelector("iframe");
+      if (!vivo || ++n > 60) return clearInterval(mira);
+      if (f && f.offsetHeight > 120) { clearInterval(mira); cargo(); }
+    }, 500);
+  }).catch(function(){ aWhop(); });
+}
+document.addEventListener("keydown", function(e){ if (e.key === "Escape" && $("of-cobro") && !$("of-cobro").hidden) $("of-cobro-x").click(); });
 botones.forEach(function(b){ b.addEventListener("click", pagar); });
 window.addEventListener("pageshow", function(ev){ if (ev.persisted && yendo && !cerro){ yendo = false; ocupar(false); } });
 

@@ -129,6 +129,30 @@ test("/api/oferta/pago: 410 antes de abrir y después de cerrar; abierta devuelv
   } finally { app.cerrar(); }
 });
 
+test("/unete/: el pago dentro de la página: la ruta de pago da el plan de Whop y solo esa página deja entrar a Whop; OFERTA_PAGO_EMBEBIDO=no lo apaga", async () => {
+  const reloj = { t: ABRE + 1000 };
+  let { app, base } = await levantar({}, reloj);
+  try {
+    const j = await (await fetch(base + "/api/oferta/pago", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" })).json();
+    assert.equal(j.plan, "plan_MEMB", "el plan_… para montar el cobro en la página");
+    assert.equal(j.url, "https://whop.com/checkout/plan_MEMB/", "y el link de siempre, como plan B");
+    const r = await fetch(base + "/unete/");
+    const csp = r.headers.get("content-security-policy");
+    for (const d of ["script-src", "frame-src"]) assert.ok(csp.split("; ").find((x) => x.startsWith(d + " ")).includes("https://cdn.whop.com"), d);
+    assert.ok(csp.split("; ").find((x) => x.startsWith("connect-src ")).includes("https://api.whop.com"));
+    assert.ok(csp.includes("worker-src 'self' blob:") && csp.includes("frame-ancestors 'none'"));
+    const html = await r.text();
+    assert.ok(html.includes('id="of-cobro"') && html.includes('id="of-cobro-whop"') && html.includes('id="of-cobro-fuera"'));
+    for (const otra of ["/", "/unete/listo/", "/gracias/", "/miembros/", "/admin/"]) assert.equal(/whop/.test((await fetch(base + otra)).headers.get("content-security-policy")), false, otra + " no abre nada a Whop");
+  } finally { app.cerrar(); }
+  ({ app, base } = await levantar({ OFERTA_PAGO_EMBEBIDO: "no" }, reloj));
+  try {
+    const j = await (await fetch(base + "/api/oferta/pago", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" })).json();
+    assert.deepEqual([j.ok, j.url, "plan" in j], [true, "https://whop.com/checkout/plan_MEMB/", false]);
+    assert.equal(/whop/.test((await fetch(base + "/unete/")).headers.get("content-security-policy")), false);
+  } finally { app.cerrar(); }
+});
+
 test("/api/oferta/pago: con WHOP_API_KEY crea el pago con la vuelta a /unete/listo/", async () => {
   const { app, base, pedidos } = await levantar({ WHOP_API_KEY: "apik_prueba" });
   try {
