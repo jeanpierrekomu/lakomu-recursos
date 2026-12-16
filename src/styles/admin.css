@@ -271,3 +271,14 @@ button.kpi.hi:hover{border-color:var(--crema)}
   .seg .k-h{font-size:14px}
 }
 @media(max-width:519px){.k-yo{justify-content:flex-start}.k-yo .inp{flex:1;width:auto;font-size:16px}}
+/* CRM: calificación del lead · verde = coincide con quien ya paga · amarillo = más o menos · rojo = no tan caliente */
+.crm em.cal{display:inline-flex;align-items:center;gap:6px;margin-left:8px;padding:2px 9px 2px 7px;border-radius:999px;font:700 10.5px/1.6 var(--X);font-style:normal;letter-spacing:.02em;white-space:nowrap;vertical-align:2px;cursor:help}
+.crm em.cal::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;flex:none}
+.crm em.cal-a{background:#2E9E5B;color:#fff}
+.crm em.cal-b{background:#F2C94C;color:#3a2c00}
+.crm em.cal-c{background:#D8424F;color:#fff}
+.k-ans{grid-column:1/-1;padding-top:14px;border-top:1px solid var(--line,rgba(255,255,255,.12))}
+.k-ans-t{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 10px;font:600 12px/1.4 var(--X);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.k-ans-t em.cal{margin-left:4px;text-transform:none;letter-spacing:.02em}
+.k-ans-t span{text-transform:none;letter-spacing:0;font-weight:400}
+.k-ans .por{margin-top:10px}

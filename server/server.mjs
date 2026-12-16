@@ -1251,6 +1251,8 @@ export async function crearApp(env = process.env, opciones = {}) {
         // para armar el recorrido de cada persona y explicar por qué cayó en su kasa (11-dic, Rodrigo)
         preguntas: preguntasPerfil.map((q) => ({ id: q.id, pregunta: q.pregunta, si: q.si || null, opciones: q.opciones || [] })),
         reglas: { porDefecto: cfgCasas?.porDefecto || "", lista: (cfgCasas?.lista || []).map((c) => ({ id: c.id, cuando: c.cuando || [] })) },
+        // CRM: los puntos con los que el panel califica a cada lead (config › crm.calificacion)
+        calificacion: cfg.crm?.calificacion ? Object.fromEntries(Object.entries(cfg.crm.calificacion).filter(([k]) => !k.startsWith("_"))) : null,
         // null: no hay lista de incompletos configurada
         aMedias: cola.brevo.listIdIncompletos ? fichas(medias || [], { ...cfgF, attrFecha: null, aparte: ya }) : null,
       });
