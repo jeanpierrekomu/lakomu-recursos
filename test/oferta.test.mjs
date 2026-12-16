@@ -221,6 +221,8 @@ test("oferta.quedanMaximo: /api/oferta nunca muestra más cupos libres que el to
     assert.deepEqual(await cupos(), { ok: true, cupos: 50, tomados: 11, quedan: 39, estado: "abierta" });
     await aviso({ type: "payment.succeeded", data: { id: "pay_T1", product_id: "prod_MEMB", plan_id: "plan_MEMB", customer_email: "ana@x.com", usd_total: 300 } });
     assert.equal((await cupos()).quedan, 39, "1 venta real no baja de 39 mientras lo real (49) sea más");
+    // la vista previa del link (WhatsApp) dice lo mismo que la página, no los 50 del inicio
+    assert.match(await (await fetch(base + "/unete/")).text(), /<meta property="og:description" content="[^"]*Solo quedan 39 cupos, hasta el /);
   } finally { app.cerrar(); }
   const r = await levantar({ OFERTA_QUEDAN_MAXIMO: "39", OFERTA_CUPOS_EXTRA: "15" });
   try { assert.equal((await (await fetch(r.base + "/api/oferta")).json()).quedan, 35, "si lo real es menos, manda lo real"); } finally { r.app.cerrar(); }

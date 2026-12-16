@@ -542,6 +542,14 @@ export function ofertaPlanCtx(plan) {
 
 /** La página de venta de la oferta (/unete/) y su página de vuelta: textos de config/evento.json › oferta, ya armados en HTML. */
 const ICONO_OFERTA = { komu: "🏘️", vivo: "🎥", reto: "🏁", llamada: "📞", chocolatada: "☕", marketplace: "🛍️" };
+/** La frase de cupos de la vista previa de /unete/: con tope (OFERTA_QUEDAN_MAXIMO u oferta.quedanMaximo) por debajo del total, «Solo quedan N cupos». */
+function fraseCupos(o, env) {
+  const cupos = Math.max(1, Math.floor(Number(o.cupos) || 50));
+  const crudo = String(env?.OFERTA_QUEDAN_MAXIMO ?? "").trim() !== "" ? String(env.OFERTA_QUEDAN_MAXIMO).trim() : String(o.quedanMaximo ?? "").trim();
+  const tope = /^\d+$/.test(crudo) ? Number(crudo) : Infinity;
+  return tope < cupos ? `Solo quedan ${tope} ${tope === 1 ? "cupo" : "cupos"}` : `Solo ${cupos} cupos`;
+}
+
 export function ofertaCtx(cfg, env) {
   // MIEMBROS_ACCESO_PRONTO: la zona de miembros abre después de la venta; los textos que hablan de entrar al toque usan su versión de oferta.pronto
   const pronto = /^(1|si|sí|true)$/i.test(String(env?.MIEMBROS_ACCESO_PRONTO || "").trim()) ? cfg.oferta?.pronto || {} : null;
@@ -563,6 +571,8 @@ export function ofertaCtx(cfg, env) {
     ofAhorro: o.ahorro || "",
     ofPrecioNota: o.precioNota || "",
     ofCupos: Math.max(1, Math.floor(Number(o.cupos) || 50)),
+    // la vista previa del link (WhatsApp, Instagram) dice los cupos que quedan según el tope (16-dic, Rodrigo): «Solo quedan 39 cupos»
+    ofCuposFrase: fraseCupos(o, env),
     ofCierraTexto: o.cierraTexto || "",
     ofBoton: o.boton || "Quiero entrar",
     ofPago: o.pago || "",
