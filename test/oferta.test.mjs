@@ -77,7 +77,7 @@ async function levantar(env = {}, reloj = { t: ABRE + 60000 }) {
     if (String(url).endsWith("/checkout_configurations")) return new Response(JSON.stringify({ purchase_url: "https://whop.com/checkout/cfg_1/" }), { status: 200 });
     return new Response('{"messageId":"x"}', { status: 201 });
   };
-  const app = await crearApp({ DATA_DIR: dir, ADMIN_TOKEN: TOKEN, SITE_URL: "https://lakomu.test", WHATSAPP_GRUPOS_AHORRADOR: "https://chat.whatsapp.com/AH1", WHATSAPP_GRUPOS_EMPRENDEDOR: "https://chat.whatsapp.com/EM1", WHATSAPP_GRUPOS_INVERSIONISTA: "https://chat.whatsapp.com/IN1", BREVO_API_KEY: "k", BREVO_LIST_ID: "45", MIEMBROS_REMITENTE: "rodrigo@usapablo.com", WHOP_WEBHOOK_SECRET: SECRETO, MEMBRESIA_WHOP: "prod_MEMB,plan_MEMB", OFERTA_CUPOS_EXTRA: "0", ...env }, { log: silencio, sinWorker: true, fetchImpl, ahora: () => reloj.t });
+  const app = await crearApp({ DATA_DIR: dir, ADMIN_TOKEN: TOKEN, SITE_URL: "https://lakomu.test", WHATSAPP_GRUPOS_AHORRADOR: "https://chat.whatsapp.com/AH1", WHATSAPP_GRUPOS_EMPRENDEDOR: "https://chat.whatsapp.com/EM1", WHATSAPP_GRUPOS_INVERSIONISTA: "https://chat.whatsapp.com/IN1", BREVO_API_KEY: "k", BREVO_LIST_ID: "45", MIEMBROS_REMITENTE: "rodrigo@usapablo.com", WHOP_WEBHOOK_SECRET: SECRETO, MEMBRESIA_WHOP: "prod_MEMB,plan_MEMB", OFERTA_CUPOS_EXTRA: "0", OFERTA_QUEDAN_MAXIMO: "no", ...env }, { log: silencio, sinWorker: true, fetchImpl, ahora: () => reloj.t });
   await new Promise((ok) => app.server.listen(0, "127.0.0.1", ok));
   app.server.unref();
   const base = `http://127.0.0.1:${app.server.address().port}`;
@@ -212,4 +212,16 @@ test("/api/oferta: el contador sube con un pago de Whop y con una venta a mano, 
     await admin("/api/admin/miembros", { method: "POST", body: JSON.stringify({ accion: "baja", correo: "caro@x.com" }) });
     assert.equal((await cupos()).tomados, 1);
   } finally { app.cerrar(); }
+});
+
+test("oferta.quedanMaximo: /api/oferta nunca muestra más cupos libres que el tope, y si las ventas bajan más, manda la cuenta real", async () => {
+  const { app, base, aviso } = await levantar({ OFERTA_QUEDAN_MAXIMO: "39" });
+  try {
+    const cupos = async () => (await fetch(base + "/api/oferta")).json();
+    assert.deepEqual(await cupos(), { ok: true, cupos: 50, tomados: 11, quedan: 39, estado: "abierta" });
+    await aviso({ type: "payment.succeeded", data: { id: "pay_T1", product_id: "prod_MEMB", plan_id: "plan_MEMB", customer_email: "ana@x.com", usd_total: 300 } });
+    assert.equal((await cupos()).quedan, 39, "1 venta real no baja de 39 mientras lo real (49) sea más");
+  } finally { app.cerrar(); }
+  const r = await levantar({ OFERTA_QUEDAN_MAXIMO: "39", OFERTA_CUPOS_EXTRA: "15" });
+  try { assert.equal((await (await fetch(r.base + "/api/oferta")).json()).quedan, 35, "si lo real es menos, manda lo real"); } finally { r.app.cerrar(); }
 });

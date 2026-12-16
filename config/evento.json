@@ -1065,6 +1065,8 @@
     "moneda": "USD",
     "cupos": 50,
     "cuposFuera": 8,
+    "quedanMaximo": 39,
+    "_notaQuedanMaximo": "16-dic (Rodrigo): /unete/ muestra como máximo 39 cupos disponibles. Si las ventas reales dejan menos, se muestra lo real. Para quitar el tope, borrar quedanMaximo.",
     "_notaCuposFuera": "16-dic (Rodrigo): 8 pagos por Plin, fuera de Whop, que todavía no están dados de alta en el panel. Se restan de los cupos. Cuando se den de alta como venta en el panel, bajar este número para no contarlos dos veces. OFERTA_CUPOS_EXTRA en Dokploy, si está puesto, manda sobre este número.",
     "abre": "2026-12-15T20:00:00-05:00",
     "cierra": "2026-12-21T23:59:00-05:00",

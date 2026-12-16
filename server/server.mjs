@@ -622,7 +622,10 @@ export async function crearApp(env = process.env, opciones = {}) {
   const ofertaCupos = Math.max(1, Math.floor(Number(ofertaCfg.cupos) || 50));
   if (ofertaActiva && !ofertaCobro) log.warn?.("Oferta: falta el cobro (MEMBRESIA_LINK, o un plan_… en MEMBRESIA_WHOP; para las cuotas, MEMBRESIA_LINK_2 y MEMBRESIA_LINK_3): el botón de /unete/ no lleva a ningún pago");
   if (ofertaActiva && ofertaCobro && !membresiaWhop.size) log.warn?.("Oferta: se vende, pero falta MEMBRESIA_WHOP: quien pague NO entra solo a la zona de miembros ni cuenta como cupo");
-  const ofertaResumen = () => { const tomados = cuposTomados(miembros.lista(), env, ofertaCfg.cuposFuera); return { cupos: ofertaCupos, tomados, quedan: Math.max(0, ofertaCupos - tomados), estado: ofertaActiva ? estadoOferta(ofertaHoras, reloj()) : "antes" }; };
+  // oferta.quedanMaximo (16-dic, Rodrigo): tope de cupos que se muestran disponibles, pase lo que pase con Dokploy; si las ventas bajan más, manda la cuenta real
+  const ofertaTopeCrudo = String(env.OFERTA_QUEDAN_MAXIMO ?? "").trim() !== "" ? String(env.OFERTA_QUEDAN_MAXIMO).trim() : String(ofertaCfg.quedanMaximo ?? "").trim();
+  const ofertaTope = /^\d+$/.test(ofertaTopeCrudo) ? Number(ofertaTopeCrudo) : Infinity; // OFERTA_QUEDAN_MAXIMO (Dokploy) manda; "no" = sin tope
+  const ofertaResumen = () => { const quedan = Math.min(ofertaTope, Math.max(0, ofertaCupos - cuposTomados(miembros.lista(), env, ofertaCfg.cuposFuera))); const tomados = ofertaCupos - quedan; return { cupos: ofertaCupos, tomados, quedan, estado: ofertaActiva ? estadoOferta(ofertaHoras, reloj()) : "antes" }; };
   /** Cuántos cupos quedan. Solo números: nunca sale quién compró. */
   function cuposOferta(req, res) {
     if (!ofertaActiva) return json(res, 404, { ok: false });
