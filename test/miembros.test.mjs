@@ -27,7 +27,7 @@ async function levantar(env = {}, otroFetch = null, ahora = null) {
     if (otra) return otra;
     return new Response("{}", { status: 200 });
   };
-  const app = await crearApp({ DATA_DIR: dir, OFERTA_CUPOS_EXTRA: "0", ADMIN_TOKEN: TOKEN, SITE_URL: "https://lakomu.test", WHATSAPP_GRUPOS_AHORRADOR: "https://chat.whatsapp.com/AH1", WHATSAPP_GRUPOS_EMPRENDEDOR: "https://chat.whatsapp.com/EM1", WHATSAPP_GRUPOS_INVERSIONISTA: "https://chat.whatsapp.com/IN1", BREVO_API_KEY: "k", BREVO_LIST_ID: "45", MIEMBROS_REMITENTE: "rodrigo@usapablo.com", WHOP_WEBHOOK_SECRET: SECRETO, MEMBRESIA_WHOP: "prod_MEMB", ...env }, { log: silencio, sinWorker: true, fetchImpl, ...(ahora ? { ahora } : {}) });
+  const app = await crearApp({ DATA_DIR: dir, OFERTA_CUPOS_EXTRA: "0", OFERTA_QUEDAN_MAXIMO: "no", ADMIN_TOKEN: TOKEN, SITE_URL: "https://lakomu.test", WHATSAPP_GRUPOS_AHORRADOR: "https://chat.whatsapp.com/AH1", WHATSAPP_GRUPOS_EMPRENDEDOR: "https://chat.whatsapp.com/EM1", WHATSAPP_GRUPOS_INVERSIONISTA: "https://chat.whatsapp.com/IN1", BREVO_API_KEY: "k", BREVO_LIST_ID: "45", MIEMBROS_REMITENTE: "rodrigo@usapablo.com", WHOP_WEBHOOK_SECRET: SECRETO, MEMBRESIA_WHOP: "prod_MEMB", ...env }, { log: silencio, sinWorker: true, fetchImpl, ...(ahora ? { ahora } : {}) });
   await new Promise((ok) => app.server.listen(0, "127.0.0.1", ok));
   app.server.unref();
   const base = `http://127.0.0.1:${app.server.address().port}`;
