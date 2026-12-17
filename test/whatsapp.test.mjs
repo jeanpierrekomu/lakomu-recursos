@@ -603,7 +603,7 @@ test("bot (15-dic): WHATSAPP_BOT_ASISTIRE_TODOS prende «a todos» solo en el n�
   assert.equal(app.bots[1].asistire.todos, true);
   assert.equal(app.bots[1].asistire.porVuelta, 8);
   assert.deepEqual(app.bots[1].asistire.pausaTodos, [6000, 12000]);
-  assert.ok(app.bots[1].asistire.textoTodos.startsWith("hola 👋 te paso el link para entrar al bootcamp camino al millón:\n" + SALA + "\n\nID de reunión: 111 2222 3333\nCódigo de acceso: 9999\n\nempezamos"), app.bots[1].asistire.textoTodos);
+  assert.ok(app.bots[1].asistire.textoTodos.startsWith("hola 👋 te paso el link para entrar al bootcamp Camino al Millón:\n" + SALA + "\n\nID de reunión: 111 2222 3333\nCódigo de acceso: 9999\n\nempezamos"), app.bots[1].asistire.textoTodos);
   app.cerrar();
 });
 
