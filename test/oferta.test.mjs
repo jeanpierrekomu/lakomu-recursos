@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { crearApp } from "../server/server.mjs";
 import { firmaWhop } from "../server/vip.mjs";
-import { cobroOferta, planesOferta, horasOferta, estadoOferta, cuposTomados, whatsappOferta, ofertaPublica } from "../server/oferta.mjs";
+import { cobroOferta, planesOferta, horasOferta, estadoOferta, cuposTomados, cuposProgramados, whatsappOferta, ofertaPublica } from "../server/oferta.mjs";
 
 const silencio = { log() {}, info() {}, warn() {}, error() {} };
 const TOKEN = "clave-de-prueba-123";
@@ -210,6 +210,26 @@ test("membresía en cuotas: la primera cuota da el acceso y ocupa un cupo; las s
     // se devuelve una cuota: sigue siendo miembro por las otras dos
     await aviso({ type: "refund.created", data: { payment_id: "pay_C2", status: "succeeded", amount: 110 } });
     assert.equal((await (await fetch(base + "/api/oferta")).json()).tomados, 1);
+  } finally { app.cerrar(); }
+});
+
+test("OFERTA_CUPOS_PROGRAMADOS: las ventas de fuera se restan de a una, a su hora, y /api/oferta las va mostrando", async () => {
+  const prog = "2026-12-16T20:07:00-05:00, 2026-12-16T20:16:00-05:00,no-es-fecha,,2026-12-16T20:31:00-05:00";
+  const a = (h) => Date.parse(`2026-12-16T${h}:00-05:00`);
+  assert.deepEqual(["20:00", "20:07", "20:20", "23:00"].map((h) => cuposProgramados({ OFERTA_CUPOS_PROGRAMADOS: prog }, a(h))), [0, 1, 2, 3]);
+  assert.equal(cuposProgramados({}, a("23:00")), 0);
+  assert.equal(cuposTomados([], { OFERTA_CUPOS_EXTRA: "10", OFERTA_CUPOS_PROGRAMADOS: prog }, 8, a("20:20")), 12);
+  const reloj = { t: a("20:00") };
+  const { app, base, aviso } = await levantar({ OFERTA_CUPOS_EXTRA: "10", OFERTA_CUPOS_PROGRAMADOS: prog, OFERTA_QUEDAN_MAXIMO: "39" }, reloj);
+  try {
+    const quedan = async () => (await (await fetch(base + "/api/oferta")).json()).quedan;
+    assert.equal(await quedan(), 39, "tope de 39 y todavía ninguna programada");
+    await aviso({ type: "payment.succeeded", data: { id: "pay_P1", product_id: "prod_MEMB", plan_id: "plan_MEMB", customer_email: "ana@x.com", usd_total: 300 } });
+    assert.equal(await quedan(), 39, "50 - 1 de la web - 10 de fuera");
+    reloj.t = a("20:08"); assert.equal(await quedan(), 38);
+    reloj.t = a("20:40"); assert.equal(await quedan(), 36);
+    await aviso({ type: "payment.succeeded", data: { id: "pay_P2", product_id: "prod_MEMB", plan_id: "plan_MEMB", customer_email: "beto@x.com", usd_total: 300 } });
+    assert.equal(await quedan(), 35, "una venta de la web sigue bajando el contador");
   } finally { app.cerrar(); }
 });
 

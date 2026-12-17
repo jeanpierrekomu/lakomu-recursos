@@ -640,7 +640,7 @@ export async function crearApp(env = process.env, opciones = {}) {
   // oferta.quedanMaximo (16-dic, Rodrigo): tope de cupos que se muestran disponibles, pase lo que pase con Dokploy; si las ventas bajan más, manda la cuenta real
   const ofertaTopeCrudo = String(env.OFERTA_QUEDAN_MAXIMO ?? "").trim() !== "" ? String(env.OFERTA_QUEDAN_MAXIMO).trim() : String(ofertaCfg.quedanMaximo ?? "").trim();
   const ofertaTope = /^\d+$/.test(ofertaTopeCrudo) ? Number(ofertaTopeCrudo) : Infinity; // OFERTA_QUEDAN_MAXIMO (Dokploy) manda; "no" = sin tope
-  const ofertaResumen = () => { const quedan = Math.min(ofertaTope, Math.max(0, ofertaCupos - cuposTomados(miembros.lista(), env, ofertaCfg.cuposFuera))); const tomados = ofertaCupos - quedan; return { cupos: ofertaCupos, tomados, quedan, estado: ofertaActiva ? estadoOferta(ofertaHoras, reloj()) : "antes" }; };
+  const ofertaResumen = () => { const quedan = Math.min(ofertaTope, Math.max(0, ofertaCupos - cuposTomados(miembros.lista(), env, ofertaCfg.cuposFuera, reloj()))); const tomados = ofertaCupos - quedan; return { cupos: ofertaCupos, tomados, quedan, estado: ofertaActiva ? estadoOferta(ofertaHoras, reloj()) : "antes" }; };
   /** Cuántos cupos quedan. Solo números: nunca sale quién compró. */
   function cuposOferta(req, res) {
     if (!ofertaActiva) return json(res, 404, { ok: false });

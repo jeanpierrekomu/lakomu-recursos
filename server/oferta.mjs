@@ -49,12 +49,21 @@ export function estadoOferta(horas, ahoraMs) {
   return "abierta";
 }
 
+/** OFERTA_CUPOS_PROGRAMADOS (16-dic, Rodrigo): ventas de fuera de la web (Plin) que ya están pagadas pero se van restando del contador
+ *  de a una, a la hora que diga cada entrada, en vez de todas de golpe. Fechas separadas por coma (2026-12-16T20:07:00-05:00);
+ *  cada una que ya pasó cuenta como un cupo tomado más. Las que no se entienden se ignoran. */
+export function cuposProgramados(env = {}, ahoraMs = Date.now()) {
+  let n = 0;
+  for (const x of String(env.OFERTA_CUPOS_PROGRAMADOS ?? "").split(",")) { const t = Date.parse(x.trim()); if (Number.isFinite(t) && t <= ahoraMs) n++; }
+  return n;
+}
+
 /** Cupos tomados: quien pagó por Whop y quien fue dado de alta a mano como venta (cuotas por WhatsApp), mientras siga activo.
  *  Se suman las ventas que todavía no están cargadas (por ejemplo, pagos por Plin o cerradas por llamada antes de darlas de alta):
  *  OFERTA_CUPOS_EXTRA (Dokploy) si está puesto; si no, oferta.cuposFuera del archivo de config. */
-export function cuposTomados(lista, env = {}, fuera = 0) {
+export function cuposTomados(lista, env = {}, fuera = 0, ahoraMs = Date.now()) {
   const crudo = String(env.OFERTA_CUPOS_EXTRA ?? "").trim() !== "" ? env.OFERTA_CUPOS_EXTRA : fuera;
-  const extra = Math.max(0, Math.floor(Number(crudo) || 0));
+  const extra = Math.max(0, Math.floor(Number(crudo) || 0)) + cuposProgramados(env, ahoraMs);
   let n = 0;
   for (const m of lista || []) {
     if (!m.activo) continue;
