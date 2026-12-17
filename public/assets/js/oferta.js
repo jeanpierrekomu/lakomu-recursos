@@ -1,4 +1,4 @@
-/* /unete/: la página de venta de la oferta del bootcamp (50 cupos a US$ 300, hasta el lunes 21).
+/* /unete/: la página de venta de la oferta del bootcamp (30 cupos a US$ 300, hasta el lunes 21).
    Tres estados según la hora: antes de que Rodrigo la anuncie, abierta y cerrada. Lo que manda es el servidor:
    /api/oferta dice cuántos cupos quedan y /api/oferta/pago ya no entrega el pago cuando cerró. */
 (function(){

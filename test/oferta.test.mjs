@@ -99,7 +99,7 @@ test("/unete/: la página y su vuelta existen, no se indexan y traen los datos d
     const html = await r.text();
     assert.match(html, /US\$ 300/);
     const datos = JSON.parse(html.match(/<script id="of-datos" type="application\/json">([\s\S]*?)<\/script>/)[1]);
-    assert.deepEqual([datos.cupos, datos.abre, datos.cierra, datos.cuotas], [50, ABRE, CIERRA, null]);
+    assert.deepEqual([datos.cupos, datos.abre, datos.cierra, datos.cuotas], [30, ABRE, CIERRA, null]);
     assert.deepEqual(datos.planes.map((p) => [p.id, p.link]), [["1", "https://whop.com/checkout/plan_MEMB/"]], "sin MEMBRESIA_LINK_2 ni _3, solo el pago único");
     assert.equal(/\[(PENDIENTE|CONFIRMAR|LINK|URL)/.test(html.replace(/<(script|style)[\s\S]*?<\/\1>/g, "")), false);
     const sin = await fetch(base + "/unete?utm_source=zoom", { redirect: "manual" });
@@ -220,16 +220,16 @@ test("OFERTA_CUPOS_PROGRAMADOS: las ventas de fuera se restan de a una, a su hor
   assert.equal(cuposProgramados({}, a("23:00")), 0);
   assert.equal(cuposTomados([], { OFERTA_CUPOS_EXTRA: "10", OFERTA_CUPOS_PROGRAMADOS: prog }, 8, a("20:20")), 12);
   const reloj = { t: a("20:00") };
-  const { app, base, aviso } = await levantar({ OFERTA_CUPOS_EXTRA: "10", OFERTA_CUPOS_PROGRAMADOS: prog, OFERTA_QUEDAN_MAXIMO: "39" }, reloj);
+  const { app, base, aviso } = await levantar({ OFERTA_CUPOS_EXTRA: "10", OFERTA_CUPOS_PROGRAMADOS: prog, OFERTA_QUEDAN_MAXIMO: "19" }, reloj);
   try {
     const quedan = async () => (await (await fetch(base + "/api/oferta")).json()).quedan;
-    assert.equal(await quedan(), 39, "tope de 39 y todavía ninguna programada");
+    assert.equal(await quedan(), 19, "tope de 19 y todavía ninguna programada");
     await aviso({ type: "payment.succeeded", data: { id: "pay_P1", product_id: "prod_MEMB", plan_id: "plan_MEMB", customer_email: "ana@x.com", usd_total: 300 } });
-    assert.equal(await quedan(), 39, "50 - 1 de la web - 10 de fuera");
-    reloj.t = a("20:08"); assert.equal(await quedan(), 38);
-    reloj.t = a("20:40"); assert.equal(await quedan(), 36);
+    assert.equal(await quedan(), 19, "30 - 1 de la web - 10 de fuera");
+    reloj.t = a("20:08"); assert.equal(await quedan(), 18);
+    reloj.t = a("20:40"); assert.equal(await quedan(), 16);
     await aviso({ type: "payment.succeeded", data: { id: "pay_P2", product_id: "prod_MEMB", plan_id: "plan_MEMB", customer_email: "beto@x.com", usd_total: 300 } });
-    assert.equal(await quedan(), 35, "una venta de la web sigue bajando el contador");
+    assert.equal(await quedan(), 15, "una venta de la web sigue bajando el contador");
   } finally { app.cerrar(); }
 });
 
@@ -237,7 +237,7 @@ test("/api/oferta: el contador sube con un pago de Whop y con una venta a mano, 
   const { app, base, admin, aviso } = await levantar();
   try {
     const cupos = async () => { const r = await fetch(base + "/api/oferta"); const t = await r.text(); assert.equal(/@/.test(t), false, "sin correos"); return JSON.parse(t); };
-    assert.deepEqual(await cupos(), { ok: true, cupos: 50, tomados: 0, quedan: 50, estado: "abierta" });
+    assert.deepEqual(await cupos(), { ok: true, cupos: 30, tomados: 0, quedan: 30, estado: "abierta" });
     await aviso({ type: "payment.succeeded", data: { id: "pay_O1", product_id: "prod_MEMB", plan_id: "plan_MEMB", customer_email: "ana@x.com", usd_total: 300 } });
     await aviso({ type: "payment.succeeded", data: { id: "pay_O2", product_id: "prod_MEMB", plan_id: "plan_MEMB", customer_email: "beto@x.com", usd_total: 300 } });
     assert.equal((await cupos()).tomados, 2);
@@ -248,9 +248,9 @@ test("/api/oferta: el contador sube con un pago de Whop y con una venta a mano, 
     await admin("/api/admin/miembros", { method: "POST", body: JSON.stringify({ accion: "alta", correo: "caro@x.com", nivel: "premium", venta: true }) });
     // alta normal del panel (alguien del equipo): no ocupa cupo
     await admin("/api/admin/miembros", { method: "POST", body: JSON.stringify({ accion: "alta", correo: "equipo@x.com", nivel: "vip" }) });
-    assert.deepEqual(await cupos(), { ok: true, cupos: 50, tomados: 3, quedan: 47, estado: "abierta" });
+    assert.deepEqual(await cupos(), { ok: true, cupos: 30, tomados: 3, quedan: 27, estado: "abierta" });
     const panel = await (await admin("/api/admin/miembros")).json();
-    assert.deepEqual(panel.oferta, { cupos: 50, tomados: 3, quedan: 47, estado: "abierta" });
+    assert.deepEqual(panel.oferta, { cupos: 30, tomados: 3, quedan: 27, estado: "abierta" });
     await aviso({ type: "refund.created", data: { payment_id: "pay_O1", status: "succeeded", amount: 300 } });
     assert.equal((await cupos()).tomados, 2);
     await admin("/api/admin/miembros", { method: "POST", body: JSON.stringify({ accion: "baja", correo: "caro@x.com" }) });
@@ -259,15 +259,15 @@ test("/api/oferta: el contador sube con un pago de Whop y con una venta a mano, 
 });
 
 test("oferta.quedanMaximo: /api/oferta nunca muestra más cupos libres que el tope, y si las ventas bajan más, manda la cuenta real", async () => {
-  const { app, base, aviso } = await levantar({ OFERTA_QUEDAN_MAXIMO: "39" });
+  const { app, base, aviso } = await levantar({ OFERTA_QUEDAN_MAXIMO: "19" });
   try {
     const cupos = async () => (await fetch(base + "/api/oferta")).json();
-    assert.deepEqual(await cupos(), { ok: true, cupos: 50, tomados: 11, quedan: 39, estado: "abierta" });
+    assert.deepEqual(await cupos(), { ok: true, cupos: 30, tomados: 11, quedan: 19, estado: "abierta" });
     await aviso({ type: "payment.succeeded", data: { id: "pay_T1", product_id: "prod_MEMB", plan_id: "plan_MEMB", customer_email: "ana@x.com", usd_total: 300 } });
-    assert.equal((await cupos()).quedan, 39, "1 venta real no baja de 39 mientras lo real (49) sea más");
-    // la vista previa del link (WhatsApp) dice lo mismo que la página, no los 50 del inicio
-    assert.match(await (await fetch(base + "/unete/")).text(), /<meta property="og:description" content="[^"]*Solo quedan 39 cupos, hasta el /);
+    assert.equal((await cupos()).quedan, 19, "1 venta real no baja de 19 mientras lo real (29) sea más");
+    // la vista previa del link (WhatsApp) dice lo mismo que la página, no los 30 del inicio
+    assert.match(await (await fetch(base + "/unete/")).text(), /<meta property="og:description" content="[^"]*Solo quedan 19 cupos, hasta el /);
   } finally { app.cerrar(); }
-  const r = await levantar({ OFERTA_QUEDAN_MAXIMO: "39", OFERTA_CUPOS_EXTRA: "15" });
-  try { assert.equal((await (await fetch(r.base + "/api/oferta")).json()).quedan, 35, "si lo real es menos, manda lo real"); } finally { r.app.cerrar(); }
+  const r = await levantar({ OFERTA_QUEDAN_MAXIMO: "19", OFERTA_CUPOS_EXTRA: "15" });
+  try { assert.equal((await (await fetch(r.base + "/api/oferta")).json()).quedan, 15, "si lo real es menos, manda lo real"); } finally { r.app.cerrar(); }
 });
