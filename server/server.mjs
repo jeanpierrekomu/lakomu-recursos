@@ -142,6 +142,25 @@ export async function crearApp(env = process.env, opciones = {}) {
   // Zona de miembros: solo la cáscara; cursos y videos llegan por /api/miembros/* con la sesión.
   const cssMiembros = minCss((await fsp.readFile(path.join(RAIZ, "src/styles/tokens.css"), "utf8")) + (await fsp.readFile(path.join(RAIZ, "src/styles/miembros.css"), "utf8")));
   archivos.set("/miembros/", empaquetar(render(await fsp.readFile(path.join(RAIZ, "src/pages/miembros.html"), "utf8"), { ...ctx, css: cssMiembros }, asset), TIPOS[".html"], "no-cache"));
+  // Páginas sueltas (17-dic, pedido de Rodrigo): recursos que llegan ya armados en un solo archivo (las «bóvedas» de su repo de recursos)
+  // y se sirven tal cual, como links ocultos: sin plantilla, sin enlaces desde el sitio y con noindex. Traen sus scripts dentro del HTML,
+  // así que cada una lleva en su política de seguridad la huella (sha256) de SUS scripts y de ninguno más; el resto del sitio no cambia.
+  // Para actualizar una: reemplazar su archivo en src/sueltas/ (las huellas se calculan solas al arrancar).
+  const SUELTAS = { "/boveda-tarjetas-de-credito/": "boveda-tarjetas-de-credito.html", "/boveda-fuentes-de-ingresos/": "boveda-fuentes-de-ingresos.html" };
+  const huellasSueltas = new Map();
+  for (const [ruta, archivo] of Object.entries(SUELTAS)) {
+    const html = await fsp.readFile(path.join(RAIZ, "src/sueltas", archivo), "utf8");
+    const huellas = [];
+    for (const m of html.replace(/<!--[\s\S]*?-->/g, "").matchAll(/<script(\s[^>]*)?>([\s\S]*?)<\/script>/gi)) {
+      const attrs = m[1] || "";
+      if (/\bsrc\s*=/i.test(attrs)) continue; // un script con src ya pasa por 'self'
+      const tipo = (attrs.match(/\btype\s*=\s*["']?([^"'\s>]+)/i) || [])[1];
+      if (tipo && !/^(module|(text|application)\/javascript)$/i.test(tipo)) continue; // bloques de datos (application/json): no se ejecutan
+      huellas.push("'sha256-" + crypto.createHash("sha256").update(m[2], "utf8").digest("base64") + "'");
+    }
+    huellasSueltas.set(ruta, huellas);
+    archivos.set(ruta, empaquetar(html, TIPOS[".html"], produccion ? "public, max-age=60, stale-while-revalidate=600" : "no-cache"));
+  }
   archivos.set("/calendario.ics", empaquetar(ics(cfg), TIPOS[".ics"], "public, max-age=3600"));
   const base = String(env.SITE_URL || "").replace(/\/+$/, "");
   archivos.set("/robots.txt", empaquetar(produccion ? `User-agent: *\nAllow: /\nDisallow: /gracias/\nDisallow: /api/\nDisallow: /admin/\nDisallow: /miembros/\n${base ? `Sitemap: ${base}/sitemap.xml\n` : ""}` : "User-agent: *\nDisallow: /\n", TIPOS[".txt"], "public, max-age=3600"));
@@ -288,6 +307,7 @@ export async function crearApp(env = process.env, opciones = {}) {
       : "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; font-src 'self'; frame-src https://www.youtube-nocookie.com https://www.loom.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
     ...(produccion ? { "strict-transport-security": "max-age=31536000" } : {}),
   };
+  const cspSueltas = new Map([...huellasSueltas].map(([ruta, h]) => [ruta, cabeceras["content-security-policy"].replace("script-src 'self'", ["script-src 'self'", ...h].join(" "))]));
   // El pago dentro de /unete/ (16-dic, idea de Rayyan): el cobro de Whop se monta en la misma página (Whop Elements), así que SOLO esa
   // página deja entrar su script y sus marcos (cdn.whop.com), su API (api.whop.com) y lo que Whop pide para Apple Pay, Google Pay y PayPal
   // (docs.whop.com/elements/latest/getting-started › Content security policy). OFERTA_PAGO_EMBEBIDO=no vuelve al link de Whop de siempre.
@@ -1199,7 +1219,7 @@ export async function crearApp(env = process.env, opciones = {}) {
     return filas;
   }
 
-  const SIN_BARRA = ["/gracias", "/privacidad", "/admin", "/bootcamp", "/vip/listo", "/vip", "/miembros", "/unete/listo", "/unete"];
+  const SIN_BARRA = ["/gracias", "/privacidad", "/admin", "/bootcamp", "/vip/listo", "/vip", "/miembros", "/unete/listo", "/unete", ...Object.keys(SUELTAS).map((r) => r.slice(0, -1))];
   const NO_INDEXAR = ["/gracias/", "/admin/", "/privacidad/", "/vip/listo/", "/vip/", "/miembros/", "/unete/", "/unete/listo/"];
   let cerrando = false;
 
@@ -1353,6 +1373,7 @@ export async function crearApp(env = process.env, opciones = {}) {
         // el ?v=hash solo vuelve «para siempre» a los archivos, nunca a una página (si no, un ?v=1 de un link la congelaría un año)
         ...(url.searchParams.has("v") && !esPagina ? { cache: "public, max-age=31536000, immutable" } : {}),
         ...(NO_INDEXAR.includes(p) ? { robots: "noindex" } : {}),
+        ...(cspSueltas.has(p) ? { csp: cspSueltas.get(p), robots: "noindex, nofollow" } : {}),
       });
     }
     // Lo que parece un archivo, una API o un escáner de bots (/wp-login.php, /.env, /apple-touch-icon-precomposed.png) es 404 de verdad.

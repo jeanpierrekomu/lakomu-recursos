@@ -1,6 +1,7 @@
 // Lo que se ve desde afuera: rangos (video en iPhone), cabeceras, redirecciones con UTM, 404, noindex, JSON-LD y apagado ordenado.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import net from "node:net";
 import os from "node:os";
@@ -153,6 +154,41 @@ test("noindex por cabecera (no solo robots.txt) en /gracias/, /admin/, /privacid
       assert.match((await fetch(app.url + ruta)).headers.get("x-robots-tag") || "", /noindex/, ruta);
     }
     for (const ruta of ["/", "/bootcamp/"]) assert.equal((await fetch(app.url + ruta)).headers.get("x-robots-tag"), null, ruta);
+  } finally { app.cerrar(); }
+});
+
+test("bóvedas (17-dic): las 2 páginas sueltas salen tal cual, ocultas (noindex, sin enlaces) y solo sus propios scripts pueden correr", async () => {
+  const app = await levantar();
+  try {
+    const cspPortada = (await fetch(app.url + "/")).headers.get("content-security-policy");
+    assert.equal(/sha256-/.test(cspPortada), false, "la portada no cambia su política");
+    for (const ruta of ["/boveda-tarjetas-de-credito/", "/boveda-fuentes-de-ingresos/"]) {
+      const r = await fetch(app.url + ruta);
+      assert.equal(r.status, 200, ruta);
+      assert.match(r.headers.get("content-type"), /text\/html/);
+      assert.equal(r.headers.get("x-robots-tag"), "noindex, nofollow", ruta);
+      const html = await r.text();
+      assert.match(html, /<meta name="robots" content="noindex, nofollow">/);
+      const csp = r.headers.get("content-security-policy");
+      assert.equal(/unsafe-inline|unsafe-eval/.test(csp.split("; ").find((d) => d.startsWith("script-src"))), false, "nada de scripts sueltos permitidos");
+      assert.equal(csp.replace(/ 'sha256-[A-Za-z0-9+\/=]+'/g, ""), cspPortada, "lo único que cambia son las huellas");
+      // cada script que se ejecuta está con su huella; los bloques de datos (JSON) no hacen falta
+      const scripts = [...html.replace(/<!--[\s\S]*?-->/g, "").matchAll(/<script(\s[^>]*)?>([\s\S]*?)<\/script>/gi)];
+      const corren = scripts.filter((m) => !/application\/json/i.test(m[1] || ""));
+      assert.ok(corren.length >= 1, ruta + " trae al menos un script");
+      for (const m of corren) assert.ok(csp.includes("'sha256-" + crypto.createHash("sha256").update(m[2], "utf8").digest("base64") + "'"), "falta la huella de un script de " + ruta);
+      assert.equal((csp.match(/'sha256-/g) || []).length, corren.length, "ni una huella de más");
+      // lo que la página pide (fuentes e imagen de la portada) existe en el sitio, y no pide nada de fuera
+      const pedidos = [...html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g), ...html.matchAll(/url\((\/assets\/[^)]+)\)/g)].map((m) => m[1]);
+      assert.ok(pedidos.length >= 3, ruta);
+      for (const a of pedidos) assert.equal((await fetch(app.url + a)).status, 200, a);
+      assert.equal(/<(script|link|img|iframe)[^>]+(src|href)="https?:/i.test(html), false, ruta + " no carga nada de otro sitio");
+      // sin la barra final llega igual, con lo que traiga el link
+      const sb = await fetch(app.url + ruta.slice(0, -1) + "?utm_source=taller", { redirect: "manual" });
+      assert.deepEqual([sb.status, sb.headers.get("location")], [301, ruta + "?utm_source=taller"]);
+    }
+    // ocultas: nadie las enlaza
+    for (const otra of ["/", "/gracias/", "/unete/", "/miembros/", "/sitemap.xml", "/robots.txt"]) assert.equal(/boveda/.test(await (await fetch(app.url + otra)).text()), false, otra + " no las menciona");
   } finally { app.cerrar(); }
 });
 
