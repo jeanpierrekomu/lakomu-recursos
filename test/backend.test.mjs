@@ -696,6 +696,17 @@ test("llamada 1 a 1 (18-dic): cerrado el registro, el formulario guarda a la per
     for (const k of ["boton", "botonCorto", "titulo", "abrir", "pregunta", "botonFinal", "felicitaciones", "avisoCorto"]) assert.ok(datos.llamada[k], "falta el texto " + k);
     assert.match(datos.llamada.avisoCorto, /se guarda junto a tus datos/);
     assert.equal(/\{borrado\}/.test(datos.llamada.avisoCorto), false, "la fecha de borrado va escrita");
+    // 18-dic (audio de Rodrigo, 1:29 p. m.): en modo llamada la portada no anuncia el bootcamp. «Así es tu llamada» y sus preguntas van
+    // ocultas en el HTML (landing.js las destapa al cerrar el registro) y las preguntas del bootcamp quedan marcadas para esconderse
+    for (const k of ["tituloPagina", "nav", "dolorPuente", "preguntasTitulo"]) assert.ok(datos.llamada[k], "falta el texto " + k);
+    assert.match(html, /<section class="como osc" id="como" aria-labelledby="h-como" hidden>/);
+    assert.equal((html.match(/<ol class="como-pasos[^>]*>([\s\S]*?)<\/ol>/)[1].match(/<li>/g) || []).length, 3, "tres pasos");
+    assert.match(html, /<div class="medidor" data-medidor hidden><\/div>/, "el lugar de «6 de 30 cupos disponibles» bajo el botón");
+    assert.equal((html.match(/<details data-llamada hidden>/g) || []).length, 3);
+    assert.equal((html.match(/<details data-bootcamp>/g) || []).length, 7);
+    assert.ok(html.indexOf('id="como"') > html.indexOf('id="fecha"') && html.indexOf('id="como"') < html.indexOf('id="preguntas"'), "en el lugar de la fecha del bootcamp");
+    const jsLl = await (await fetch(app.url + html.match(/src="(\/assets\/js\/landing\.js[^"]*)"/)[1])).text();
+    assert.match(jsLl, /details\[data-bootcamp\]/);
     const priv = await (await fetch(app.url + "/privacidad/")).text();
     assert.match(priv, /Si pides una llamada 1 a 1/);
     assert.match(priv, /se guarda junto a tu nombre y tu correo/);

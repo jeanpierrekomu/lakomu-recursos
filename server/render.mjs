@@ -565,6 +565,9 @@ export function llamadaPortada(cfg, env) {
   const borrado = new Intl.DateTimeFormat("es-PE", { day: "numeric", month: "long", year: "numeric", timeZone: "America/Lima" }).format(new Date(cfg.borradoDatos + "T12:00:00-05:00"));
   const out = { url: "/llamada/", avisoCorto: String(t.avisoCorto || "").replace("{borrado}", borrado) };
   for (const k of ["boton", "botonCorto", "ceja", "titulo", "bajada", "mini", "abrir", "tituloForm", "preguntaCorreo", "ayudaCorreo", "ayudaWhatsapp", "enviando", "felicitaciones", "pregunta", "botonFinal", "oferta", "barra"]) out[k] = String(t[k] || "");
+  // la portada en modo llamada (18-dic, audio de Rodrigo de la 1:29 p. m.): título de la pestaña, el enlace del menú y el cierre del bloque de dolor
+  const pp = t.portada || {};
+  for (const k of ["tituloPagina", "nav", "dolorPuente", "preguntasTitulo"]) out[k] = String(pp[k] || "");
   return out;
 }
 /** La página a la que llega quien pidió su llamada (/llamada/). El botón: LLAMADA_LINK (un https para elegir día y hora) o, si no hay,
@@ -585,6 +588,27 @@ export function llamadaCtx(cfg, env = {}) {
       ? `<h2>${esc(cfg.llamada.privacidad.titulo)}</h2>` + (cfg.llamada.privacidad.parrafos || []).map((x) => `<p>${esc(x)}</p>`).join("") + `<p>Versión de esta sección: ${esc(cfg.llamada.avisoVersion || "")}</p>`
       : "",
     llOfertaHtml: ofertaPublica(cfg, env) && l.oferta ? `<a class="enl" href="/unete/" data-cta="llamada-oferta">${esc(l.oferta)}</a>` : "",
+    ...llamadaPortadaHtml(cfg, env, !!link),
+  };
+}
+
+/** Lo que la portada muestra solo en modo llamada (18-dic, audio de Rodrigo de la 1:29 p. m.): «Así es tu llamada» en el lugar de la fecha
+ *  del bootcamp y las preguntas de la llamada. Sale oculto en el HTML y landing.js lo destapa cuando ya cerró el registro. Textos: llamada.portada. */
+function llamadaPortadaHtml(cfg, env, conAgenda) {
+  const p = cfg.llamada?.portada;
+  if (!llamadaActiva(cfg, env) || !p?.pasos?.length) return { llComoHtml: "", llFaqHtml: "" };
+  const pasos = p.pasos.map((x, i) => (i === 1 && conAgenda && p.pasoAgenda?.titulo ? p.pasoAgenda : x));
+  return {
+    llComoHtml: `<section class="como osc" id="como" aria-labelledby="h-como" hidden>
+  <div class="wrap">
+    <span class="ceja revela">${esc(p.comoCeja || "")}</span>
+    <h2 class="revela" id="h-como">${esc(p.comoTitulo || "")}</h2>
+    <ol class="como-pasos revela">${pasos.map((x) => `<li><b>${esc(x.titulo || "")}</b><span>${esc(x.texto || "")}</span></li>`).join("")}</ol>
+    <div class="como-pie revela"><a class="btn" href="#registro" data-cta="como">${esc(cfg.llamada.boton || "")}</a><div class="medidor" data-medidor hidden></div></div>
+  </div>
+</section>`,
+    llFaqHtml: (p.preguntas || []).filter((x) => x?.p && x?.r).map((x) => `<details data-llamada hidden><summary>${esc(x.p)}<span class="signo" aria-hidden="true"></span></summary>
+        <div class="r"><p>${esc(x.r)}</p></div></details>`).join("\n      "),
   };
 }
 
@@ -595,7 +619,9 @@ export function portadaOferta(cfg, env) {
   if (!pub || !t) return null;
   const txt = (k, d = "") => String(t[k] || d);
   return { url: "/unete/", ceja: txt("ceja"), cupos: txt("cupos", "cupos disponibles"), cupo: txt("cupo", "cupo disponible"), boton: txt("boton", pub.boton), nota: txt("nota"),
-    aviso: txt("aviso"), aviso1: txt("aviso1"), avisoLlenos: txt("avisoLlenos"), avisoCuando: txt("avisoCuando"), barra: txt("barra"), llenos: pub.llenos };
+    aviso: txt("aviso"), aviso1: txt("aviso1"), avisoLlenos: txt("avisoLlenos"), avisoCuando: txt("avisoCuando"), barra: txt("barra"), llenos: pub.llenos,
+    // «6 de 30 cupos disponibles», junto al botón (18-dic, audio de Rodrigo de la 1:29 p. m.). {n} = los que quedan, {t} = el total
+    medidor: txt("medidor", "{n} de {t} cupos disponibles"), medidor1: txt("medidor1"), medidorDetalle: txt("medidorDetalle"), barraCupos: txt("barraCupos") };
 }
 
 export function ofertaCtx(cfg, env) {

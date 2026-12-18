@@ -1083,6 +1083,26 @@
     "ayudaCorreo": "Acá te confirmamos tu llamada",
     "ayudaWhatsapp": "Por acá coordinamos el día y la hora de tu llamada",
     "enviando": "Enviando…",
+    "_notaPortada": "18-dic (Rodrigo, audio de la 1:29 p. m.; cambios de Jean): con el registro al bootcamp cerrado, la portada deja de hablar del bootcamp como algo por venir. Se ocultan «Qué aprenderás», la fecha con el contador, «Para las 3 noches necesitas» y las preguntas del bootcamp; en su lugar va «Así es tu llamada» y las preguntas de abajo. Los cupos van junto al botón como «6 de 30 cupos disponibles» (oferta.portada.medidor). Los pasos salen de lo que ya decía «listo»; dolorPuente y las preguntas los escribió Jean: falta que Rodrigo los lea. pasoAgenda reemplaza al paso 2 cuando hay LLAMADA_LINK",
+    "portada": {
+      "tituloPagina": "Agenda tu llamada 1 a 1 con Rodrigo · La Komu",
+      "nav": "Tu llamada",
+      "dolorPuente": "Por eso está la llamada 1 a 1: vemos tu caso y por dónde empezar",
+      "comoCeja": "Llamada 1 a 1 con Rodrigo",
+      "comoTitulo": "Así es tu llamada",
+      "pasos": [
+        {"titulo": "Dejas tus datos", "texto": "Te toma 1 minuto"},
+        {"titulo": "Te escribimos por WhatsApp", "texto": "Al número que dejaste, para coordinar el día y la hora"},
+        {"titulo": "Conversamos 1 a 1", "texto": "Vemos dónde estás hoy con tu plata y por dónde te conviene empezar"}
+      ],
+      "pasoAgenda": {"titulo": "Eliges día y hora", "texto": "Apenas terminas. Te llega la confirmación a tu correo"},
+      "preguntasTitulo": "Antes de agendar",
+      "preguntas": [
+        {"p": "¿Cómo coordinamos la llamada?", "r": "Llenas el formulario y te escribimos por WhatsApp, al número que dejaste, para coordinar el día y la hora"},
+        {"p": "¿Para qué me piden el WhatsApp?", "r": "Para coordinar el día y la hora de tu llamada. No entras a ningún grupo de WhatsApp por pedirla"},
+        {"p": "¿Puedo agendar si soy menor de edad?", "r": "No. La llamada es solo para mayores de 18"}
+      ]
+    },
     "_notaAviso": "18-dic (Rodrigo, audio de las 10:10 a. m.; ok de Hugo): en este formulario la respuesta a «qué te gustaría resolver» SÍ se guarda con la persona (atributo LLAMADA_TEMA en Brevo) para que quien la llame la lea en su ficha del CRM. Por eso lleva su propio aviso corto (el del bootcamp dice que esa respuesta se guarda sin nombre) y la página de privacidad tiene una sección aparte. {borrado} = la fecha de borrado del bootcamp. Texto de Hugo/Claude: falta que Legal lo lea",
     "avisoVersion": "aviso llamada 1 a 1 v1 · 18-dic-2026 · sin revisión de Legal",
     "avisoCorto": "Tus datos (nombre, correo, WhatsApp, a qué te dedicas, lo que respondes en este formulario y lo que nos cuentas que quieres resolver) los trata KOMU AI E.I.R.L., RUC 20616368185, para coordinar y preparar tu llamada 1 a 1 con Rodrigo o alguien de su equipo, escribirte por WhatsApp o correo para agendarla y contarte cómo entrar a La Komu. Aquí tu respuesta se guarda junto a tus datos, para que quien te llame la lea antes. Los procesan Brevo (Francia), Meta por WhatsApp y para medir los anuncios (Estados Unidos) y Hostinger, que aloja esta página; eso implica enviarlos fuera del Perú. Si no marcas la casilla de novedades, los borramos el {borrado}. Para pedir acceso, corrección o eliminación, escribe a team@lakomu.org.",
@@ -1142,6 +1162,10 @@
       "cupo": "cupo para entrar a La Komu",
       "boton": "Quiero mi cupo",
       "nota": "La oferta del bootcamp cierra el lunes 21 de diciembre",
+      "medidor": "{n} de {t} cupos disponibles",
+      "medidor1": "Queda {n} de {t} cupos",
+      "medidorDetalle": "Para entrar a La Komu · la oferta del bootcamp cierra el lunes 21 de diciembre",
+      "barraCupos": "Quedan {n} de {t} cupos",
       "aviso": "Quedan {n} cupos para entrar a La Komu",
       "aviso1": "Queda 1 cupo para entrar a La Komu",
       "avisoLlenos": "Últimos cupos para entrar a La Komu",

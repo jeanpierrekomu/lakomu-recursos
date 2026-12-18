@@ -118,9 +118,13 @@ test("portada (18-dic): con la oferta lleva los textos de los cupos hacia /unete
     assert.equal(datos.oferta.url, "/unete/");
     for (const k of ["ceja", "cupos", "cupo", "boton", "nota", "aviso", "aviso1", "avisoLlenos", "avisoCuando", "barra", "llenos"]) assert.ok(datos.oferta[k], "falta el texto " + k);
     assert.ok(datos.oferta.aviso.includes("{n}"));
+    // «6 de 30 cupos disponibles» junto al botón (18-dic, audio de Rodrigo de la 1:29 p. m.): la frase lleva los que quedan y el total
+    assert.equal(datos.oferta.medidor, "{n} de {t} cupos disponibles");
+    for (const k of ["medidor1", "medidorDetalle", "barraCupos"]) assert.ok(datos.oferta[k], "falta el texto " + k);
     assert.ok(datos.cierre, "sin cierre del registro la portada nunca pasa a mostrar los cupos");
     const js = await (await fetch(base + html.match(/src="(\/assets\/js\/landing\.js[^"]*)"/)[1])).text();
     assert.match(js, /fetch\("\/api\/oferta"/);
+    assert.match(js, /insertBefore\(ofCaja, acc\.nextSibling\)/, "el medidor va justo debajo del botón de la portada");
     const cupos = await (await fetch(base + "/api/oferta")).json();
     assert.deepEqual([cupos.ok, cupos.estado, typeof cupos.quedan, cupos.cupos], [true, "abierta", "number", 30], "lo que lee la portada");
   } finally { app.cerrar(); }
