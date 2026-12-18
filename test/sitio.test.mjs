@@ -13,9 +13,11 @@ const aprobarTodo = (c) => { c.dolor.aprobado = true; c.registroFinal.aprobado =
 const ENV_PROD = { MODO: "produccion", SITE_URL: "https://x.lakomu.org", BREVO_API_KEY: "k", BREVO_LIST_ID: "1", ADMIN_TOKEN: "x".repeat(24), PRIVACIDAD_APROBADA: "1", META_PIXEL_ID: "1025306667248567",
   WHATSAPP_GRUPOS_AHORRADOR: "https://chat.whatsapp.com/A", WHATSAPP_GRUPOS_EMPRENDEDOR: "https://chat.whatsapp.com/E", WHATSAPP_GRUPOS_INVERSIONISTA: "https://chat.whatsapp.com/I" };
 
+// las pruebas corren «antes del bootcamp» (10-dic): el registro cerró el 16-dic y, con el reloj real, el formulario ya solo pide la llamada 1 a 1
+const T0 = Date.now(), enFecha = () => Date.parse("2026-12-10T12:00:00-05:00") + (Date.now() - T0);
 async function levantar(env = ENV_PROD, opciones = {}) {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), "lk-sitio-"));
-  const app = await crearApp({ DATA_DIR: dir, ...env }, { log: silencio, sinWorker: true, ajustarCfg: aprobarTodo, ...opciones });
+  const app = await crearApp({ DATA_DIR: dir, ...env }, { log: silencio, sinWorker: true, ahora: enFecha, ajustarCfg: aprobarTodo, ...opciones });
   // 127.0.0.1 y no el comodín: en macOS otro programa puede tomar 127.0.0.1:<mismo puerto> mientras la prueba escucha en «::», y entonces las peticiones a 127.0.0.1 le llegan a él (404 «not found»)
   await new Promise((ok) => app.server.listen(0, "127.0.0.1", ok));
   // unref: si una prueba falla a medias y no llega a cerrar el servidor, el proceso de la prueba igual termina (falla, no se cuelga)

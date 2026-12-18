@@ -33,6 +33,14 @@ export function contactoBrevo(reg, cfg) {
     a.CASILLA_MARKETING_VERSION = reg.casillaVersion;
   }
   // La respuesta abierta NO va al contacto (Legal, punto 5): se guarda aparte, sin nombre.
+  // 18-dic (Rodrigo): quien deja sus datos después del bootcamp pide su llamada 1 a 1. Va a su propia lista (no a la del bootcamp, que
+  // dispara el correo de bienvenida con el grupo), con LLAMADA y el día; si ya estaba registrado, su día de registro no se toca.
+  if (reg.llamada) {
+    delete a[cfg.attrFechaRegistro];
+    a.LLAMADA = true;
+    a.LLAMADA_FECHA = diaLima(reg.fecha);
+    return { email: reg.correo, attributes: a, listIds: cfg.listIdLlamadas ? [cfg.listIdLlamadas] : [], updateEnabled: true };
+  }
   return { email: reg.correo, attributes: a, listIds: [cfg.listId], updateEnabled: true };
 }
 

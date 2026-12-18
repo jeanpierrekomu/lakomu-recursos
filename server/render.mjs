@@ -173,8 +173,9 @@ export function contexto(cfg, env, css) {
     compartirUrl: "https://wa.me/?text=" + encodeURIComponent(compartirTxt),
     ...botWhatsapp(cfg, env),
     ...ofertaCtx(cfg, env),
+    ...llamadaCtx(cfg, env),
     borradoTexto: new Intl.DateTimeFormat("es-PE", { day: "numeric", month: "long", year: "numeric", timeZone: "America/Lima" }).format(borrado),
-    datosJson: JSON.stringify({ noches: noches.map((n) => ({ inicio: n.inicio, dia: n.dia, fecha: n.fecha })), duracionMin: cfg.duracionMin, desfaseMs: cfg.desfaseUTC * 3600000, horaTexto: cfg.horaTexto, cierre: cfg.sala.cierreRegistro || "", cerradoTexto: cfg.sala.cerradoTexto || "cupos cerrados", cerradoDetalle: cfg.sala.cerradoDetalle || "", etapas: (cfg.etapas || []).map((e) => ({ desde: e.desde, titular: e.titular || "", bajada: e.bajada || "", cta: e.cta || "", registroTitular: e.registroTitular || "" })), waObligatorio: cfg.formulario.whatsappObligatorio, oferta: portadaOferta(cfg, env) }).replace(/</g, "\\u003c"),
+    datosJson: JSON.stringify({ noches: noches.map((n) => ({ inicio: n.inicio, dia: n.dia, fecha: n.fecha })), duracionMin: cfg.duracionMin, desfaseMs: cfg.desfaseUTC * 3600000, horaTexto: cfg.horaTexto, cierre: cfg.sala.cierreRegistro || "", cerradoTexto: cfg.sala.cerradoTexto || "cupos cerrados", cerradoDetalle: cfg.sala.cerradoDetalle || "", etapas: (cfg.etapas || []).map((e) => ({ desde: e.desde, titular: e.titular || "", bajada: e.bajada || "", cta: e.cta || "", registroTitular: e.registroTitular || "" })), waObligatorio: cfg.formulario.whatsappObligatorio, oferta: portadaOferta(cfg, env), llamada: llamadaPortada(cfg, env) }).replace(/</g, "\\u003c"),
     jsonld: JSON.stringify({
       "@context": "https://schema.org",
       "@type": "EventSeries",
@@ -548,6 +549,38 @@ function fraseCupos(o, env) {
   const crudo = String(env?.OFERTA_QUEDAN_MAXIMO ?? "").trim() !== "" ? String(env.OFERTA_QUEDAN_MAXIMO).trim() : String(o.quedanMaximo ?? "").trim();
   const tope = /^\d+$/.test(crudo) ? Number(crudo) : Infinity;
   return tope < cupos ? `Solo quedan ${tope} ${tope === 1 ? "cupo" : "cupos"}` : `Solo ${cupos} cupos`;
+}
+
+/** «Agenda tu llamada 1 a 1» (18-dic, Rodrigo): cuando ya cerró el registro al bootcamp, el mismo formulario vuelve a abrirse para que
+ *  la gente deje sus datos y pida su llamada. Se apaga con LLAMADA=no; en producción necesita su lista de Brevo (BREVO_LIST_ID_LLAMADAS). */
+export function llamadaActiva(cfg, env = {}) {
+  if (!cfg.llamada?.mostrar || !cfg.sala?.cierreRegistro) return false;
+  if (/^(no|0|false|apagado)$/i.test(String(env.LLAMADA || "").trim())) return false;
+  return env.MODO !== "produccion" || Number(env.BREVO_LIST_ID_LLAMADAS) > 0;
+}
+/** Lo que landing.js cambia en la portada y en el formulario cuando está en modo llamada. Textos: config › llamada. */
+export function llamadaPortada(cfg, env) {
+  if (!llamadaActiva(cfg, env)) return null;
+  const t = cfg.llamada;
+  const out = { url: "/llamada/" };
+  for (const k of ["boton", "botonCorto", "ceja", "titulo", "bajada", "mini", "abrir", "tituloForm", "preguntaCorreo", "ayudaCorreo", "ayudaWhatsapp", "enviando", "felicitaciones", "pregunta", "botonFinal", "oferta", "barra"]) out[k] = String(t[k] || "");
+  return out;
+}
+/** La página a la que llega quien pidió su llamada (/llamada/). El botón: LLAMADA_LINK (un https para elegir día y hora) o, si no hay,
+ *  el WhatsApp del equipo (LLAMADA_WHATSAPP, o el de la oferta) con un mensaje ya escrito; {nombre} lo completa el navegador. */
+export function llamadaCtx(cfg, env = {}) {
+  const l = cfg.llamada?.listo || {};
+  const link = /^https:\/\/\S+$/.test(String(env.LLAMADA_LINK || "").trim()) ? String(env.LLAMADA_LINK).trim() : "";
+  const wa = String(env.LLAMADA_WHATSAPP || env.OFERTA_WHATSAPP || "").replace(/\D/g, "");
+  const boton = link
+    ? `<a class="btn grande" id="ll-boton" href="${esc(link)}" target="_blank" rel="noopener" data-cta="llamada-agenda">${esc(l.botonAgenda || "Elegir día y hora")}</a>`
+    : wa.length >= 9 ? `<a class="btn grande" id="ll-boton" href="https://wa.me/${wa}" target="_blank" rel="noopener" data-cta="llamada-whatsapp" data-wa="${wa}" data-msg="${esc(l.mensaje || "")}">${esc(l.botonWhatsapp || "Escribir por WhatsApp")}</a>` : "";
+  return {
+    llCeja: l.ceja || "", llTitulo: l.titulo || "Recibimos tus datos", llTexto: link ? l.textoAgenda || l.texto || "" : l.texto || "",
+    llPasos: (link ? l.pasosAgenda || l.pasos || [] : l.pasos || []).map((p) => `<li><b>${esc(p.titulo || "")}</b><span>${esc(p.texto || "")}</span></li>`).join(""),
+    llBotonHtml: boton,
+    llOfertaHtml: ofertaPublica(cfg, env) && l.oferta ? `<a class="enl" href="/unete/" data-cta="llamada-oferta">${esc(l.oferta)}</a>` : "",
+  };
 }
 
 /** Los cupos de La Komu en la portada (18-dic, Rodrigo): cuando ya cerró el registro al bootcamp y la oferta sigue abierta, landing.js

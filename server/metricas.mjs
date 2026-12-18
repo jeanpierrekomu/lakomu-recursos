@@ -311,6 +311,8 @@ export function fichas(contactos, { attrNombre = "FIRSTNAME", attrWhatsapp = "WH
       uc: txt(a.UTM_CONTENT),
       m: a.MARKETING_OK === true,
       ...(a.PASE_VIP === true ? { v: true } : {}),
+      // 18-dic: pidió su llamada 1 a 1 (el día en que la pidió)
+      ...(a.LLAMADA === true ? { ll: txt(a.LLAMADA_FECHA).slice(0, 10) || "sí" } : {}),
       // 11-dic (Rodrigo): lo que contestó en cada pregunta del registro, para ver su recorrido. La respuesta abierta no va (Legal: se guarda sin nombre).
       ...respuestasDe(a, preguntas, txt),
     });

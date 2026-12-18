@@ -13,9 +13,11 @@ const silencio = { log() {}, warn() {}, error() {} };
 const TOKEN = "clave-de-prueba-123";
 const GRUPOS = { WHATSAPP_GRUPOS_AHORRADOR: "https://chat.whatsapp.com/A1,https://chat.whatsapp.com/A2", WHATSAPP_GRUPOS_EMPRENDEDOR: "https://chat.whatsapp.com/E1", WHATSAPP_GRUPOS_INVERSIONISTA: "https://chat.whatsapp.com/I1" };
 
+// las pruebas corren «antes del bootcamp» (10-dic): el registro cerró el 16-dic y, con el reloj real, el formulario ya solo pide la llamada 1 a 1
+const T0 = Date.now(), enFecha = () => Date.parse("2026-12-10T12:00:00-05:00") + (Date.now() - T0);
 async function levantar(env, opciones = {}) {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), "lk-adm-"));
-  const app = await crearApp({ DATA_DIR: dir, BREVO_API_KEY: "k", BREVO_LIST_ID: "45", ADMIN_TOKEN: TOKEN, ...GRUPOS, ...env }, { log: silencio, sinWorker: true, ...opciones });
+  const app = await crearApp({ DATA_DIR: dir, BREVO_API_KEY: "k", BREVO_LIST_ID: "45", ADMIN_TOKEN: TOKEN, ...GRUPOS, ...env }, { log: silencio, sinWorker: true, ahora: enFecha, ...opciones });
   // 127.0.0.1 y no el comodín: en macOS otro programa puede tomar 127.0.0.1:<mismo puerto> mientras la prueba escucha en «::», y entonces las peticiones a 127.0.0.1 le llegan a él (404 «not found»)
   await new Promise((ok) => app.server.listen(0, "127.0.0.1", ok));
   // unref: si una prueba falla a medias y no llega a cerrar el servidor, el proceso de la prueba igual termina (falla, no se cuelga)
@@ -234,6 +236,31 @@ test("fichas (11-dic): trae lo que contestó en cada pregunta del registro, solo
   const [x] = fichas([{ email: "a@b.co", attributes: { OCUPACION: "dependiente", QUIERE_EMPRENDER: "idea", INVERTIR_AHORA: "ya" } }], { preguntas });
   assert.deepEqual(x.r, { emprender: "idea", invertir: "ya" });
   assert.equal("r" in fichas([{ email: "c@d.co", attributes: {} }], { preguntas })[0], false, "sin respuestas no hay r");
+});
+
+test("API registrados (18-dic): quien pidió su llamada 1 a 1 sale marcado; el que no estuvo en el bootcamp va primero, como nuevo, y no entra en las métricas", async () => {
+  const impl = async (u) => {
+    if (/lists\/45\/contacts/.test(u)) return Response.json({ contacts: [
+      { id: 1, email: "ana@ejemplo.com", createdAt: "2026-12-09T15:00:00Z", attributes: { FIRSTNAME: "Ana", CASA: "ahorrador", GRUPO: "ahorrador 1", WEBINAR_DIC_FECHA_REGISTRO: "2026-12-09", ORIGEN: "bootcamp" } },
+      { id: 2, email: "beto@ejemplo.com", createdAt: "2026-12-10T15:00:00Z", attributes: { FIRSTNAME: "Beto", CASA: "inversionista", WEBINAR_DIC_FECHA_REGISTRO: "2026-12-10", LLAMADA: true, LLAMADA_FECHA: "2026-12-18" } },
+    ], count: 2 });
+    if (/lists\/52\/contacts/.test(u)) return Response.json({ contacts: [
+      { id: 2, email: "beto@ejemplo.com", createdAt: "2026-12-10T15:00:00Z", attributes: { FIRSTNAME: "Beto", LLAMADA: true, LLAMADA_FECHA: "2026-12-18" } },
+      { id: 3, email: "caro@ejemplo.com", createdAt: "2026-12-18T16:00:00Z", attributes: { FIRSTNAME: "Caro", WHATSAPP: "+51911222333", CASA: "emprendedor", LLAMADA: true, LLAMADA_FECHA: "2026-12-18" } },
+    ], count: 2 });
+    return new Response("{}", { status: 404 });
+  };
+  const app = await levantar({ BREVO_LIST_ID_LLAMADAS: "52", BREVO_ATTR_NOMBRE: "FIRSTNAME" }, { fetchImpl: impl });
+  try {
+    const j = await (await fetch(app.url + "/api/admin/registrados", conClave())).json();
+    assert.deepEqual(j.registrados.map((x) => [x.e, x.ll || "", !!x.nb, x.d]), [
+      ["caro@ejemplo.com", "2026-12-18", true, "2026-12-18"],
+      ["beto@ejemplo.com", "2026-12-18", false, "2026-12-10"],
+      ["ana@ejemplo.com", "", false, "2026-12-09"],
+    ]);
+    const m = await (await fetch(app.url + "/api/admin/metricas", conClave())).json();
+    assert.equal(m.avance.total, 2, "las métricas del bootcamp siguen contando solo su lista");
+  } finally { app.server.close(); }
 });
 
 test("API registrados: pide la clave, trae nombre y WhatsApp, «a medias» sin los que ya terminaron, comprimido y no-store", async () => {

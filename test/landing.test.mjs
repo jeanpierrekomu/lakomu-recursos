@@ -81,9 +81,11 @@ test("horas: 15-dic 20:00 Lima = 16-dic 01:00 UTC; calendario con 3 noches y avi
 // Lo que falta aprobar en el config (9-dic): para probar producción se marca como aprobado solo en la prueba.
 const aprobarTodo = (c) => { c.dolor.aprobado = true; c.registroFinal.aprobado = true; c.formulario.kasa.aprobado = true; c.komu.perfil.aprobado = true; };
 
+// las pruebas corren «antes del bootcamp» (10-dic): el registro cerró el 16-dic y, con el reloj real, el formulario ya solo pide la llamada 1 a 1
+const T0 = Date.now(), enFecha = () => Date.parse("2026-12-10T12:00:00-05:00") + (Date.now() - T0);
 async function levantar(env, opciones = {}) {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), "lk-"));
-  const app = await crearApp({ DATA_DIR: dir, ...env }, { log: silencio, sinWorker: true, ...opciones });
+  const app = await crearApp({ DATA_DIR: dir, ...env }, { log: silencio, sinWorker: true, ahora: enFecha, ...opciones });
   // 127.0.0.1 y no el comodín: en macOS otro programa puede tomar 127.0.0.1:<mismo puerto> mientras la prueba escucha en «::», y entonces las peticiones a 127.0.0.1 le llegan a él (404 «not found»)
   await new Promise((ok) => app.server.listen(0, "127.0.0.1", ok));
   // unref: si una prueba falla a medias y no llega a cerrar el servidor, el proceso de la prueba igual termina (falla, no se cuelga)

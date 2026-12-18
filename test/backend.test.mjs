@@ -63,9 +63,11 @@ async function brevoFalso() {
   return b;
 }
 
+// las pruebas corren «antes del bootcamp» (10-dic): el registro cerró el 16-dic y, con el reloj real, el formulario ya solo pide la llamada 1 a 1
+const T0 = Date.now(), enFecha = () => Date.parse("2026-12-10T12:00:00-05:00") + (Date.now() - T0);
 async function levantar(env, opciones = {}) {
   const dir = env.DATA_DIR || (await fs.mkdtemp(path.join(os.tmpdir(), "lkb-")));
-  const app = await crearApp({ DATA_DIR: dir, ...GRUPOS, ...env }, { log: silencio, sinWorker: true, ...opciones });
+  const app = await crearApp({ DATA_DIR: dir, ...GRUPOS, ...env }, { log: silencio, sinWorker: true, ahora: enFecha, ...opciones });
   // 127.0.0.1 y no el comodín: en macOS otro programa puede tomar 127.0.0.1:<mismo puerto> mientras la prueba escucha en «::», y entonces las peticiones a 127.0.0.1 le llegan a él (404 «not found»)
   await new Promise((ok) => app.server.listen(0, "127.0.0.1", ok));
   // unref: si una prueba falla a medias y no llega a cerrar el servidor, el proceso de la prueba igual termina (falla, no se cuelga)
@@ -639,7 +641,8 @@ test("SIGTERM en pleno despliegue: no se pierde ningún registro (lo que no sali
 test("cupos cerrados: desde sala.cierreRegistro ya no registra (410 en JSON, 303 al formulario), antes sí", async () => {
   const b = await brevoFalso();
   let reloj = Date.parse("2026-12-16T19:59:00-05:00");
-  const app = await levantar(envBrevo(b), { ahora: () => reloj });
+  // LLAMADA=no: sin el formulario de «agenda tu llamada» (18-dic), que vuelve a abrirlo después del cierre
+  const app = await levantar(envBrevo(b, { LLAMADA: "no" }), { ahora: () => reloj });
   try {
     let r = await registro(app, { correo: "antes@ejemplo.com" });
     assert.equal(r.status, 200, "un minuto antes del cierre todavía entra");
@@ -655,6 +658,57 @@ test("cupos cerrados: desde sala.cierreRegistro ya no registra (410 en JSON, 303
     assert.ok(b.contactos.has("antes@ejemplo.com"));
     assert.ok(!b.contactos.has("tarde@ejemplo.com"), "después del cierre nada llega a Brevo");
   } finally { app.cerrar(); b.cerrar(); }
+});
+
+test("llamada 1 a 1 (18-dic): cerrado el registro, el formulario guarda a la persona en su propia lista, sin grupo y sin tocar su registro al bootcamp", async () => {
+  const b = await brevoFalso();
+  let reloj = Date.parse("2026-12-16T19:59:00-05:00");
+  const app = await levantar(envBrevo(b, { BREVO_LIST_ID_LLAMADAS: "52", OFERTA_WHATSAPP: "51906021067" }), { ahora: () => reloj });
+  try {
+    assert.equal((await registro(app, { correo: "bootcamp@ejemplo.com" })).status, 200);
+    await drenar(app);
+    const antes = b.llamadas.filter((x) => x.metodo === "POST" && x.ruta === "/v3/contacts").at(-1).cuerpo;
+    assert.deepEqual(antes.listIds, [45]);
+    assert.ok(antes.attributes.GRUPO && antes.attributes.WEBINAR_DIC_FECHA_REGISTRO && antes.attributes.LLAMADA === undefined);
+    reloj = Date.parse("2026-12-18T10:00:00-05:00");
+    const r = await registro(app, { correo: "nueva@ejemplo.com" });
+    assert.equal(r.status, 200, "después del cierre el formulario sigue recibiendo: ahora pide la llamada");
+    const j = await r.json();
+    assert.deepEqual([j.ok, j.llamada, j.grupo], [true, true, undefined], "sin grupo de WhatsApp del bootcamp");
+    assert.ok(j.kasa, "la kasa se sigue calculando (sirve para la llamada)");
+    assert.equal((await registro(app, { correo: "bootcamp@ejemplo.com" })).status, 200, "quien ya estaba en el bootcamp también puede pedirla");
+    await drenar(app);
+    const envios = b.llamadas.filter((x) => x.metodo === "POST" && x.ruta === "/v3/contacts").map((x) => x.cuerpo);
+    for (const correo of ["nueva@ejemplo.com", "bootcamp@ejemplo.com"]) {
+      const c = envios.filter((x) => x.email === correo).at(-1);
+      assert.deepEqual(c.listIds, [52], correo + ": a la lista de llamadas, no a la del bootcamp (que dispara el correo de bienvenida con el grupo)");
+      assert.deepEqual([c.attributes.LLAMADA, c.attributes.LLAMADA_FECHA, c.attributes.GRUPO, c.attributes.WEBINAR_DIC_FECHA_REGISTRO], [true, "2026-12-18", undefined, undefined]);
+      assert.ok(c.attributes.CASA && c.attributes.OCUPACION);
+    }
+    // la portada trae los textos del modo llamada y la página de llegada existe, sin indexar, con el WhatsApp del equipo
+    const html = await (await fetch(app.url + "/")).text();
+    const datos = JSON.parse(html.match(/<script id="datos" type="application\/json">([\s\S]*?)<\/script>/)[1]);
+    assert.equal(datos.llamada.url, "/llamada/");
+    for (const k of ["boton", "botonCorto", "titulo", "abrir", "pregunta", "botonFinal", "felicitaciones"]) assert.ok(datos.llamada[k], "falta el texto " + k);
+    const ll = await fetch(app.url + "/llamada/");
+    assert.deepEqual([ll.status, ll.headers.get("x-robots-tag")], [200, "noindex"]);
+    const pag = await ll.text();
+    assert.match(pag, /href="https:\/\/wa\.me\/51906021067"[^>]*data-msg="[^"]*llamada 1 a 1/);
+    assert.equal(/\[(PENDIENTE|CONFIRMAR|LINK|URL)/.test(pag.replace(/<(script|style)[\s\S]*?<\/\1>/g, "")), false);
+    const sin = await fetch(app.url + "/llamada", { redirect: "manual" });
+    assert.deepEqual([sin.status, sin.headers.get("location")], [301, "/llamada/"]);
+  } finally { app.cerrar(); b.cerrar(); }
+});
+
+test("llamada 1 a 1: en producción no se abre sin su lista de Brevo; con LLAMADA_LINK el botón lleva a elegir día y hora", async () => {
+  const { llamadaActiva, llamadaCtx } = await import("../server/render.mjs");
+  const cfg = JSON.parse(await fs.readFile(new URL("../config/evento.json", import.meta.url), "utf8"));
+  assert.equal(llamadaActiva(cfg, { MODO: "produccion" }), false);
+  assert.equal(llamadaActiva(cfg, { MODO: "produccion", BREVO_LIST_ID_LLAMADAS: "52" }), true);
+  assert.equal(llamadaActiva(cfg, { MODO: "produccion", BREVO_LIST_ID_LLAMADAS: "52", LLAMADA: "no" }), false);
+  assert.equal(llamadaActiva({ ...cfg, sala: { ...cfg.sala, cierreRegistro: "" } }, {}), false, "sin cierre del registro no hay modo llamada");
+  assert.match(llamadaCtx(cfg, { LLAMADA_LINK: "https://calendly.com/ejemplo/llamada" }).llBotonHtml, /href="https:\/\/calendly\.com\/ejemplo\/llamada"[^>]*>Elegir día y hora</);
+  assert.equal(llamadaCtx(cfg, { LLAMADA_LINK: "javascript:alert(1)" }).llBotonHtml, "", "un link que no es https no sale; sin WhatsApp, sin botón");
 });
 
 test("cupos cerrados: con cierreRegistro vacío no cierra nunca", async () => {

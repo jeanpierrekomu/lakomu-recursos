@@ -77,6 +77,7 @@ var CIERRE = D.cierre ? Date.parse(D.cierre) : NaN, cerrado = false;
 function cerrar(){
   if (cerrado || !(ahora() >= CIERRE)) return;
   cerrado = true;
+  if (LL){ modoLlamada(); ofPedir(); setInterval(ofPedir, 60000); return; }
   document.documentElement.classList.add("cerrado");
   /* los botones siguen llevando a #registro, donde se explica que ya cerró (el onboarding ya no se abre) */
   $$('a.btn[href="#registro"]').forEach(function(a){ a.textContent = D.cerradoTexto; });
@@ -88,6 +89,28 @@ function cerrar(){
   var rf = $(".reg-form"); if (rf) rf.hidden = true;
   if (window.__lkOnb && window.__lkOnb.open) window.__lkOnb.close();
   ofPedir(); setInterval(ofPedir, 60000);
+}
+/* ---------- «agenda tu llamada 1 a 1» (18-dic, Rodrigo) ----------
+   cerrado el registro al bootcamp, el mismo formulario sigue abierto para dejar los datos y pedir la llamada. cambian los textos
+   (los del bootcamp ya no aplican), no hay grupo ni kasa que descubrir y al terminar va a /llamada/ */
+var LL = D.llamada || null, llamada = false;
+function pon(sel, txt){ if (!txt) return; $$(sel).forEach(function(el){ el.textContent = txt; }); }
+function modoLlamada(){
+  llamada = true;
+  document.documentElement.classList.add("llamada");
+  $$('a.btn[href="#registro"]').forEach(function(a){ a.textContent = a.classList.contains("chico") || a.closest(".barra-movil") ? LL.botonCorto : LL.boton; });
+  $$(".cupos").forEach(function(c){ c.hidden = true; });
+  $$("[data-aviso-cupos]").forEach(function(c){ c.hidden = true; });
+  pon(".reg-intro .ceja", LL.ceja); pon("#h-reg", LL.titulo); pon(".reg-intro .bajada", LL.bajada); pon(".reg-intro .mini", LL.mini);
+  pon(".abrir-onb", LL.abrir); pon("#onb-titulo", LL.tituloForm); pon("#p-correo", LL.preguntaCorreo); pon("#a-correo", LL.ayudaCorreo); pon("#a-wa", LL.ayudaWhatsapp);
+  pon("#f-felic", LL.felicitaciones); pon('label[for="f-espera"]', LL.pregunta); pon("#f-enviar .solo-pasos", LL.botonFinal); pon("#f-enviar .sin-pasos", LL.botonFinal);
+  /* el video de «descubre tu kasa» y la pantalla de Pablo analizando son del bootcamp */
+  $$(".kasa-elegida").forEach(function(k){ k.parentNode.removeChild(k); });
+  var an = $("#analiza"); if (an) an.parentNode.removeChild(an);
+  var bm = $("#barra-movil small"); if (bm && LL.barra) bm.textContent = LL.barra;
+  /* la portada deja de hablar de las fechas del bootcamp (con la oferta abierta, ofPintar pone encima los cupos) */
+  pon(".hero .ceja", LL.ceja); $$(".hero .cuando").forEach(function(c){ c.textContent = ""; });
+  /* en la portada: el botón principal pide la llamada y el enlace de al lado lleva a la oferta (si está abierta lo ajusta ofPintar) */
 }
 /* ---------- cupos de La Komu en la portada (18-dic, Rodrigo) ----------
    el bootcamp ya pasó y el registro cerró: mientras la oferta siga abierta, arriba van los cupos que quedan (los de /unete/) y los
@@ -109,7 +132,8 @@ function ofPintar(d){
     for (i = 0; i < total; i++) $(".of-bloques", ofCaja).appendChild(document.createElement("i"));
     var ceja = $(".hero .ceja"); if (ceja && OF.ceja) ceja.textContent = OF.ceja;
     var cu = $(".hero .cuando"); if (cu && OF.nota) cu.textContent = OF.nota;
-    $$('a.btn[href="#registro"]').forEach(function(a){ a.href = OF.url; a.textContent = OF.boton; });
+    if (llamada){ var en = $(".hero .acc .enl"); if (en){ en.href = OF.url; en.textContent = LL.oferta || OF.boton; en.setAttribute("data-cta", "hero-oferta"); } }
+    else $$('a.btn[href="#registro"]').forEach(function(a){ a.href = OF.url; a.textContent = OF.boton; });
     $$("[data-aviso]").forEach(function(a){ a.href = OF.url; });
     $$("[data-aviso-cuando]").forEach(function(a){ a.textContent = OF.avisoCuando; a.hidden = !OF.avisoCuando; });
   }
@@ -123,7 +147,7 @@ function ofPintar(d){
   var av = quedan > 1 ? OF.aviso.replace("{n}", quedan) : quedan === 1 ? OF.aviso1 : OF.avisoLlenos;
   $$("[data-aviso]").forEach(function(a){ var b = $("b", a); if (b && av){ b.textContent = av; a.hidden = false; } });
   var bm = $("#barra-movil small");
-  if (bm){ bm.textContent = ""; bm.appendChild(document.createTextNode(OF.barra)); bm.appendChild(document.createElement("br")); bm.appendChild(document.createTextNode(quedan > 1 ? "Quedan " + quedan + " cupos" : quedan === 1 ? "Queda 1 cupo" : "Últimos cupos")); }
+  if (bm){ bm.textContent = ""; bm.appendChild(document.createTextNode(llamada && LL.barra ? LL.barra : OF.barra)); bm.appendChild(document.createElement("br")); bm.appendChild(document.createTextNode(quedan > 1 ? "Quedan " + quedan + " cupos" : quedan === 1 ? "Queda 1 cupo" : "Últimos cupos")); }
 }
 /* ---------- etapas (15-dic): después de cada noche la portada invita a la siguiente ---------- */
 var ETAPAS = (D.etapas || []).map(function(e){ return {t: Date.parse(e.desde), e: e}; }).filter(function(x){ return !isNaN(x.t); });
@@ -397,14 +421,14 @@ function seguir(){
   if (malos.length){ $(campos[malos[0]]).focus(); return; }
   if (!perfilOk(p, true)){ var r0 = p.querySelector("input"); if (r0) r0.focus(); return; }
   if (actual >= PASOS.length - 1) return;
-  if (p.dataset.paso === "whatsapp" && !leadEnviado){
+  if (p.dataset.paso === "whatsapp" && !leadEnviado && !llamada){
     leadEnviado = true;
     var dl = datosForm();
     try { fetch("/api/lead", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({nombre: dl.nombre, correo: dl.correo, whatsapp: dl.whatsapp, mayor18: true, web: dl.web, ms: dl.ms, utm_source: dl.utm_source, utm_medium: dl.utm_medium, utm_campaign: dl.utm_campaign, utm_content: dl.utm_content}), credentials:"same-origin", keepalive:true}).catch(function(){}); } catch(e){}
   }
   /* al pasar al último paso se registra de verdad: ahí ya dice «ya estás registrado» */
   if (PASOS[actual + 1].dataset.paso === "final" && !registrado){
-    sig.setAttribute("aria-busy","true"); sig.disabled = true; sig.textContent = "Registrando…";
+    sig.setAttribute("aria-busy","true"); sig.disabled = true; sig.textContent = llamada && LL.enviando ? LL.enviando : "Registrando…";
     var an = $("#analiza"), t0a = Date.now(), msA = an ? Number(an.dataset.ms) || 3600 : 0;
     analizando = true; $("#onb-atras").disabled = true;
     if (an){
@@ -440,7 +464,7 @@ function seguir(){
 /* la escena pixel art de «Pablo analiza» se baja recién cuando se abre el registro (no pesa en la primera carga) */
 function cargaEscena(){ $$("#analiza img[data-src]").forEach(function(im){ im.src = im.getAttribute("data-src"); im.removeAttribute("data-src"); }); }
 function abrirOnb(){
-  if (!onb || cerrado) return false;
+  if (!onb || (cerrado && !llamada)) return false;
   cargaEscena();
   if (!onb.open){ if (typeof onb.showModal === "function") onb.showModal(); else onb.setAttribute("open",""); }
   mostrar(actual);
@@ -505,6 +529,7 @@ function marcarRegistroAds(){
   marcado_ads = true;
   var id = "reg-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   try {
+    if (llamada){ window.fbq("track", "Lead", {content_name: "llamada 1 a 1"}, {eventID: id + "-l"}); return; }
     window.fbq("track", "Lead", {content_name: "camino al millon"}, {eventID: id + "-l"});
     window.fbq("track", "CompleteRegistration", {content_name: "camino al millon", status: true}, {eventID: id + "-r"});
   } catch(e){}
@@ -523,6 +548,7 @@ function postJson(url, cuerpo, ms){
 function huella(){ var d = datosForm(); return JSON.stringify([d.nombre, d.correo, d.whatsapp, d.ocupacion, d.perfil]); }
 /* gracias recibe la kasa y el grupo también por el # de la dirección: sessionStorage puede estar bloqueado (modo privado, navegadores de apps) */
 function irAGracias(){
+  if (llamada){ location.assign(LL.url); return; }
   var h = ultimo.kasa ? "#k=" + encodeURIComponent(ultimo.kasa) + (ultimo.grupo >= 0 ? "&g=" + ultimo.grupo : "") : "";
   location.assign("/gracias/" + h);
 }

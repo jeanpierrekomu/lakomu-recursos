@@ -9,7 +9,7 @@ import zlib from "node:zlib";
 import crypto from "node:crypto";
 import net from "node:net";
 import { fileURLToPath } from "node:url";
-import { render, minCss, contexto, ics, fotosVisibles, OCUPACION_TEXTOS, ofertaPlanCtx } from "./render.mjs";
+import { render, minCss, contexto, ics, fotosVisibles, OCUPACION_TEXTOS, ofertaPlanCtx, llamadaActiva } from "./render.mjs";
 import { casaDe, gruposWhatsapp, gruposPorCasa, todosLosGrupos, pixelMeta } from "./casas.mjs";
 import { validarRegistro, OCUPACIONES } from "./validar.mjs";
 import { Cola } from "./cola.mjs";
@@ -122,7 +122,7 @@ export async function crearApp(env = process.env, opciones = {}) {
   const css = minCss((await fsp.readFile(path.join(RAIZ, "src/styles/tokens.css"), "utf8")) + (await fsp.readFile(path.join(RAIZ, "src/styles/landing.css"), "utf8")));
   const ctx = contexto(cfg, env, css);
   // /bootcamp/ es la misma landing: ahí apuntan los ads y las UTM desde el 2026-12-09, porque la raíz va a ser el inicio de La Komu.
-  const paginas = { "/": "index.html", "/bootcamp/": "index.html", "/gracias/": "gracias.html", "/privacidad/": "privacidad.html", "/vip/listo/": "vip.html", "/vip/": "vip-venta.html", "/unete/": "oferta.html", "/unete/listo/": "oferta-listo.html" };
+  const paginas = { "/": "index.html", "/bootcamp/": "index.html", "/gracias/": "gracias.html", "/privacidad/": "privacidad.html", "/vip/listo/": "vip.html", "/vip/": "vip-venta.html", "/unete/": "oferta.html", "/unete/listo/": "oferta-listo.html", "/llamada/": "llamada.html" };
   for (const [ruta, archivo] of Object.entries(paginas)) {
     const html = render(await fsp.readFile(path.join(RAIZ, "src/pages", archivo), "utf8"), ctx, asset);
     const sinCodigo = html.replace(/<(script|style)[\s\S]*?<\/\1>/g, "");
@@ -178,6 +178,7 @@ export async function crearApp(env = process.env, opciones = {}) {
       apiKey: env.BREVO_API_KEY || "",
       listId: Number(env.BREVO_LIST_ID) || 0,
       listIdIncompletos: Number(env.BREVO_LIST_ID_INCOMPLETOS) || 0,
+      listIdLlamadas: Number(env.BREVO_LIST_ID_LLAMADAS) || 0,
       apiUrl: env.BREVO_API_URL || "https://api.brevo.com/v3",
       attrNombre: env.BREVO_ATTR_NOMBRE || "NOMBRE",
       attrWhatsapp: env.BREVO_ATTR_WHATSAPP || "WHATSAPP",
@@ -421,8 +422,11 @@ export async function crearApp(env = process.env, opciones = {}) {
   const cierreMs = Date.parse(cfg.sala?.cierreRegistro || "");
   const cerrado = () => Number.isFinite(cierreMs) && reloj() >= cierreMs;
 
+  // 18-dic (Rodrigo): cerrado el registro al bootcamp, el mismo formulario sirve para pedir la llamada 1 a 1 (config › llamada).
+  const conLlamada = llamadaActiva(cfg, env);
   async function registro(req, res) {
-    if (cerrado()) {
+    const llamada = cerrado() && conLlamada;
+    if (cerrado() && !llamada) {
       req.resume();
       if (String(req.headers["content-type"] || "").includes("application/x-www-form-urlencoded")) { res.writeHead(303, { location: "/#registro" }); return res.end(); }
       return json(res, 410, { ok: false, cerrado: true, error: cfg.sala.cerradoDetalle || "el registro ya cerró" });
@@ -442,7 +446,7 @@ export async function crearApp(env = process.env, opciones = {}) {
     if (!body || typeof body !== "object" || Array.isArray(body)) body = {};
     const v = validarRegistro(body, { waObligatorio: cfg.formulario.whatsappObligatorio, preguntas: preguntasPerfil });
     if (v.bot) { // al bot se le dice que sí, pero no se guarda nada
-      if (esForm) { res.writeHead(303, { location: "/gracias/" }); return res.end(); }
+      if (esForm) { res.writeHead(303, { location: llamada ? "/llamada/" : "/gracias/" }); return res.end(); }
       return json(res, 200, { ok: true });
     }
     if (!v.ok) {
@@ -452,10 +456,12 @@ export async function crearApp(env = process.env, opciones = {}) {
     const d = v.datos;
     const casa = casaDe(cfgCasas, d.ocupacion, d.perfil);
     // Cada casa reparte parejo entre sus grupos: el que vuelve con el mismo correo (el último paso) no mueve la cuenta.
-    const grupo = grupoDe(d.correo, casa);
+    // quien pide su llamada no entra a ningún grupo del bootcamp (ni mueve la cuenta de los grupos)
+    const grupo = llamada ? null : grupoDe(d.correo, casa);
     try {
       await cola.encolar({
-        nombre: d.nombre, correo: d.correo, whatsapp: d.whatsapp, ocupacion: d.ocupacion, perfilAtributos: { ...Object.fromEntries(preguntasPerfil.filter((q) => d.perfil[q.id]).map((q) => [q.atributo, d.perfil[q.id]])), ...(casa ? { CASA: casa } : {}), GRUPO: nombreGrupo(casa, grupo) },
+        nombre: d.nombre, correo: d.correo, whatsapp: d.whatsapp, ocupacion: d.ocupacion, perfilAtributos: { ...Object.fromEntries(preguntasPerfil.filter((q) => d.perfil[q.id]).map((q) => [q.atributo, d.perfil[q.id]])), ...(casa ? { CASA: casa } : {}), ...(llamada ? {} : { GRUPO: nombreGrupo(casa, grupo) }) },
+        ...(llamada ? { llamada: true } : {}),
         marketing: d.marketing, casillaVersion: cfg.formulario.casillaMarketingVersion,
         utm: d.utm, fuente: d.fuente, fecha: new Date().toISOString(), avisoVersion: cfg.formulario.avisoVersion,
       });
@@ -466,7 +472,8 @@ export async function crearApp(env = process.env, opciones = {}) {
     // El registro ya está en disco: lo que sigue es secundario y si falla no puede convertirse en un «no pudimos registrarte».
     await recordatorios.completar(d.correo).catch((e) => log.error("recordatorio:", e.message));
     if (d.espera) await cola.guardarRespuesta({ respuesta: d.espera, ocupacion: d.ocupacion, fuente: d.fuente }).catch((e) => log.error("respuesta abierta:", e.message));
-    if (esForm) { res.writeHead(303, { location: "/gracias/" }); return res.end(); }
+    if (esForm) { res.writeHead(303, { location: llamada ? "/llamada/" : "/gracias/" }); return res.end(); }
+    if (llamada) return json(res, 200, { ok: true, llamada: true, casa, kasa: casa });
     return json(res, 200, { ok: true, casa, kasa: casa, grupo });
   }
 
@@ -1184,6 +1191,20 @@ export async function crearApp(env = process.env, opciones = {}) {
     return c.promesa;
   }
 
+  // 18-dic: los que pidieron su llamada 1 a 1 (lista aparte de la del bootcamp), para Registrados y el CRM del panel.
+  let cacheLlamadas = { t: 0, contactos: null, promesa: null };
+  async function contactosLlamadas(forzar) {
+    const id = cola.brevo.listIdLlamadas;
+    if (!id) return null;
+    const c = cacheLlamadas;
+    if (c.promesa) return c.promesa;
+    if (c.contactos && Date.now() - c.t < (forzar ? 20000 : CACHE_MS)) return c.contactos;
+    c.promesa = contactosDeLista({ apiUrl: cola.brevo.apiUrl, apiKey: cola.brevo.apiKey, listId: id }, opciones.fetchImpl)
+      .then((lista) => { cacheLlamadas = { t: Date.now(), contactos: lista, promesa: null }; return lista; })
+      .catch((e) => { log.error("panel (llamadas):", e.message); cacheLlamadas = { ...c, promesa: null }; return c.contactos; });
+    return c.promesa;
+  }
+
   // Clave del panel: puede ser corta y fácil de recordar (pedido de Hugo, 2026-12-09), así que cada IP
   // tiene 10 intentos fallidos cada 15 minutos; después responde 429 aunque la clave sea la buena.
   const fallosAdmin = new Map();
@@ -1219,8 +1240,8 @@ export async function crearApp(env = process.env, opciones = {}) {
     return filas;
   }
 
-  const SIN_BARRA = ["/gracias", "/privacidad", "/admin", "/bootcamp", "/vip/listo", "/vip", "/miembros", "/unete/listo", "/unete", ...Object.keys(SUELTAS).map((r) => r.slice(0, -1))];
-  const NO_INDEXAR = ["/gracias/", "/admin/", "/privacidad/", "/vip/listo/", "/vip/", "/miembros/", "/unete/", "/unete/listo/"];
+  const SIN_BARRA = ["/gracias", "/privacidad", "/admin", "/bootcamp", "/vip/listo", "/vip", "/miembros", "/unete/listo", "/unete", "/llamada", ...Object.keys(SUELTAS).map((r) => r.slice(0, -1))];
+  const NO_INDEXAR = ["/gracias/", "/admin/", "/privacidad/", "/vip/listo/", "/vip/", "/miembros/", "/unete/", "/unete/listo/", "/llamada/"];
   let cerrando = false;
 
   async function manejar(req, res) {
@@ -1269,10 +1290,14 @@ export async function crearApp(env = process.env, opciones = {}) {
       { const a = autorizado(req); if (a !== true) return rechazoAdmin(res, a); }
       if (!cola.listo()) return json(res, 503, { ok: false, error: "Brevo no está configurado (BREVO_API_KEY y BREVO_LIST_ID)" });
       const forzar = url.searchParams.has("refrescar");
-      const [c, medias] = await Promise.all([contactos(forzar), contactosMedias(forzar)]);
+      const [c, medias, llam] = await Promise.all([contactos(forzar), contactosMedias(forzar), contactosLlamadas(forzar)]);
       if (!c.contactos) return json(res, 502, { ok: false, error: c.error || "no se pudo leer Brevo" });
       const cfgF = { attrNombre: cola.brevo.attrNombre, attrWhatsapp: cola.brevo.attrWhatsapp, attrFecha: metricasCfg.attrFecha, preguntas: preguntasPerfil };
-      const registrados = fichas(c.contactos, cfgF);
+      const delBootcamp = fichas(c.contactos, cfgF);
+      // 18-dic: quien pidió su llamada 1 a 1 sin haber estado en el bootcamp va primero, marcado como nuevo (nb); el que sí estuvo
+      // ya viene en la lista del bootcamp con su marca de llamada (ll, de sus atributos)
+      const nuevos = fichas(llam || [], { ...cfgF, attrFecha: "LLAMADA_FECHA", aparte: new Set(delBootcamp.map((x) => x.e)) }).map((x) => ({ ...x, ll: x.ll || x.d, nb: true }));
+      const registrados = nuevos.concat(delBootcamp);
       await vip.refrescar();
       const conVip = vip.correos();
       for (const r of registrados) if (r.v || conVip.has(r.e)) r.v = true;

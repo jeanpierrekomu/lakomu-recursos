@@ -1067,6 +1067,47 @@
       "fallo": "El pago no se completó. Puedes intentarlo de nuevo desde tu página de registro. Si ves un cargo en tu tarjeta, escríbenos a team@lakomu.org"
     }
   },
+  "llamada": {
+    "_nota": "18-dic (Rodrigo, audios de las 9:53 y 9:54 a. m.): cerrado el registro al bootcamp, la landing sigue recibiendo datos con el botón «Agenda tu llamada 1 a 1» y el mismo formulario de antes. Quien lo llena va a su propia lista de Brevo (BREVO_LIST_ID_LLAMADAS), con LLAMADA y LLAMADA_FECHA, sin grupo de WhatsApp, y llega a /llamada/. Se apaga con LLAMADA=no en Dokploy. Textos: borrador, falta que Rodrigo los lea",
+    "mostrar": true,
+    "boton": "Agenda tu llamada 1 a 1",
+    "botonCorto": "Agenda tu llamada",
+    "barra": "Llamada 1 a 1 con Rodrigo",
+    "ceja": "Llamada 1 a 1 con Rodrigo",
+    "titulo": "Agenda tu llamada 1 a 1 con Rodrigo",
+    "bajada": "Cuéntanos dónde estás hoy con tu plata y vemos juntos por dónde empezar y si La Komu es para ti",
+    "mini": "Te toma 1 minuto",
+    "abrir": "Agendar mi llamada · 1 minuto",
+    "tituloForm": "Agenda tu llamada 1 a 1",
+    "preguntaCorreo": "¿A qué correo te escribimos?",
+    "ayudaCorreo": "Acá te confirmamos tu llamada",
+    "ayudaWhatsapp": "Por acá coordinamos el día y la hora de tu llamada",
+    "enviando": "Enviando…",
+    "felicitaciones": "ya casi: cuéntanos qué quieres resolver",
+    "pregunta": "¿Qué te gustaría resolver en tu llamada?",
+    "botonFinal": "Agendar mi llamada",
+    "oferta": "Quiero mi cupo ahora",
+    "listo": {
+      "ceja": "Llamada 1 a 1 con Rodrigo",
+      "titulo": "Recibimos tus datos",
+      "texto": "Te escribimos por WhatsApp para coordinar el día y la hora de tu llamada. Si quieres adelantarte, escríbenos tú primero",
+      "pasos": [
+        {"titulo": "Te escribimos por WhatsApp", "texto": "Al número que dejaste, para coordinar el día y la hora"},
+        {"titulo": "Conversamos 1 a 1", "texto": "Vemos dónde estás hoy con tu plata y por dónde te conviene empezar"},
+        {"titulo": "Decides con calma", "texto": "Si La Komu es para ti, te contamos cómo entrar antes del lunes 21"}
+      ],
+      "textoAgenda": "Falta un paso: elige el día y la hora de tu llamada",
+      "pasosAgenda": [
+        {"titulo": "Elige día y hora", "texto": "Con el botón de abajo. Te llega la confirmación a tu correo"},
+        {"titulo": "Conversamos 1 a 1", "texto": "Vemos dónde estás hoy con tu plata y por dónde te conviene empezar"},
+        {"titulo": "Decides con calma", "texto": "Si La Komu es para ti, te contamos cómo entrar antes del lunes 21"}
+      ],
+      "botonAgenda": "Elegir día y hora",
+      "botonWhatsapp": "Escribir por WhatsApp",
+      "mensaje": "Hola, acabo de pedir mi llamada 1 a 1 con Rodrigo. Soy {nombre}",
+      "oferta": "Ver la oferta de La Komu"
+    }
+  },
   "oferta": {
     "_nota": "BORRADOR de Hugo (14-dic), con lo que Rodrigo dijo en la reunión del 9-dic: 50 cupos a US$ 300 por un año (La Komu va a costar US$ 600 al año), 3 cuotas sin comisiones por WhatsApp, cierra el lunes 21 sin falta. Falta que Rodrigo o Jean vean los textos. El cobro va en Dokploy: MEMBRESIA_WHOP (producto y plan de Whop) y, si se quiere otro link de pago, MEMBRESIA_LINK. OFERTA_WHATSAPP = número para dudas antes de pagar (sin él, ese bloque no sale). OFERTA_ABRE y OFERTA_CIERRA mueven las horas sin tocar este archivo. Los cupos se cuentan solos: pagos de Whop y altas del panel marcadas como venta.",
     "mostrar": true,

@@ -334,13 +334,20 @@ function fichaHtml(r){
   return "<tr class=\"ficha\"><td colspan=\"6\"><ol class=\"rec\">" + filas.filter(function(f){ return f[1]; }).map(function(f){ var x = textoCampo(f[0], f[1]); return "<li><span>" + esc(x.p) + "</span><b>" + esc(x.t) + "</b></li>"; }).join("") + "</ol>" +
     (por ? "<p class=\"por\">" + por + "</p>" : "") + (r.r ? "" : "<p class=\"por\">No hay respuestas guardadas de esta persona.</p>") + "</td></tr>";
 }
+/* 18-dic (Rodrigo): quién pidió su llamada 1 a 1 y quién llegó después del bootcamp (no está en la lista del bootcamp) */
+function llamHtml(r){
+  return (r.ll ? "<em class=\"llam\" title=\"Pidió su llamada 1 a 1" + (/^\d{4}-/.test(r.ll) ? " el " + esc(r.ll) : "") + "\">Llamada</em>" : "") +
+    (r.nb ? "<em class=\"fuera\" title=\"Llegó después del bootcamp: no está en la lista del bootcamp\">Nuevo</em>" : "");
+}
+function pasaLlam(r, v){ return !v || (v === "ll" ? !!r.ll : v === "nb" ? !!r.nb : v === "bc" ? !r.nb && !r.fuera : true); }
 function filtrarRegistrados(){
   var lista = (gTab === "medias" ? G.aMedias : G.registrados) || [];
   /* sin tildes: «jose» encuentra a «José» */
   var llano = function(t){ t = String(t).toLowerCase(); try { t = t.normalize("NFD").replace(/[\u0300-\u036f]/g, ""); } catch(e){} return t; };
   var q = llano($("#r-q").value.trim()), qd = q.replace(/\D/g, ""), k = $("#r-k").value, f = $("#r-f").value, P = D.periodo;
-  var pc = $("#r-p").value, pv = $("#r-pv").value;
+  var pc = $("#r-p").value, pv = $("#r-pv").value, ql = gTab === "medias" ? "" : $("#r-l").value;
   return lista.filter(function(r){
+    if (!pasaLlam(r, ql)) return false;
     if (pc && pv && respuestaDe(r, pc) !== pv) return false;
     if (periodo !== "todo" && !(r.d >= P.desde && r.d <= P.hasta)) return false;
     if (k && r.k !== k) return false;
@@ -374,7 +381,7 @@ function pRegistrados(){
     var grupo = r.g && /\d+$/.test(r.g) ? "grupo " + r.g.match(/\d+$/)[0] : "";
     var utm = [r.uca, r.uc].filter(Boolean).join(" · ");
     return "<tr><td class=\"dt\">" + (r.d ? esc(dLargo(r.d)) : "—") + "</td>" +
-      "<td class=\"c-main\"><b>" + esc(r.n || "(sin nombre)") + "</b>" + (r.v ? "<em class=\"vip\">VIP</em>" : "") + "<small>" + esc(r.e) + "</small>" +
+      "<td class=\"c-main\"><b>" + esc(r.n || "(sin nombre)") + "</b>" + (r.v ? "<em class=\"vip\">VIP</em>" : "") + llamHtml(r) + "<small>" + esc(r.e) + "</small>" +
         (gTab === "medias" ? "" : "<button class=\"ver-rec\" type=\"button\" data-e=\"" + esc(r.e) + "\" aria-expanded=\"" + (gAbiertos[r.e] ? "true" : "false") + "\">" + (gAbiertos[r.e] ? "ocultar respuestas" : "ver sus respuestas") + "</button>") + "</td>" +
       "<td data-l=\"WhatsApp\">" + (wa.length >= 7 ? "<a class=\"wa\" href=\"https://wa.me/" + esc(wa) + "\" target=\"_blank\" rel=\"noopener\" title=\"Abrir el chat\">" + esc(r.w) + "</a>" : "—") + "</td>" +
       "<td data-l=\"Kasa\">" + (r.k ? esc(nombreKasa(r.k)) + (grupo ? "<span class=\"sub\">" + esc(grupo) + "</span>" : "") : "—") + "</td>" +
@@ -538,12 +545,13 @@ function respuestasHtml(e){
 /* la lista del CRM con los filtros puestos y en su orden: la usan la tabla y el CSV */
 function listaCrm(){
   var llano = function(t){ t = String(t).toLowerCase(); try { t = t.normalize("NFD").replace(/[̀-ͯ]/g, ""); } catch(e){} return t; };
-  var q = llano($("#k-q").value.trim()), qd = q.replace(/\D/g, ""), k = $("#k-k").value, qr = $("#k-r").value, qc = $("#k-c").value;
+  var q = llano($("#k-q").value.trim()), qd = q.replace(/\D/g, ""), k = $("#k-k").value, qr = $("#k-r").value, qc = $("#k-c").value, ql = $("#k-l").value;
   var lista = [];
   personasCrm().forEach(function(r, i){
     var x = fichaCrm(r.e);
     if (cFiltro === "hoy" ? !tocaHoy(x) : cFiltro === "olv" ? !olvidada(x) : cFiltro !== "todos" && x.s !== cFiltro) return;
     if (k && r.k !== k) return;
+    if (!pasaLlam(r, ql)) return;
     if (qr === "-" ? x.q : qr && x.q !== qr) return;
     if (q && !(llano(r.n + " " + r.e + " " + (x.n || "") + " " + (x.q || "")).indexOf(q) >= 0 || (qd.length >= 3 && String(r.w).replace(/\D/g, "").indexOf(qd) >= 0))) return;
     var c = calificar(r);
@@ -570,7 +578,7 @@ function pCrm(forzar){
     var r = o.r, x = o.x, wa = String(r.w || "").replace(/\D/g, ""), nom = r.n || r.e, meta = metaCrm(x, r.e), ab = cAbierta === r.e, pg = pagoDe(r.e), fijo = pg && !pg.v;
     if (ab) hayAbierta = true;
     return "<tr data-e=\"" + esc(r.e) + "\" class=\"" + (tocaHoy(x) ? "toca" : "") + (o.u === 0 ? " venc" : "") + (pg && pg.v ? " cuota" : "") + "\">" +
-      "<td class=\"c-main\"><b>" + esc(r.n || "(sin nombre)") + "</b>" + (r.v ? "<em class=\"vip\">VIP</em>" : "") +
+      "<td class=\"c-main\"><b>" + esc(r.n || "(sin nombre)") + "</b>" + (r.v ? "<em class=\"vip\">VIP</em>" : "") + llamHtml(r) +
         calHtml(o.c) + (r.fuera ? "<em class=\"fuera\" title=\"Pagó la membresía con un correo que no está entre los registrados del bootcamp\">Sin registro</em>" : "") + "<small>" + esc(r.e) + "</small>" +
         "<span class=\"k-meta\"" + (meta ? "" : " hidden") + ">" + esc(meta) + "</span>" +
         "<button class=\"k-h\" type=\"button\" aria-expanded=\"" + ab + "\">" + (ab ? "ocultar historial" : "historial") + "</button></td>" +
@@ -643,9 +651,9 @@ function guardarCrm(tr, cual){
 function csvRegistrados(){
   var celda = function(x){ var v = String(x == null ? "" : x); if (/^[=+\-@\t\r]/.test(v) && !/^\+\d[\d ]{5,20}$/.test(v)) v = "'" + v; return "\"" + v.replace(/"/g, "\"\"") + "\""; };
   var P = pregs();
-  var filas = filtrarRegistrados().map(function(r){ return [r.d, r.n, r.e, r.w, r.k ? nombreKasa(r.k) : "", r.g, FUENTE[r.f] || r.f, r.us, r.uca, r.uc, OCUP[r.o] || r.o, r.m ? "sí" : "no", r.v ? "sí" : "no"]
+  var filas = filtrarRegistrados().map(function(r){ return [r.d, r.n, r.e, r.w, r.k ? nombreKasa(r.k) : "", r.g, FUENTE[r.f] || r.f, r.us, r.uca, r.uc, OCUP[r.o] || r.o, r.m ? "sí" : "no", r.v ? "sí" : "no", r.ll || "", r.nb ? "sí" : "no"]
     .concat(P.map(function(q){ var v = (r.r || {})[q.id]; return v ? etiqueta(q, v) : ""; })).map(celda).join(","); });
-  return "\ufeffdia,nombre,correo,whatsapp,kasa,grupo,fuente,utm_source,utm_campaign,utm_content,ocupacion,acepta_marketing,pase_vip" + P.map(function(q){ return "," + celda(q.pregunta); }).join("") + "\n" + filas.join("\n");
+  return "\ufeffdia,nombre,correo,whatsapp,kasa,grupo,fuente,utm_source,utm_campaign,utm_content,ocupacion,acepta_marketing,pase_vip,pidio_llamada_1a1,llego_despues_del_bootcamp" + P.map(function(q){ return "," + celda(q.pregunta); }).join("") + "\n" + filas.join("\n");
 }
 /* CRM (16-dic, pedido de Jean): todo el seguimiento en un CSV. Baja lo que se está viendo; sin filtros, a todos. */
 function csvCrm(){
@@ -656,10 +664,10 @@ function csvCrm(){
     return [r.n, r.e, r.w, r.k ? nombreKasa(r.k) : "", r.g, nombreEstado(x.s), x.f, x.n, x.q, x.t ? horaCorta(x.t) : "",
       c ? CAL_TXT[c.l] : "", c ? c.n : "", c ? c.por.join(" · ") : "",
       pg ? (pg.v ? "cuota vencida" : "sí") : "no", pg ? (pg.o === "venta" ? "venta anotada en Miembros" : "en la web") : "", pg ? pg.d : "", pg && pg.c ? pg.c[0] + " de " + pg.c[1] : "",
-      r.fuera ? "no" : "sí", r.d, FUENTE[r.f] || r.f, r.us, r.uca, r.uc, OCUP[r.o] || r.o, r.v ? "sí" : "no"]
+      r.fuera || r.nb ? "no" : "sí", r.d, FUENTE[r.f] || r.f, r.us, r.uca, r.uc, OCUP[r.o] || r.o, r.v ? "sí" : "no", r.ll || ""]
       .concat(P.map(function(q){ var v = (r.r || {})[q.id]; return v ? etiqueta(q, v) : ""; })).map(celda).join(",");
   });
-  return "\ufeffnombre,correo,whatsapp,kasa,grupo,estado,volver_a_escribirle,nota,a_cargo_de,ultimo_cambio,calificacion,puntos,suma_por,pago_membresia,como_pago,dia_del_pago,cuotas,registrado_al_bootcamp,dia_de_registro,fuente,utm_source,utm_campaign,utm_content,ocupacion,pase_vip" + P.map(function(q){ return "," + celda(q.pregunta); }).join("") + "\n" + filas.join("\n");
+  return "\ufeffnombre,correo,whatsapp,kasa,grupo,estado,volver_a_escribirle,nota,a_cargo_de,ultimo_cambio,calificacion,puntos,suma_por,pago_membresia,como_pago,dia_del_pago,cuotas,registrado_al_bootcamp,dia_de_registro,fuente,utm_source,utm_campaign,utm_content,ocupacion,pase_vip,pidio_llamada_1a1" + P.map(function(q){ return "," + celda(q.pregunta); }).join("") + "\n" + filas.join("\n");
 }
 function bajar(blob, nombre){
   var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nombre;
@@ -691,6 +699,7 @@ $("#e-o").addEventListener("change", function(){ if (R) pEsperan(); });
 $("#r-q").addEventListener("input", function(){ gVer = 200; if (G) pRegistrados(); });
 $("#r-k").addEventListener("change", function(){ gVer = 200; if (G) pRegistrados(); });
 $("#r-f").addEventListener("change", function(){ gVer = 200; if (G) pRegistrados(); });
+$("#r-l").addEventListener("change", function(){ gVer = 200; if (G) pRegistrados(); });
 /* filtro por respuesta: primero la pregunta, después qué contestó */
 $("#r-p").addEventListener("change", function(){
   var c = this.value, s = $("#r-pv");
@@ -712,6 +721,7 @@ $("#k-est").addEventListener("click", function(e){ var b = e.target.closest("but
 $("#k-q").addEventListener("input", function(){ cVer = 200; if (G && C) pCrm(true); });
 $("#k-k").addEventListener("change", function(){ cVer = 200; if (G && C) pCrm(true); });
 $("#k-c").addEventListener("change", function(){ cVer = 200; if (G && C) pCrm(true); });
+$("#k-l").addEventListener("change", function(){ cVer = 200; if (G && C) pCrm(true); });
 $("#k-r").addEventListener("change", function(){ cVer = 200; if (G && C) pCrm(true); });
 $("#k-mas").addEventListener("click", function(){ cVer += 200; pCrm(true); });
 $("#k-yo").value = cYo;

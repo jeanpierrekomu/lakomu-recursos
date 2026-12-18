@@ -1135,3 +1135,10 @@ html:has(.aviso:not([hidden])){--aviso:40px;scroll-padding-top:calc(var(--barra)
   .hero-of .of-bloques{grid-template-columns:repeat(10,1fr);max-width:280px;margin-inline:auto}
 }
 @media (max-width:349px){.con-oferta .aviso b{display:inline}.con-oferta .aviso .a-cuando{display:none}}
+
+/* /llamada/ (18-dic): a donde llega quien pidió su llamada 1 a 1 */
+.ll-listo .ol-pasos li b{display:block;font-weight:600}
+.ll-listo .ol-pasos li span{display:block;margin-top:2px;color:var(--crema);opacity:.82;font-size:15px}
+.ll-listo .ll-oferta{margin-top:22px;text-align:center}
+.ll-listo .ll-oferta:empty{display:none}
+.llamada .hero-cd{display:none}
