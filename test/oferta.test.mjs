@@ -110,6 +110,22 @@ test("/unete/: la página y su vuelta existen, no se indexan y traen los datos d
   } finally { app.cerrar(); }
 });
 
+test("portada (18-dic): con la oferta lleva los textos de los cupos hacia /unete/, y el navegador los pide a /api/oferta cuando ya cerró el registro", async () => {
+  const { app, base } = await levantar();
+  try {
+    const html = await (await fetch(base + "/")).text();
+    const datos = JSON.parse(html.match(/<script id="datos" type="application\/json">([\s\S]*?)<\/script>/)[1]);
+    assert.equal(datos.oferta.url, "/unete/");
+    for (const k of ["ceja", "cupos", "cupo", "boton", "nota", "aviso", "aviso1", "avisoLlenos", "avisoCuando", "barra", "llenos"]) assert.ok(datos.oferta[k], "falta el texto " + k);
+    assert.ok(datos.oferta.aviso.includes("{n}"));
+    assert.ok(datos.cierre, "sin cierre del registro la portada nunca pasa a mostrar los cupos");
+    const js = await (await fetch(base + html.match(/src="(\/assets\/js\/landing\.js[^"]*)"/)[1])).text();
+    assert.match(js, /fetch\("\/api\/oferta"/);
+    const cupos = await (await fetch(base + "/api/oferta")).json();
+    assert.deepEqual([cupos.ok, cupos.estado, typeof cupos.quedan, cupos.cupos], [true, "abierta", "number", 30], "lo que lee la portada");
+  } finally { app.cerrar(); }
+});
+
 test("/api/oferta/pago: 410 antes de abrir y después de cerrar; abierta devuelve el pago de Whop", async () => {
   const reloj = { t: ABRE - 60000 };
   const { app, base, pedidos } = await levantar({}, reloj);

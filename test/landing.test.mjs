@@ -181,7 +181,8 @@ test("ronda 2 y 4: cupos limitados, Rodrigo + Instagram, sin galería ni membres
     const html = await (await fetch(app.url + "/")).text();
     assert.equal((html.match(/<p class="cupos">Cupos limitados<\/p>/g) || []).length, 1, "debajo del contador de la fecha (15-dic: en la portada lo dice la franja de arriba)");
     assert.match(html, /<em data-aviso-cupos>Últimos cupos<\/em>/, "la franja de arriba avisa de los cupos");
-    assert.doesNotMatch(html, /\d+ cupos/, "sin número de cupos");
+    // 18-dic: los datos de la página sí llevan los textos de los cupos de La Komu (los pinta landing.js cuando ya cerró el registro); lo que se ve del bootcamp sigue sin número
+    assert.doesNotMatch(html.replace(/<script[\s\S]*?<\/script>/g, ""), /\d+ cupos/, "sin número de cupos");
     assert.doesNotMatch(html, /\/assets\/fotos\//, "la galería de La Komu pasa a la página oficial");
     assert.doesNotMatch(html, /¿y qué es La Komu\?/);
     assert.doesNotMatch(html, /class="dest"|class="tarjeta"/, "la membresía pasa a la página oficial");

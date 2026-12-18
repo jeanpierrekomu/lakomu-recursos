@@ -174,7 +174,7 @@ export function contexto(cfg, env, css) {
     ...botWhatsapp(cfg, env),
     ...ofertaCtx(cfg, env),
     borradoTexto: new Intl.DateTimeFormat("es-PE", { day: "numeric", month: "long", year: "numeric", timeZone: "America/Lima" }).format(borrado),
-    datosJson: JSON.stringify({ noches: noches.map((n) => ({ inicio: n.inicio, dia: n.dia, fecha: n.fecha })), duracionMin: cfg.duracionMin, desfaseMs: cfg.desfaseUTC * 3600000, horaTexto: cfg.horaTexto, cierre: cfg.sala.cierreRegistro || "", cerradoTexto: cfg.sala.cerradoTexto || "cupos cerrados", cerradoDetalle: cfg.sala.cerradoDetalle || "", etapas: (cfg.etapas || []).map((e) => ({ desde: e.desde, titular: e.titular || "", bajada: e.bajada || "", cta: e.cta || "", registroTitular: e.registroTitular || "" })), waObligatorio: cfg.formulario.whatsappObligatorio }).replace(/</g, "\\u003c"),
+    datosJson: JSON.stringify({ noches: noches.map((n) => ({ inicio: n.inicio, dia: n.dia, fecha: n.fecha })), duracionMin: cfg.duracionMin, desfaseMs: cfg.desfaseUTC * 3600000, horaTexto: cfg.horaTexto, cierre: cfg.sala.cierreRegistro || "", cerradoTexto: cfg.sala.cerradoTexto || "cupos cerrados", cerradoDetalle: cfg.sala.cerradoDetalle || "", etapas: (cfg.etapas || []).map((e) => ({ desde: e.desde, titular: e.titular || "", bajada: e.bajada || "", cta: e.cta || "", registroTitular: e.registroTitular || "" })), waObligatorio: cfg.formulario.whatsappObligatorio, oferta: portadaOferta(cfg, env) }).replace(/</g, "\\u003c"),
     jsonld: JSON.stringify({
       "@context": "https://schema.org",
       "@type": "EventSeries",
@@ -548,6 +548,16 @@ function fraseCupos(o, env) {
   const crudo = String(env?.OFERTA_QUEDAN_MAXIMO ?? "").trim() !== "" ? String(env.OFERTA_QUEDAN_MAXIMO).trim() : String(o.quedanMaximo ?? "").trim();
   const tope = /^\d+$/.test(crudo) ? Number(crudo) : Infinity;
   return tope < cupos ? `Solo quedan ${tope} ${tope === 1 ? "cupo" : "cupos"}` : `Solo ${cupos} cupos`;
+}
+
+/** Los cupos de La Komu en la portada (18-dic, Rodrigo): cuando ya cerró el registro al bootcamp y la oferta sigue abierta, landing.js
+ *  pregunta a /api/oferta cuántos quedan y los pone arriba, con los botones hacia /unete/. Textos: oferta.portada. Sin oferta o sin textos, null. */
+export function portadaOferta(cfg, env) {
+  const pub = ofertaPublica(cfg, env), t = cfg.oferta?.portada;
+  if (!pub || !t) return null;
+  const txt = (k, d = "") => String(t[k] || d);
+  return { url: "/unete/", ceja: txt("ceja"), cupos: txt("cupos", "cupos disponibles"), cupo: txt("cupo", "cupo disponible"), boton: txt("boton", pub.boton), nota: txt("nota"),
+    aviso: txt("aviso"), aviso1: txt("aviso1"), avisoLlenos: txt("avisoLlenos"), avisoCuando: txt("avisoCuando"), barra: txt("barra"), llenos: pub.llenos };
 }
 
 export function ofertaCtx(cfg, env) {

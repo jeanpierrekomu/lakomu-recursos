@@ -52,16 +52,17 @@ function pintar(){
     var hoyA = new Date(ahora() + D.desfaseMs).toISOString().slice(0,10), faltanD = Math.round((Date.parse(D.noches[e.i].fecha) - Date.parse(hoyA)) / 86400000);
     cuandoTxt = (faltanD <= 0 ? "hoy" : faltanD === 1 ? "mañana" : "el " + D.noches[e.i].dia) + ", " + D.horaTexto;
   }
-  $$("[data-aviso-cuando]").forEach(function(a){ if (a.textContent !== cuandoTxt) a.textContent = cuandoTxt; });
+  /* con los cupos de La Komu en la portada, la franja ya no habla del bootcamp (ver ofPintar) */
+  if (!ofOn) $$("[data-aviso-cuando]").forEach(function(a){ if (a.textContent !== cuandoTxt) a.textContent = cuandoTxt; });
   /* mientras una noche está en vivo la franja no repite «en vivo» («Bootcamp gratuito en vivo · en vivo ahora») */
-  $$("[data-aviso] > b").forEach(function(t){
+  if (!ofOn) $$("[data-aviso] > b").forEach(function(t){
     if (!t.dataset.txt) t.dataset.txt = t.textContent;
     var txt = e.tipo === "vivo" ? t.dataset.txt.replace(/\s+en vivo$/i, "") : t.dataset.txt;
     if (t.textContent !== txt) t.textContent = txt;
   });
   if (clave === previo) return;
   previo = clave;
-  $$("[data-aviso]").forEach(function(a){ a.hidden = e.tipo === "paso"; });
+  if (!ofOn) $$("[data-aviso]").forEach(function(a){ a.hidden = e.tipo === "paso"; });
   if (typeof calAlDia === "function") calAlDia();
   $$("[data-cd]").forEach(function(el){ el.classList.toggle("sin-cd", e.tipo !== "antes"); });
   $$("[data-cd-kicker]").forEach(function(k){ k.textContent = e.tipo === "antes" && e.i > 0 ? "La noche " + (e.i+1) + " empieza en" : "Empieza en"; });
@@ -86,6 +87,43 @@ function cerrar(){
   if (intro && D.cerradoDetalle){ var p = document.createElement("p"); p.className = "cerrado-detalle"; p.textContent = D.cerradoDetalle; intro.appendChild(p); }
   var rf = $(".reg-form"); if (rf) rf.hidden = true;
   if (window.__lkOnb && window.__lkOnb.open) window.__lkOnb.close();
+  ofPedir(); setInterval(ofPedir, 60000);
+}
+/* ---------- cupos de La Komu en la portada (18-dic, Rodrigo) ----------
+   el bootcamp ya pasó y el registro cerró: mientras la oferta siga abierta, arriba van los cupos que quedan (los de /unete/) y los
+   botones llevan a /unete/. si la oferta no está abierta o /api/oferta no responde, la página se queda en «cupos cerrados» */
+var OF = D.oferta || null, ofOn = false, ofCaja = null;
+function ofPedir(){
+  if (!OF || !cerrado || !window.fetch) return;
+  fetch("/api/oferta", { headers: { accept: "application/json" } }).then(function(r){ return r.json(); })
+    .then(function(d){ if (d && d.ok && d.estado === "abierta" && d.cupos > 0) ofPintar(d); }).catch(function(){});
+}
+function ofPintar(d){
+  var total = Math.floor(d.cupos), quedan = Math.max(0, Math.min(total, Math.floor(d.quedan))), tomados = total - quedan, i;
+  if (!ofOn){
+    ofOn = true;
+    document.documentElement.classList.add("con-oferta");
+    ofCaja = document.createElement("div"); ofCaja.className = "hero-of of-cupos"; ofCaja.id = "hero-of";
+    ofCaja.innerHTML = '<p class="of-cupos-t"><b></b><span></span></p><div class="of-bloques" role="img"></div>';
+    var acc = $(".hero .acc"); if (acc) acc.parentNode.insertBefore(ofCaja, acc);
+    for (i = 0; i < total; i++) $(".of-bloques", ofCaja).appendChild(document.createElement("i"));
+    var ceja = $(".hero .ceja"); if (ceja && OF.ceja) ceja.textContent = OF.ceja;
+    var cu = $(".hero .cuando"); if (cu && OF.nota) cu.textContent = OF.nota;
+    $$('a.btn[href="#registro"]').forEach(function(a){ a.href = OF.url; a.textContent = OF.boton; });
+    $$("[data-aviso]").forEach(function(a){ a.href = OF.url; });
+    $$("[data-aviso-cuando]").forEach(function(a){ a.textContent = OF.avisoCuando; a.hidden = !OF.avisoCuando; });
+  }
+  var bl = $(".of-bloques", ofCaja).children;
+  for (i = 0; i < bl.length; i++) bl[i].className = i < tomados ? "t" : "";
+  $(".of-bloques", ofCaja).setAttribute("aria-label", quedan + " de " + total + " cupos disponibles");
+  $("b", ofCaja).textContent = quedan > 0 ? quedan : "";
+  $("span", ofCaja).textContent = quedan > 0 ? (quedan === 1 ? OF.cupo : OF.cupos) : (OF.llenos || OF.avisoLlenos);
+  ofCaja.classList.toggle("pocos", quedan > 0 && quedan <= 10);
+  ofCaja.classList.toggle("llenos", quedan === 0);
+  var av = quedan > 1 ? OF.aviso.replace("{n}", quedan) : quedan === 1 ? OF.aviso1 : OF.avisoLlenos;
+  $$("[data-aviso]").forEach(function(a){ var b = $("b", a); if (b && av){ b.textContent = av; a.hidden = false; } });
+  var bm = $("#barra-movil small");
+  if (bm){ bm.textContent = ""; bm.appendChild(document.createTextNode(OF.barra)); bm.appendChild(document.createElement("br")); bm.appendChild(document.createTextNode(quedan > 1 ? "Quedan " + quedan + " cupos" : quedan === 1 ? "Queda 1 cupo" : "Últimos cupos")); }
 }
 /* ---------- etapas (15-dic): después de cada noche la portada invita a la siguiente ---------- */
 var ETAPAS = (D.etapas || []).map(function(e){ return {t: Date.parse(e.desde), e: e}; }).filter(function(x){ return !isNaN(x.t); });
