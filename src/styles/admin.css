@@ -286,3 +286,11 @@ button.kpi.hi:hover{border-color:var(--crema)}
 
 /* CRM: pagó la membresía con un correo que no está entre los registrados del bootcamp */
 .crm em.fuera{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;border:1px solid currentColor;font:700 10.5px/1.6 var(--X);font-style:normal;letter-spacing:.02em;white-space:nowrap;vertical-align:2px;color:var(--muted);cursor:help}
+
+/* 18-dic: lo que quiere resolver en su llamada (ficha del CRM) y el nombre en «Qué esperan» */
+.k-tema{grid-column:1/-1}
+.k-tema blockquote{margin:0;padding:10px 14px;border-left:3px solid #7CE0B0;border-radius:0 8px 8px 0;background:rgba(124,224,176,.08);font-size:15px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.e-quien{padding:0;border:0;background:none;color:inherit;font:inherit;font-weight:600;text-align:left;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.e-quien:hover{color:#FBA920}
+.e-quien + em.llam{display:inline-block;margin-left:8px;padding:1px 7px;border-radius:999px;background:#7CE0B0;color:#101130;font:700 10.5px/1.6 var(--X);font-style:normal;letter-spacing:.04em;vertical-align:2px}
+.e-anon{color:var(--muted);font-size:13px;white-space:nowrap;cursor:help}

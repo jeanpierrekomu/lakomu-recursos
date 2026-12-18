@@ -671,7 +671,8 @@ test("llamada 1 a 1 (18-dic): cerrado el registro, el formulario guarda a la per
     assert.deepEqual(antes.listIds, [45]);
     assert.ok(antes.attributes.GRUPO && antes.attributes.WEBINAR_DIC_FECHA_REGISTRO && antes.attributes.LLAMADA === undefined);
     reloj = Date.parse("2026-12-18T10:00:00-05:00");
-    const r = await registro(app, { correo: "nueva@ejemplo.com" });
+    const antesResp = (await fs.readFile(path.join(app.dir, "respuestas.jsonl"), "utf8").catch(() => "")).split("\n").filter(Boolean).length;
+    const r = await registro(app, { correo: "nueva@ejemplo.com", espera: "Quiero ordenar mis deudas antes de invertir" });
     assert.equal(r.status, 200, "después del cierre el formulario sigue recibiendo: ahora pide la llamada");
     const j = await r.json();
     assert.deepEqual([j.ok, j.llamada, j.grupo], [true, true, undefined], "sin grupo de WhatsApp del bootcamp");
@@ -685,11 +686,20 @@ test("llamada 1 a 1 (18-dic): cerrado el registro, el formulario guarda a la per
       assert.deepEqual([c.attributes.LLAMADA, c.attributes.LLAMADA_FECHA, c.attributes.GRUPO, c.attributes.WEBINAR_DIC_FECHA_REGISTRO], [true, "2026-12-18", undefined, undefined]);
       assert.ok(c.attributes.CASA && c.attributes.OCUPACION);
     }
+    // lo que quiere resolver va con la persona (así lo dice el aviso de ese formulario) y no entra al archivo sin nombre del bootcamp
+    assert.equal(envios.filter((x) => x.email === "nueva@ejemplo.com").at(-1).attributes.LLAMADA_TEMA, "Quiero ordenar mis deudas antes de invertir");
+    assert.equal((await fs.readFile(path.join(app.dir, "respuestas.jsonl"), "utf8").catch(() => "")).split("\n").filter(Boolean).length, antesResp);
     // la portada trae los textos del modo llamada y la página de llegada existe, sin indexar, con el WhatsApp del equipo
     const html = await (await fetch(app.url + "/")).text();
     const datos = JSON.parse(html.match(/<script id="datos" type="application\/json">([\s\S]*?)<\/script>/)[1]);
     assert.equal(datos.llamada.url, "/llamada/");
-    for (const k of ["boton", "botonCorto", "titulo", "abrir", "pregunta", "botonFinal", "felicitaciones"]) assert.ok(datos.llamada[k], "falta el texto " + k);
+    for (const k of ["boton", "botonCorto", "titulo", "abrir", "pregunta", "botonFinal", "felicitaciones", "avisoCorto"]) assert.ok(datos.llamada[k], "falta el texto " + k);
+    assert.match(datos.llamada.avisoCorto, /se guarda junto a tus datos/);
+    assert.equal(/\{borrado\}/.test(datos.llamada.avisoCorto), false, "la fecha de borrado va escrita");
+    const priv = await (await fetch(app.url + "/privacidad/")).text();
+    assert.match(priv, /Si pides una llamada 1 a 1/);
+    assert.match(priv, /se guarda junto a tu nombre y tu correo/);
+    assert.match(priv, /se guardan separadas de tu nombre y correo/, "lo del bootcamp no cambia");
     const ll = await fetch(app.url + "/llamada/");
     assert.deepEqual([ll.status, ll.headers.get("x-robots-tag")], [200, "noindex"]);
     const pag = await ll.text();

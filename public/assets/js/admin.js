@@ -30,7 +30,7 @@ var VISTAS = {
   qui: ["Quiénes son", "Lo que contestaron al registrarse."],
   fue: ["De dónde llegan", "De dónde vino cada registro, según la UTM del link, y cuántos de cada fuente se registran."],
   vis: ["Visitas", "Cuánta gente abre la landing y cuántos de ellos se registran."],
-  esp: ["Qué esperan", "Lo que escribieron en «¿qué esperas del bootcamp?»."],
+  esp: ["Qué esperan", "Lo que escribieron en «¿qué esperas del bootcamp?» y, quien pidió su llamada 1 a 1, lo que quiere resolver."],
   mie: ["Miembros", "Quiénes entran a la zona de miembros (lakomu.org/miembros): los que pagaron la membresía, los de Skool y los que agregues aquí."]
 };
 var NOMBRE_PER = {hoy: "Hoy", ayer: "Ayer", "7d": "Últimos 7 días", "30d": "Últimos 30 días", todo: "Desde el inicio"};
@@ -74,7 +74,7 @@ function cargarRegistrados(forzar){
     return r.json();
   }).then(function(j){
     if (!j.ok) throw new Error(j.error || "No se pudo leer la lista.");
-    G = j; gViejo = false;
+    G = j; gViejo = false; if (vista === "esp" && R) setTimeout(pEsperan, 0);
   }).catch(function(e){ if (e) avisar(e.message || "No se pudo leer la lista."); })
     .then(function(){ gCargando = false; if (vista === "reg" && D) pRegistrados(); if (vista === "crm" && D) pCrm(); });
 }
@@ -291,12 +291,17 @@ function pEsperan(){
   var sel = $("#e-o");
   if (sel.options.length === 1) Object.keys(OCUP).forEach(function(k){ var o = document.createElement("option"); o.value = k; o.textContent = OCUP[k]; sel.appendChild(o); });
   var q = $("#e-q").value.trim().toLowerCase(), oc = sel.value, P = D.periodo;
-  var lista = R.filter(function(r){ return r.fecha >= P.desde && r.fecha <= P.hasta && (!oc || r.ocupacion === oc) && (!q || String(r.respuesta).toLowerCase().indexOf(q) >= 0); });
-  $("#n-esp").textContent = nf.format(R.length); $("#n-esp").hidden = !R.length;
+  /* 18-dic (Rodrigo): lo que cada persona quiere resolver en su llamada 1 a 1 sí va con su nombre (así lo dice el aviso de ese formulario)
+     y al tocarlo abre su ficha del CRM. Las del bootcamp se guardaron sin nombre (Legal): no hay de quién mostrarlas */
+  if (!G && !gCargando) cargarRegistrados();
+  var deLlamada = ((G && G.registrados) || []).filter(function(r){ return r.lt; }).map(function(r){ return {fecha: /^\d{4}-/.test(r.ll || "") ? r.ll : r.d, respuesta: r.lt, ocupacion: r.o, fuente: r.f, e: r.e, n: r.n || r.e}; });
+  var todas = deLlamada.concat(R).sort(function(x, y){ return x.fecha < y.fecha ? 1 : x.fecha > y.fecha ? -1 : 0; });
+  var lista = todas.filter(function(r){ return r.fecha >= P.desde && r.fecha <= P.hasta && (!oc || r.ocupacion === oc) && (!q || (String(r.respuesta) + " " + (r.n || "")).toLowerCase().indexOf(q) >= 0); });
+  $("#n-esp").textContent = nf.format(todas.length); $("#n-esp").hidden = !todas.length;
   $("#e-n").textContent = nf.format(lista.length) + (lista.length === 1 ? " respuesta" : " respuestas");
   rows.innerHTML = lista.length ? lista.slice(0, 500).map(function(r){
-    return "<tr><td class=\"dt\">" + esc(dCorto(r.fecha)) + "</td><td class=\"wr\">" + esc(r.respuesta) + "</td><td data-l=\"Ocupación\">" + esc(OCUP[r.ocupacion] || r.ocupacion) + "</td><td data-l=\"Fuente\">" + esc(FUENTE[r.fuente] || r.fuente) + "</td></tr>";
-  }).join("") : "<tr><td class=\"none\" colspan=\"4\">" + (R.length ? "Ninguna respuesta con ese filtro." : "Todavía nadie contestó la pregunta abierta.") + "</td></tr>";
+    return "<tr><td class=\"dt\">" + esc(dCorto(r.fecha)) + "</td><td data-l=\"Quién\">" + (r.e ? "<button type=\"button\" class=\"e-quien\" data-e=\"" + esc(r.e) + "\" title=\"Ver su ficha en el CRM\">" + esc(r.n) + "</button><em class=\"llam\">Llamada</em>" : "<span class=\"e-anon\" title=\"Las respuestas del bootcamp se guardaron sin nombre ni correo (pedido de Legal)\">Bootcamp · sin nombre</span>") + "</td><td class=\"wr\">" + esc(r.respuesta) + "</td><td data-l=\"Ocupación\">" + esc(OCUP[r.ocupacion] || r.ocupacion) + "</td><td data-l=\"Fuente\">" + esc(FUENTE[r.fuente] || r.fuente) + "</td></tr>";
+  }).join("") : "<tr><td class=\"none\" colspan=\"5\">" + (todas.length ? "Ninguna respuesta con ese filtro." : "Todavía nadie contestó la pregunta abierta.") + "</td></tr>";
 }
 
 /* Registrados: la lista de personas (pedido de Rodrigo, 2026-12-09) */
@@ -538,7 +543,8 @@ function respuestasHtml(e){
   if (!r) return "";
   var filas = [["ocupacion", r.o]].concat(pregs().filter(function(q){ return (r.r || {})[q.id]; }).map(function(q){ return [q.id, r.r[q.id]]; })).filter(function(f){ return f[1]; });
   var c = calificar(r);
-  return "<div class=\"k-ans\"><p class=\"k-ans-t\">Lo que respondió al registrarse" + (c ? " " + calHtml(c) + "<span>" + esc(calPuntos(c)) + "</span>" : "") + "</p>" +
+  var tema = r.lt ? "<div class=\"k-tema\"><p class=\"k-ans-t\">Qué quiere resolver en su llamada" + (/^\d{4}-/.test(r.ll || "") ? "<span>la pidió el " + esc(dCorto(r.ll)) + "</span>" : "") + "</p><blockquote>" + esc(r.lt) + "</blockquote></div>" : "";
+  return tema + "<div class=\"k-ans\"><p class=\"k-ans-t\">Lo que respondió al registrarse" + (c ? " " + calHtml(c) + "<span>" + esc(calPuntos(c)) + "</span>" : "") + "</p>" +
     (filas.length ? "<ol class=\"rec\">" + filas.map(function(f){ var x = textoCampo(f[0], f[1]); return "<li><span>" + esc(x.p) + "</span><b>" + esc(x.t) + "</b></li>"; }).join("") + "</ol>" : "<p class=\"por\">No hay respuestas guardadas de esta persona.</p>") +
     (c && c.por.length ? "<p class=\"por\">Suma por: " + esc(c.por.join(" · ")) + "</p>" : "") + "</div>";
 }
@@ -664,10 +670,10 @@ function csvCrm(){
     return [r.n, r.e, r.w, r.k ? nombreKasa(r.k) : "", r.g, nombreEstado(x.s), x.f, x.n, x.q, x.t ? horaCorta(x.t) : "",
       c ? CAL_TXT[c.l] : "", c ? c.n : "", c ? c.por.join(" · ") : "",
       pg ? (pg.v ? "cuota vencida" : "sí") : "no", pg ? (pg.o === "venta" ? "venta anotada en Miembros" : "en la web") : "", pg ? pg.d : "", pg && pg.c ? pg.c[0] + " de " + pg.c[1] : "",
-      r.fuera || r.nb ? "no" : "sí", r.d, FUENTE[r.f] || r.f, r.us, r.uca, r.uc, OCUP[r.o] || r.o, r.v ? "sí" : "no", r.ll || ""]
+      r.fuera || r.nb ? "no" : "sí", r.d, FUENTE[r.f] || r.f, r.us, r.uca, r.uc, OCUP[r.o] || r.o, r.v ? "sí" : "no", r.ll || "", r.lt || ""]
       .concat(P.map(function(q){ var v = (r.r || {})[q.id]; return v ? etiqueta(q, v) : ""; })).map(celda).join(",");
   });
-  return "\ufeffnombre,correo,whatsapp,kasa,grupo,estado,volver_a_escribirle,nota,a_cargo_de,ultimo_cambio,calificacion,puntos,suma_por,pago_membresia,como_pago,dia_del_pago,cuotas,registrado_al_bootcamp,dia_de_registro,fuente,utm_source,utm_campaign,utm_content,ocupacion,pase_vip,pidio_llamada_1a1" + P.map(function(q){ return "," + celda(q.pregunta); }).join("") + "\n" + filas.join("\n");
+  return "\ufeffnombre,correo,whatsapp,kasa,grupo,estado,volver_a_escribirle,nota,a_cargo_de,ultimo_cambio,calificacion,puntos,suma_por,pago_membresia,como_pago,dia_del_pago,cuotas,registrado_al_bootcamp,dia_de_registro,fuente,utm_source,utm_campaign,utm_content,ocupacion,pase_vip,pidio_llamada_1a1,quiere_resolver_en_su_llamada" + P.map(function(q){ return "," + celda(q.pregunta); }).join("") + "\n" + filas.join("\n");
 }
 function bajar(blob, nombre){
   var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nombre;
@@ -695,6 +701,13 @@ document.addEventListener("click", function(e){
 $("#refrescar").addEventListener("click", function(){ cargar(true); });
 $("#salir").addEventListener("click", function(){ cerrar(""); });
 $("#e-q").addEventListener("input", function(){ if (R) pEsperan(); });
+/* el nombre de quien pidió su llamada lleva a su ficha del CRM, ya abierta */
+$("#e-rows").addEventListener("click", function(e){
+  var b = e.target.closest(".e-quien"); if (!b) return;
+  cFiltro = "todos"; cVer = 200; cAbierta = b.getAttribute("data-e");
+  $("#k-q").value = cAbierta; $("#k-k").value = ""; $("#k-r").value = ""; $("#k-c").value = ""; $("#k-l").value = "";
+  ir("crm");
+});
 $("#e-o").addEventListener("change", function(){ if (R) pEsperan(); });
 $("#r-q").addEventListener("input", function(){ gVer = 200; if (G) pRegistrados(); });
 $("#r-k").addEventListener("change", function(){ gVer = 200; if (G) pRegistrados(); });

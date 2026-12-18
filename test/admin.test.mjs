@@ -246,7 +246,7 @@ test("API registrados (18-dic): quien pidió su llamada 1 a 1 sale marcado; el q
     ], count: 2 });
     if (/lists\/52\/contacts/.test(u)) return Response.json({ contacts: [
       { id: 2, email: "beto@ejemplo.com", createdAt: "2026-12-10T15:00:00Z", attributes: { FIRSTNAME: "Beto", LLAMADA: true, LLAMADA_FECHA: "2026-12-18" } },
-      { id: 3, email: "caro@ejemplo.com", createdAt: "2026-12-18T16:00:00Z", attributes: { FIRSTNAME: "Caro", WHATSAPP: "+51911222333", CASA: "emprendedor", LLAMADA: true, LLAMADA_FECHA: "2026-12-18" } },
+      { id: 3, email: "caro@ejemplo.com", createdAt: "2026-12-18T16:00:00Z", attributes: { FIRSTNAME: "Caro", WHATSAPP: "+51911222333", CASA: "emprendedor", LLAMADA: true, LLAMADA_FECHA: "2026-12-18", LLAMADA_TEMA: "Salir de deudas" } },
     ], count: 2 });
     return new Response("{}", { status: 404 });
   };
@@ -259,6 +259,7 @@ test("API registrados (18-dic): quien pidió su llamada 1 a 1 sale marcado; el q
       ["ana@ejemplo.com", "", false, "2026-12-09"],
     ]);
     const m = await (await fetch(app.url + "/api/admin/metricas", conClave())).json();
+    assert.deepEqual(j.registrados.map((x) => x.lt || ""), ["Salir de deudas", "", ""], "lo que quiere resolver en su llamada viene con la persona");
     assert.equal(m.avance.total, 2, "las métricas del bootcamp siguen contando solo su lista");
   } finally { app.server.close(); }
 });

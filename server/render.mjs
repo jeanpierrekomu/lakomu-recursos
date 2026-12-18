@@ -562,7 +562,8 @@ export function llamadaActiva(cfg, env = {}) {
 export function llamadaPortada(cfg, env) {
   if (!llamadaActiva(cfg, env)) return null;
   const t = cfg.llamada;
-  const out = { url: "/llamada/" };
+  const borrado = new Intl.DateTimeFormat("es-PE", { day: "numeric", month: "long", year: "numeric", timeZone: "America/Lima" }).format(new Date(cfg.borradoDatos + "T12:00:00-05:00"));
+  const out = { url: "/llamada/", avisoCorto: String(t.avisoCorto || "").replace("{borrado}", borrado) };
   for (const k of ["boton", "botonCorto", "ceja", "titulo", "bajada", "mini", "abrir", "tituloForm", "preguntaCorreo", "ayudaCorreo", "ayudaWhatsapp", "enviando", "felicitaciones", "pregunta", "botonFinal", "oferta", "barra"]) out[k] = String(t[k] || "");
   return out;
 }
@@ -579,6 +580,10 @@ export function llamadaCtx(cfg, env = {}) {
     llCeja: l.ceja || "", llTitulo: l.titulo || "Recibimos tus datos", llTexto: link ? l.textoAgenda || l.texto || "" : l.texto || "",
     llPasos: (link ? l.pasosAgenda || l.pasos || [] : l.pasos || []).map((p) => `<li><b>${esc(p.titulo || "")}</b><span>${esc(p.texto || "")}</span></li>`).join(""),
     llBotonHtml: boton,
+    // la sección de la llamada en el aviso de privacidad: solo si el formulario de llamada está prendido
+    llPrivacidadHtml: llamadaActiva(cfg, env) && cfg.llamada.privacidad?.titulo
+      ? `<h2>${esc(cfg.llamada.privacidad.titulo)}</h2>` + (cfg.llamada.privacidad.parrafos || []).map((x) => `<p>${esc(x)}</p>`).join("") + `<p>Versión de esta sección: ${esc(cfg.llamada.avisoVersion || "")}</p>`
+      : "",
     llOfertaHtml: ofertaPublica(cfg, env) && l.oferta ? `<a class="enl" href="/unete/" data-cta="llamada-oferta">${esc(l.oferta)}</a>` : "",
   };
 }

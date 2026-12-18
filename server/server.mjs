@@ -460,10 +460,10 @@ export async function crearApp(env = process.env, opciones = {}) {
     const grupo = llamada ? null : grupoDe(d.correo, casa);
     try {
       await cola.encolar({
-        nombre: d.nombre, correo: d.correo, whatsapp: d.whatsapp, ocupacion: d.ocupacion, perfilAtributos: { ...Object.fromEntries(preguntasPerfil.filter((q) => d.perfil[q.id]).map((q) => [q.atributo, d.perfil[q.id]])), ...(casa ? { CASA: casa } : {}), ...(llamada ? {} : { GRUPO: nombreGrupo(casa, grupo) }) },
+        nombre: d.nombre, correo: d.correo, whatsapp: d.whatsapp, ocupacion: d.ocupacion, perfilAtributos: { ...Object.fromEntries(preguntasPerfil.filter((q) => d.perfil[q.id]).map((q) => [q.atributo, d.perfil[q.id]])), ...(casa ? { CASA: casa } : {}), ...(llamada ? (d.espera ? { LLAMADA_TEMA: d.espera } : {}) : { GRUPO: nombreGrupo(casa, grupo) }) },
         ...(llamada ? { llamada: true } : {}),
         marketing: d.marketing, casillaVersion: cfg.formulario.casillaMarketingVersion,
-        utm: d.utm, fuente: d.fuente, fecha: new Date().toISOString(), avisoVersion: cfg.formulario.avisoVersion,
+        utm: d.utm, fuente: d.fuente, fecha: new Date().toISOString(), avisoVersion: llamada ? cfg.llamada.avisoVersion || cfg.formulario.avisoVersion : cfg.formulario.avisoVersion,
       });
     } catch (e) {
       log.error("no se pudo guardar el registro:", e);
@@ -471,7 +471,9 @@ export async function crearApp(env = process.env, opciones = {}) {
     }
     // El registro ya está en disco: lo que sigue es secundario y si falla no puede convertirse en un «no pudimos registrarte».
     await recordatorios.completar(d.correo).catch((e) => log.error("recordatorio:", e.message));
-    if (d.espera) await cola.guardarRespuesta({ respuesta: d.espera, ocupacion: d.ocupacion, fuente: d.fuente }).catch((e) => log.error("respuesta abierta:", e.message));
+    // la respuesta abierta del bootcamp se guarda aparte y sin nombre (Legal). La de la llamada 1 a 1 no entra ahí: va con la persona
+    // (LLAMADA_TEMA), como dice el aviso de ese formulario, para que quien la llame la lea en su ficha del CRM (18-dic, Rodrigo)
+    if (d.espera && !llamada) await cola.guardarRespuesta({ respuesta: d.espera, ocupacion: d.ocupacion, fuente: d.fuente }).catch((e) => log.error("respuesta abierta:", e.message));
     if (esForm) { res.writeHead(303, { location: llamada ? "/llamada/" : "/gracias/" }); return res.end(); }
     if (llamada) return json(res, 200, { ok: true, llamada: true, casa, kasa: casa });
     return json(res, 200, { ok: true, casa, kasa: casa, grupo });

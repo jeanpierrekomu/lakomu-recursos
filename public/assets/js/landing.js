@@ -102,7 +102,7 @@ function modoLlamada(){
   $$(".cupos").forEach(function(c){ c.hidden = true; });
   $$("[data-aviso-cupos]").forEach(function(c){ c.hidden = true; });
   pon(".reg-intro .ceja", LL.ceja); pon("#h-reg", LL.titulo); pon(".reg-intro .bajada", LL.bajada); pon(".reg-intro .mini", LL.mini);
-  pon(".abrir-onb", LL.abrir); pon("#onb-titulo", LL.tituloForm); pon("#p-correo", LL.preguntaCorreo); pon("#a-correo", LL.ayudaCorreo); pon("#a-wa", LL.ayudaWhatsapp);
+  pon(".abrir-onb", LL.abrir); pon("#onb-titulo", LL.tituloForm); pon("#p-correo", LL.preguntaCorreo); pon("#aviso-texto", LL.avisoCorto); pon("#a-correo", LL.ayudaCorreo); pon("#a-wa", LL.ayudaWhatsapp);
   pon("#f-felic", LL.felicitaciones); pon('label[for="f-espera"]', LL.pregunta); pon("#f-enviar .solo-pasos", LL.botonFinal); pon("#f-enviar .sin-pasos", LL.botonFinal);
   /* el video de «descubre tu kasa» y la pantalla de Pablo analizando son del bootcamp */
   $$(".kasa-elegida").forEach(function(k){ k.parentNode.removeChild(k); });

@@ -1083,6 +1083,17 @@
     "ayudaCorreo": "Acá te confirmamos tu llamada",
     "ayudaWhatsapp": "Por acá coordinamos el día y la hora de tu llamada",
     "enviando": "Enviando…",
+    "_notaAviso": "18-dic (Rodrigo, audio de las 10:10 a. m.; ok de Hugo): en este formulario la respuesta a «qué te gustaría resolver» SÍ se guarda con la persona (atributo LLAMADA_TEMA en Brevo) para que quien la llame la lea en su ficha del CRM. Por eso lleva su propio aviso corto (el del bootcamp dice que esa respuesta se guarda sin nombre) y la página de privacidad tiene una sección aparte. {borrado} = la fecha de borrado del bootcamp. Texto de Hugo/Claude: falta que Legal lo lea",
+    "avisoVersion": "aviso llamada 1 a 1 v1 · 18-dic-2026 · sin revisión de Legal",
+    "avisoCorto": "Tus datos (nombre, correo, WhatsApp, a qué te dedicas, lo que respondes en este formulario y lo que nos cuentas que quieres resolver) los trata KOMU AI E.I.R.L., RUC 20616368185, para coordinar y preparar tu llamada 1 a 1 con Rodrigo o alguien de su equipo, escribirte por WhatsApp o correo para agendarla y contarte cómo entrar a La Komu. Aquí tu respuesta se guarda junto a tus datos, para que quien te llame la lea antes. Los procesan Brevo (Francia), Meta por WhatsApp y para medir los anuncios (Estados Unidos) y Hostinger, que aloja esta página; eso implica enviarlos fuera del Perú. Si no marcas la casilla de novedades, los borramos el {borrado}. Para pedir acceso, corrección o eliminación, escribe a team@lakomu.org.",
+    "privacidad": {
+      "titulo": "Si pides una llamada 1 a 1 (desde el 18 de diciembre de 2026)",
+      "parrafos": [
+        "Cuando el registro al bootcamp ya cerró, el formulario de la página sirve para pedir una llamada 1 a 1 con Rodrigo o alguien de su equipo. Usamos los mismos datos (nombre, correo, WhatsApp, a qué te dedicas y tus respuestas del formulario) para coordinar y preparar esa llamada, escribirte por WhatsApp o correo para agendarla y contarte cómo entrar a La Komu.",
+        "En ese formulario, lo que nos cuentas que quieres resolver en tu llamada se guarda junto a tu nombre y tu correo, para que la persona que te llame lo lea antes. Esto es distinto de la respuesta a «qué esperas obtener» del registro al bootcamp, que se guarda separada de tu nombre y correo.",
+        "No entras a ningún grupo de WhatsApp por pedir la llamada. El plazo de borrado y tus derechos son los mismos que se explican en este aviso."
+      ]
+    },
     "felicitaciones": "ya casi: cuéntanos qué quieres resolver",
     "pregunta": "¿Qué te gustaría resolver en tu llamada?",
     "botonFinal": "Agendar mi llamada",

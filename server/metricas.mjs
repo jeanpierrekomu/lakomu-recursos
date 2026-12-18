@@ -313,6 +313,8 @@ export function fichas(contactos, { attrNombre = "FIRSTNAME", attrWhatsapp = "WH
       ...(a.PASE_VIP === true ? { v: true } : {}),
       // 18-dic: pidió su llamada 1 a 1 (el día en que la pidió)
       ...(a.LLAMADA === true ? { ll: txt(a.LLAMADA_FECHA).slice(0, 10) || "sí" } : {}),
+      // lo que quiere resolver en su llamada: en ese formulario sí se guarda con la persona (lo dice su aviso)
+      ...(txt(a.LLAMADA_TEMA) ? { lt: txt(a.LLAMADA_TEMA).slice(0, 400) } : {}),
       // 11-dic (Rodrigo): lo que contestó en cada pregunta del registro, para ver su recorrido. La respuesta abierta no va (Legal: se guarda sin nombre).
       ...respuestasDe(a, preguntas, txt),
     });
