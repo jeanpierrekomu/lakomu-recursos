@@ -1364,14 +1364,40 @@ export async function crearApp(env = process.env, opciones = {}) {
     if (p === "/api/admin/respuestas") {
       { const a = autorizado(req); if (a !== true) return rechazoAdmin(res, a); }
       const respuestas = (await leerRespuestas()).reverse();
+      if (cola.listo()) {
+        const c = await contactos();
+        if (c.contactos) {
+          const attrN = cola.brevo.attrNombre || "FIRSTNAME";
+          const rDesc = c.contactos.filter((x) => x.createdAt).sort((a, b) => (a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : 0)).reverse();
+          const tope = Math.min(respuestas.length, rDesc.length);
+          for (let i = 0; i < tope; i++) {
+            const con = rDesc[i];
+            const nombre = [String(con.attributes?.[attrN] ?? "").trim(), String(con.attributes?.LASTNAME ?? "").trim()].filter(Boolean).join(" ");
+            respuestas[i].quien = nombre || null;
+            respuestas[i].correo = (con.email || "").toLowerCase();
+          }
+        }
+      }
       return json(res, 200, { ok: true, total: respuestas.length, respuestas: respuestas.slice(0, 2000) });
     }
     if (p === "/api/admin/respuestas.csv") {
       { const a = autorizado(req); if (a !== true) return rechazoAdmin(res, a); }
-      // Una respuesta que empieza con = + - @ (o tabulador / retorno) se abriría como fórmula en Excel o Sheets: se le antepone una comilla simple.
-      // El BOM hace que Excel lea bien las tildes; una línea dañada del archivo se salta.
       const celda = (x) => { let v = String(x ?? ""); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
-      const csv = "\ufefffecha,ocupacion,fuente,respuesta\n" + (await leerRespuestas()).map((o) => [o.fecha, o.ocupacion, o.fuente, o.respuesta].map(celda).join(",")).join("\n");
+      const filas = (await leerRespuestas()).reverse();
+      if (cola.listo()) {
+        const c = await contactos();
+        if (c.contactos) {
+          const attrN = cola.brevo.attrNombre || "FIRSTNAME";
+          const ordenados = c.contactos.filter((x) => x.createdAt).sort((a, b) => (a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : 0)).reverse();
+          const tope = Math.min(filas.length, ordenados.length);
+          for (let i = 0; i < tope; i++) {
+            const con = ordenados[i];
+            filas[i].quien = [String(con.attributes?.[attrN] ?? "").trim(), String(con.attributes?.LASTNAME ?? "").trim()].filter(Boolean).join(" ") || "";
+            filas[i].correo = (con.email || "").toLowerCase();
+          }
+        }
+      }
+      const csv = "\ufefffecha,nombre,correo,ocupacion,fuente,respuesta\n" + filas.map((o) => [o.fecha, o.quien || "", o.correo || "", o.ocupacion, o.fuente, o.respuesta].map(celda).join(",")).join("\n");
       res.writeHead(200, { ...cabeceras, "content-type": "text/csv; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex", "content-disposition": "attachment; filename=respuestas.csv" });
       return res.end(csv);
     }

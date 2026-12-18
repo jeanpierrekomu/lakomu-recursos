@@ -294,13 +294,17 @@ function pEsperan(){
   /* 18-dic (Rodrigo): lo que cada persona quiere resolver en su llamada 1 a 1 sí va con su nombre (así lo dice el aviso de ese formulario)
      y al tocarlo abre su ficha del CRM. Las del bootcamp se guardaron sin nombre (Legal): no hay de quién mostrarlas */
   if (!G && !gCargando) cargarRegistrados();
-  var deLlamada = ((G && G.registrados) || []).filter(function(r){ return r.lt; }).map(function(r){ return {fecha: /^\d{4}-/.test(r.ll || "") ? r.ll : r.d, respuesta: r.lt, ocupacion: r.o, fuente: r.f, e: r.e, n: r.n || r.e}; });
-  var todas = deLlamada.concat(R).sort(function(x, y){ return x.fecha < y.fecha ? 1 : x.fecha > y.fecha ? -1 : 0; });
+  var deLlamada = ((G && G.registrados) || []).filter(function(r){ return r.lt; }).map(function(r){ return {fecha: /^\d{4}-/.test(r.ll || "") ? r.ll : r.d, respuesta: r.lt, ocupacion: r.o, fuente: r.f, e: r.e, n: r.n || r.e, tipo: "llamada"}; });
+  var bootcamp = R.map(function(r){ return {fecha: r.fecha, respuesta: r.respuesta, ocupacion: r.ocupacion, fuente: r.fuente, e: r.correo || null, n: r.quien || null, tipo: "bootcamp"}; });
+  var todas = deLlamada.concat(bootcamp).sort(function(x, y){ return x.fecha < y.fecha ? 1 : x.fecha > y.fecha ? -1 : 0; });
   var lista = todas.filter(function(r){ return r.fecha >= P.desde && r.fecha <= P.hasta && (!oc || r.ocupacion === oc) && (!q || (String(r.respuesta) + " " + (r.n || "")).toLowerCase().indexOf(q) >= 0); });
   $("#n-esp").textContent = nf.format(todas.length); $("#n-esp").hidden = !todas.length;
   $("#e-n").textContent = nf.format(lista.length) + (lista.length === 1 ? " respuesta" : " respuestas");
   rows.innerHTML = lista.length ? lista.slice(0, 500).map(function(r){
-    return "<tr><td class=\"dt\">" + esc(dCorto(r.fecha)) + "</td><td data-l=\"Quién\">" + (r.e ? "<button type=\"button\" class=\"e-quien\" data-e=\"" + esc(r.e) + "\" title=\"Ver su ficha en el CRM\">" + esc(r.n) + "</button><em class=\"llam\">Llamada</em>" : "<span class=\"e-anon\" title=\"Las respuestas del bootcamp se guardaron sin nombre ni correo (pedido de Legal)\">Bootcamp · sin nombre</span>") + "</td><td class=\"wr\">" + esc(r.respuesta) + "</td><td data-l=\"Ocupación\">" + esc(OCUP[r.ocupacion] || r.ocupacion) + "</td><td data-l=\"Fuente\">" + esc(FUENTE[r.fuente] || r.fuente) + "</td></tr>";
+    var quien;
+    if (r.e && r.n) quien = "<button type=\"button\" class=\"e-quien\" data-e=\"" + esc(r.e) + "\" title=\"Ver su ficha en el CRM\">" + esc(r.n) + "</button>" + (r.tipo === "llamada" ? "<em class=\"llam\">Llamada</em>" : "");
+    else quien = "<span class=\"e-anon\" title=\"No se pudo emparejar con un registrado\">sin nombre</span>";
+    return "<tr><td class=\"dt\">" + esc(dCorto(r.fecha)) + "</td><td data-l=\"Quién\">" + quien + "</td><td class=\"wr\">" + esc(r.respuesta) + "</td><td data-l=\"Ocupación\">" + esc(OCUP[r.ocupacion] || r.ocupacion) + "</td><td data-l=\"Fuente\">" + esc(FUENTE[r.fuente] || r.fuente) + "</td></tr>";
   }).join("") : "<tr><td class=\"none\" colspan=\"5\">" + (todas.length ? "Ninguna respuesta con ese filtro." : "Todavía nadie contestó la pregunta abierta.") + "</td></tr>";
 }
 

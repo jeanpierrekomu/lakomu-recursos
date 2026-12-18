@@ -198,17 +198,27 @@ test("los incompletos NO entran en registrados; el panel muestra cuántos dejaro
   } finally { sin.cerrar(); }
 });
 
-test("API del panel: nunca devuelve correos, teléfonos ni nombres, y todo va con no-store", async () => {
+test("API del panel: métricas nunca devuelve correos ni nombres; respuestas sí (emparejamiento de Rodrigo, 18-dic); todo va con no-store", async () => {
   const impl = async () => Response.json({ contacts: [{ id: 1, email: "ana@ejemplo.com", createdAt: "2026-12-09T15:00:00Z", attributes: { NOMBRE: "Ana Quispe", FIRSTNAME: "Ana", WHATSAPP: "+51987654321", CASA: "ahorrador", GRUPO: "ahorrador 1", FECHA: "2026-12-09" } }], count: 1 });
   const app = await levantar({}, { fetchImpl: impl });
   try {
     await fs.writeFile(app.cola.respuestas, JSON.stringify({ fecha: "2026-12-09", ocupacion: "negocio", fuente: "anuncio", respuesta: "ordenarme" }) + "\n");
-    for (const ruta of ["/api/admin/metricas", "/api/admin/metricas?periodo=hoy", "/api/admin/respuestas", "/api/admin/respuestas.csv"]) {
+    for (const ruta of ["/api/admin/metricas", "/api/admin/metricas?periodo=hoy"]) {
       const r = await fetch(app.url + ruta, conClave());
       const txt = await r.text();
       assert.equal(r.status, 200, ruta);
       assert.equal(r.headers.get("cache-control"), "no-store", ruta);
       assert.doesNotMatch(txt, /ana@ejemplo|Quispe|987654321|"Ana"/, ruta);
+    }
+    // Respuestas ahora devuelven nombre y correo del registrado emparejado (pedido de Rodrigo, 18-dic)
+    for (const ruta of ["/api/admin/respuestas", "/api/admin/respuestas.csv"]) {
+      const r = await fetch(app.url + ruta, conClave());
+      const txt = await r.text();
+      assert.equal(r.status, 200, ruta);
+      assert.equal(r.headers.get("cache-control"), "no-store", ruta);
+      assert.match(txt, /Ana/, ruta + ": nombre emparejado");
+      assert.match(txt, /ana@ejemplo/, ruta + ": correo emparejado");
+      assert.doesNotMatch(txt, /987654321/, ruta + ": el WhatsApp no sale");
     }
     assert.equal((await fetch(app.url + "/api/admin/metricas")).headers.get("cache-control"), "no-store", "también el 401");
   } finally { app.cerrar(); }
@@ -415,7 +425,7 @@ test("seguridad: una clave con tildes o emojis da 401 (y cuenta como fallo), no 
   } finally { app.cerrar(); }
 });
 
-test("CSV: una respuesta que empieza con = + - @ no se abre como fórmula y una línea dañada no rompe la descarga", async () => {
+test("CSV: una respuesta que empieza con = + - @ no se abre como fórmula, una línea dañada no rompe la descarga, y el CSV trae nombre y correo", async () => {
   const app = await levantar({});
   try {
     const L = (respuesta) => JSON.stringify({ fecha: "2026-12-09", ocupacion: "negocio", fuente: "organico", respuesta });
@@ -423,11 +433,13 @@ test("CSV: una respuesta que empieza con = + - @ no se abre como fórmula y una 
     const r = await fetch(app.url + "/api/admin/respuestas.csv", conClave());
     assert.equal(r.status, 200);
     const csv = await r.text();
+    assert.match(csv, /fecha,nombre,correo,ocupacion,fuente,respuesta/, "cabecera con nombre y correo");
     const filas = csv.split("\n").slice(1);
     assert.equal(filas.length, 6, "la línea dañada se salta");
-    for (const f of filas.slice(0, 4)) assert.match(f, /,"'[=+\-@]/, f);
-    assert.match(filas[4], /"dijo ""hola"", y siguió"/);
-    assert.doesNotMatch(csv, /,"[=+\-@]/);
+    const peligrosas = filas.filter((f) => /,"'[=+\-@]/.test(f));
+    assert.equal(peligrosas.length, 4, "las 4 respuestas peligrosas están protegidas");
+    assert.match(csv, /"dijo ""hola"", y siguió"/);
+    assert.doesNotMatch(csv, /,"[=+\-@]/, "ninguna celda empieza con un carácter peligroso sin proteger");
     const j = await (await fetch(app.url + "/api/admin/respuestas", conClave())).json();
     assert.equal(j.total, 6, "el JSON también se salta la línea dañada");
   } finally { app.cerrar(); }
