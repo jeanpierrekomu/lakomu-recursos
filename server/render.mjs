@@ -1,4 +1,8 @@
 import { existsSync } from "node:fs";
+import { gruposWhatsapp, gruposPorCasa, pixelMeta } from "./casas.mjs";
+import { cobrosVip } from "./vip.mjs";
+import { ofertaPublica } from "./oferta.mjs";
+export { gruposWhatsapp } from "./casas.mjs";
 // Arma las páginas a partir de config/evento.json + variables de entorno. Se hace una vez al arrancar.
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
@@ -59,6 +63,21 @@ export function ics(cfg, ahora = new Date()) {
   ].map(plegar).join("\r\n") + "\r\n";
 }
 
+/** Botón del bot de WhatsApp en gracias (12-dic): solo con el bot prendido y un número, y si config no lo apaga (whatsappBot.botonEnGracias: false). Sin nombre, el mensaje dice «hola 👋 me acabo…». */
+export function botWhatsapp(cfg, env) {
+  const b = cfg.whatsappBot || {};
+  const numero = String(b.numero || "").replace(/\D/g, "");
+  if (b.botonEnGracias === false || String(env.WHATSAPP_BOT || "").trim().toLowerCase() !== "prendido" || !/^\d{8,15}$/.test(numero) || !b.mensaje) return { botWaHref: "", botWaNumero: "", botWaMensaje: "", botWaBoton: "", botWaAyuda: "" };
+  return {
+    botWaHref: `https://wa.me/${numero}?text=` + encodeURIComponent(mensajeBot(b.mensaje, "")),
+    botWaNumero: numero, botWaMensaje: b.mensaje, botWaBoton: b.boton || "Recibe el link de tu grupo por WhatsApp", botWaAyuda: b.ayuda || "",
+  };
+}
+export function mensajeBot(plantilla, nombre) {
+  const n = String(nombre || "").trim();
+  return n ? plantilla.replace("{nombre}", n) : plantilla.replace(/,? ?soy \{nombre\} ?/, " ");
+}
+
 export function contexto(cfg, env, css) {
   const siteUrl = (env.SITE_URL || "http://localhost:3000").replace(/\/$/, "");
   const produccion = env.MODO === "produccion";
@@ -68,7 +87,7 @@ export function contexto(cfg, env, css) {
   const compartirTxt = `del ${cfg.noches[0].dia} al ${cfg.noches.at(-1).dia} de diciembre a las ${cfg.horaTexto} (hora Lima) hay 3 clases gratis y en vivo de ${cfg.anfitrion} para empezar a ordenar la plata e invertir desde cero, yo ya me registré: ${siteUrl}/?utm_source=referido&utm_medium=whatsapp&utm_campaign=${cfg.utm.campaign}&utm_content=gracias-compartir`;
   const borrado = new Date(cfg.borradoDatos + "T12:00:00-05:00");
 
-  return {
+  const ctx = {
     nombre: cfg.nombre,
     anfitrion: cfg.anfitrion,
     titular: cfg.titular,
@@ -77,7 +96,18 @@ export function contexto(cfg, env, css) {
     komuWeb: cfg.komu.web || "https://lakomu.org",
     komuWebTexto: (cfg.komu.web || "https://lakomu.org").replace(/^https?:\/\//, ""),
     bajada: cfg.bajada,
+    subtitular: cfg.subtitular || "",
+    cejaHero: cfg.ceja || `Bootcamp gratis y en vivo · 3 noches con ${cfg.anfitrion}`,
+    avisoTexto: cfg.aviso?.texto || "",
+    avisoCuposHtml: cfg.aviso?.cupos ? `<em data-aviso-cupos>${esc(cfg.aviso.cupos)}</em>` : "",
+    aprenderasHtml: aprenderasHtml(cfg),
+    rodrigoFichaHtml: cfg.komu.perfil?.ficha?.nombre ? rodrigoHtml(cfg, produccion) : "",
+    boton: cfg.boton || "Regístrame gratis",
+    botonCorto: cfg.botonCorto || cfg.boton || "Regístrame gratis",
+    aprenderasTitulo: cfg.aprenderas?.titulo || "Qué te llevas",
+    aprenderasBajada: cfg.aprenderas?.bajada || cfg.bajada,
     fechasTexto: cfg.fechasTexto,
+    fechasTextoM: cfg.fechasTexto.charAt(0).toUpperCase() + cfg.fechasTexto.slice(1),
     fechasCorto: cfg.fechasCorto,
     horaTexto: cfg.horaTexto,
     primeraNoche: cfg.noches[0].dia,
@@ -85,20 +115,20 @@ export function contexto(cfg, env, css) {
     siteUrl,
     noindex: !produccion,
     css,
-    nochesHtml: cfg.noches.map((n, i) => `<li><span class="n"><small>noche ${i + 1}</small>${esc(n.dia)}</span><span>${esc(n.tema)}</span></li>`).join(""),
+    nochesHtml: cfg.noches.map((n, i) => `<li><span class="n"><small>Noche ${i + 1}</small>${esc(n.dia)}</span><span>${esc(n.tema)}</span></li>`).join(""),
     calendarioHtml: calendarioHtml(cfg),
     opcionesOcupacion: opciones("ocupacion", "f-ocup", OCUPACION_TEXTOS, true),
     pasosPerfilHtml: pasosPerfilHtml(cfg),
-    rodrigoHtml: rodrigoHtml(cfg, produccion),
-    salaTexto: `el link de cada noche te llega al grupo de WhatsApp y a tu correo<br>la sala es ${esc(s.plataforma)}${esc(cupo)}; si se llena, lo ves en vivo por ${esc(s.respaldo)}`,
-    faqComoEntro: `te registras acá y entras al grupo de WhatsApp del bootcamp. por ahí, y por correo, te llega el link de ${esc(s.plataforma)} de cada noche. si la sala se llena${s.mostrarCupo ? ` (son ${esc(s.cupo)} lugares)` : ""}, lo ves en vivo por ${esc(s.respaldo)}`,
+    rodrigoHtml: cfg.komu.perfil?.ficha?.nombre ? "" : rodrigoHtml(cfg, produccion),
+    salaTexto: `El link de cada noche te llega al grupo de WhatsApp y a tu correo<br>La sala es ${esc(s.plataforma)}${esc(cupo)}; si se llena, lo ves en vivo por ${esc(s.respaldo)}`,
+    faqComoEntro: `Te registras acá y entras al grupo de WhatsApp del bootcamp. Por ahí, y por correo, te llega el link de ${esc(s.plataforma)} de cada noche. si la sala se llena${s.mostrarCupo ? ` (son ${esc(s.cupo)} lugares)` : ""}, lo ves en vivo por ${esc(s.respaldo)}`,
     komuRodrigo: cfg.komu.rodrigo,
     komuQueEs: cfg.komu.queEs,
     galeriaHtml: galeriaHtml(cfg, produccion),
     membresiaHtml: membresiaHtml(cfg),
     semanaHtml: semanaHtml(cfg),
     navTercero: cfg.membresia?.mostrar ? "adentro" : "preguntas",
-    navTerceroTexto: cfg.membresia?.mostrar ? "la membresía" : "preguntas",
+    navTerceroTexto: cfg.membresia?.mostrar ? "La membresía" : "Preguntas",
     fechaPromesaHtml: cfg.textosFigma?.fechaPromesa ? `<p class="fecha-promesa">${esc(cfg.textosFigma.fechaPromesa)}</p>` : "",
     registroMiniHtml: esc(cfg.textosFigma?.registroMini || "trae papel y lápiz"),
     testimoniosHtml: "", // oculto hasta que haya permisos escritos (brief §3.5)
@@ -113,25 +143,39 @@ export function contexto(cfg, env, css) {
     ruc: cfg.legal.ruc,
     contacto: cfg.legal.contacto,
     avisoUrl: cfg.legal.avisoUrl,
-    grupoUrl: gruposWhatsapp(env)[0] || "",
+    // Respaldo del botón de gracias (si no se sabe su kasa): un link general o, si no hay, el primer grupo de la kasa por defecto (no el de la primera de la lista).
+    grupoUrl: gruposWhatsapp(env)[0] || (gruposPorCasa(cfg.formulario.casas, env)[cfg.formulario.casas?.porDefecto]?.grupos[0]) || Object.values(gruposPorCasa(cfg.formulario.casas, env)).flatMap((c) => c.grupos)[0] || "",
+    gruposJson: JSON.stringify(gruposWhatsapp(env)).replace(/</g, "\\u003c"),
+    pixelId: pixelMeta(env),
     cuposTexto: s.cuposTexto || "",
     dolorHtml: dolorHtml(cfg),
+    vslHtml: vslHtml(cfg),
     mostrarQueEs: cfg.komu.mostrarQueEs !== false,
     instagramHtml: instagramHtml(cfg, produccion),
     registroTitularHtml: cfg.registroFinal?.titular ? esc(cfg.registroFinal.titular).replace("camino al millón", '<span class="oro">camino al millón</span>') : esc(cfg.titular).replace("camino al millón", '<span class="oro">camino al millón</span>'),
     pasoKasaHtml: pasoKasaHtml(cfg, produccion),
-    gruposJson: JSON.stringify(gruposWhatsapp(env)).replace(/</g, "\\u003c"),
     kasaElegidaHtml: kasaElegidaHtml(cfg, produccion),
-    kasasJson: JSON.stringify((cfg.formulario.kasa?.mostrar ? cfg.formulario.kasa.opciones : []).map(([id, nombre, noche]) => ({ id, nombre, svg: icono(cfg.formulario.kasa.detalle?.[id]?.icono), grupo: cfg.formulario.kasa.detalle?.[id]?.grupo || "", noche: cfg.noches[noche] ? { dia: cfg.noches[noche].dia, titulo: cfg.noches[noche].titulo, n: noche + 1 } : null }))).replace(/</g, "\\u003c"),
+    kasasJson: JSON.stringify((cfg.formulario.kasa?.mostrar ? cfg.formulario.kasa.opciones : []).map(([id, nombre, noche]) => ({ id, nombre, svg: icono(cfg.formulario.kasa.detalle?.[id]?.icono), escudo: escudoKasa(id), grupo: cfg.formulario.kasa.detalle?.[id]?.grupo || "", grupos: gruposPorCasa(cfg.formulario.casas, env)[id]?.grupos || [], noche: cfg.noches[noche] ? { dia: cfg.noches[noche].dia, titulo: cfg.noches[noche].titulo, n: noche + 1 } : null }))).replace(/</g, "\\u003c"),
+    vipJson: JSON.stringify(vipGracias(cfg, env)).replace(/</g, "\\u003c"),
+    vipListoTitulo: cfg.vip?.listo?.titulo || "¡listo!",
+    vipListoTexto: cfg.vip?.listo?.texto || "",
+    vipListoFallo: cfg.vip?.listo?.fallo || "el pago no se completó",
+    vipNombre: cfg.vip?.nombre || "Pase VIP",
+    vipListoPasos: (cfg.vip?.listo?.pasos || []).map((t) => `<li>${esc(t)}</li>`).join(""),
+    vipValor: cfg.vip?.valor || 0,
+    vipMoneda: cfg.vip?.moneda || "USD",
     felicitaciones: cfg.formulario.felicitaciones || "¡felicitaciones, ya estás registrado! un paso más",
     botonFinal: cfg.formulario.botonFinal || "empieza mi camino",
     festejoHtml: festejoSvg("f"),
     festejoGraciasHtml: festejoSvg("g"),
-    nochesGraciasHtml: cfg.noches.map((n, i) => `<li><span class="gn-n">noche ${i + 1} · ${esc(n.dia)}</span><b>${esc(n.titulo || n.tema)}</b></li>`).join(""),
+    nochesGraciasHtml: cfg.noches.map((n, i) => `<li><span class="gn-n">Noche ${i + 1} · ${esc(n.dia)}</span><b>${esc(n.titulo || n.tema)}</b></li>`).join(""),
     googleCalUrl: googleCalUrl(cfg),
     compartirUrl: "https://wa.me/?text=" + encodeURIComponent(compartirTxt),
+    ...botWhatsapp(cfg, env),
+    ...ofertaCtx(cfg, env),
+    ...llamadaCtx(cfg, env),
     borradoTexto: new Intl.DateTimeFormat("es-PE", { day: "numeric", month: "long", year: "numeric", timeZone: "America/Lima" }).format(borrado),
-    datosJson: JSON.stringify({ noches: noches.map((n) => ({ inicio: n.inicio, dia: n.dia, fecha: n.fecha })), duracionMin: cfg.duracionMin, desfaseMs: cfg.desfaseUTC * 3600000, horaTexto: cfg.horaTexto, waObligatorio: cfg.formulario.whatsappObligatorio }).replace(/</g, "\\u003c"),
+    datosJson: JSON.stringify({ noches: noches.map((n) => ({ inicio: n.inicio, dia: n.dia, fecha: n.fecha })), duracionMin: cfg.duracionMin, desfaseMs: cfg.desfaseUTC * 3600000, horaTexto: cfg.horaTexto, cierre: cfg.sala.cierreRegistro || "", cerradoTexto: cfg.sala.cerradoTexto || "cupos cerrados", cerradoDetalle: cfg.sala.cerradoDetalle || "", etapas: (cfg.etapas || []).map((e) => ({ desde: e.desde, titular: e.titular || "", bajada: e.bajada || "", cta: e.cta || "", registroTitular: e.registroTitular || "" })), waObligatorio: cfg.formulario.whatsappObligatorio, oferta: portadaOferta(cfg, env), llamada: llamadaPortada(cfg, env) }).replace(/</g, "\\u003c"),
     jsonld: JSON.stringify({
       "@context": "https://schema.org",
       "@type": "EventSeries",
@@ -141,9 +185,14 @@ export function contexto(cfg, env, css) {
       isAccessibleForFree: true,
       location: { "@type": "VirtualLocation", url: siteUrl + "/" },
       organizer: { "@type": "Organization", name: "La Komu", url: siteUrl + "/" },
-      subEvent: noches.map((n, i) => ({ "@type": "Event", name: `${cfg.nombre} · noche ${i + 1}`, startDate: n.inicio, endDate: new Date(Date.parse(n.inicio) + cfg.duracionMin * 60000).toISOString(), eventAttendanceMode: "https://schema.org/OnlineEventAttendanceMode", location: { "@type": "VirtualLocation", url: siteUrl + "/" } })),
+      image: [siteUrl + "/assets/img/og-1200x630.jpg"],
+      subEvent: noches.map((n, i) => ({ "@type": "Event", name: `${cfg.nombre} · noche ${i + 1}`, description: cfg.bajada, image: [siteUrl + "/assets/img/og-1200x630.jpg"], startDate: n.inicio, endDate: new Date(Date.parse(n.inicio) + cfg.duracionMin * 60000).toISOString(), eventStatus: "https://schema.org/EventScheduled", eventAttendanceMode: "https://schema.org/OnlineEventAttendanceMode", isAccessibleForFree: true, location: { "@type": "VirtualLocation", url: siteUrl + "/" }, organizer: { "@type": "Organization", name: "La Komu", url: siteUrl + "/" }, offers: { "@type": "Offer", price: 0, priceCurrency: "USD", availability: "https://schema.org/InStock", url: siteUrl + "/", validFrom: new Date().toISOString().slice(0, 10) } })),
     }).replace(/</g, "\\u003c"),
   };
+  // 15-dic: con la ficha de Rodrigo en su propia sección, la de La Komu puede quedar sin nada (sin galería, «qué es»,
+  // Instagram ni testimonios): ahí no se muestra (era una franja crema vacía) y «Con Rodrigo» lleva a la ficha
+  const komVacia = !(ctx.galeriaHtml || ctx.rodrigoHtml || ctx.mostrarQueEs || ctx.instagramHtml || ctx.testimoniosHtml);
+  return { ...ctx, komOculta: komVacia ? " hidden" : "", rodrigoAncla: ctx.rodrigoFichaHtml ? "rodrigo" : "komunidad" };
 }
 
 /** Fotos reales: en producción solo las que tienen permiso escrito; en la vista de revisión, todas con su aviso. */
@@ -161,7 +210,7 @@ function galeriaHtml(cfg, produccion) {
   const fig = (f, i) => {
     const h = f.historia || {};
     const n = 1 + (h.mas?.length || 0);
-    return `<figure class="foto"><button class="foto-abrir" type="button" data-h="${i}" aria-haspopup="dialog" aria-label="ver qué pasó: ${esc(h.titulo || f.pie)}"><img src="/assets/fotos/${esc(f.archivo)}" alt="${esc(f.alt)}" width="${f.ancho}" height="${f.alto}" loading="lazy" decoding="async"><span class="ver-mas" aria-hidden="true">ver qué pasó${n > 1 ? ` · ${n} fotos` : ""}</span></button><figcaption><span>${esc(f.pie)}</span><span>${String(i + 1).padStart(2, "0")} / ${total}</span></figcaption></figure>`;
+    return `<figure class="foto"><button class="foto-abrir" type="button" data-h="${i}" aria-haspopup="dialog" aria-label="Ver qué pasó: ${esc(h.titulo || f.pie)}"><img src="/assets/fotos/${esc(f.archivo)}" alt="${esc(f.alt)}" width="${f.ancho}" height="${f.alto}" loading="lazy" decoding="async"><span class="ver-mas" aria-hidden="true">Ver qué pasó${n > 1 ? ` · ${n} fotos` : ""}</span></button><figcaption><span>${esc(f.pie)}</span><span>${String(i + 1).padStart(2, "0")} / ${total}</span></figcaption></figure>`;
   };
   const [grande, ...resto] = fotos;
   const sinPermiso = fotos.some((f) => !f.permiso);
@@ -172,13 +221,13 @@ function galeriaHtml(cfg, produccion) {
     falta: produccion ? "" : f.historia?.falta || "",
     fotos: [{ src: "/assets/fotos/" + f.archivo, alt: f.alt, w: f.ancho, h: f.alto }, ...(f.historia?.mas || []).map((m) => ({ src: "/assets/fotos/" + m.archivo, alt: m.alt, w: m.ancho, h: m.alto }))],
   }));
-  return `<div class="centro revela"><span class="ceja">la komu</span><h2>${esc(g.titulo)}</h2><p class="apoyo">${esc(g.apoyo)}</p></div>
+  return `<div class="centro revela"><span class="ceja">La komu</span><h2>${esc(g.titulo)}</h2><p class="apoyo">${esc(g.apoyo)}</p></div>
     <div class="galeria revela"><div class="g-ancha">${fig(grande, 0)}</div>${resto.length ? `<div class="g-par">${resto.map((f, i) => fig(f, i + 1)).join("")}</div>` : ""}</div>
-    ${sinPermiso ? `<p class="nota-revision">vista de revisión: estas fotos no salen en la web pública hasta tener el permiso escrito de las personas${faltan ? ". falta contar qué pasó en cada una (se ve al abrirlas)" : ""}</p>` : ""}
+    ${sinPermiso ? `<p class="nota-revision">Vista de revisión: estas fotos no salen en la web pública hasta tener el permiso escrito de las personas${faltan ? ". falta contar qué pasó en cada una (se ve al abrirlas)" : ""}</p>` : ""}
     <dialog class="historia" id="historia" aria-labelledby="hi-titulo">
-      <button class="cerrar" type="button" data-cerrar aria-label="cerrar">×</button>
-      <div class="hi-visor"><img id="hi-img" alt="" width="1200" height="800"><button class="hi-flecha ant" type="button" data-paso="-1" aria-label="foto anterior">‹</button><button class="hi-flecha sig" type="button" data-paso="1" aria-label="foto siguiente">›</button><span class="hi-cuenta" id="hi-cuenta" aria-live="polite"></span></div>
-      <div class="cuerpo"><span class="ceja">esto ya pasó</span><h3 id="hi-titulo"></h3><p id="hi-texto"></p><p class="nota-revision" id="hi-falta" hidden></p></div>
+      <button class="cerrar" type="button" data-cerrar aria-label="Cerrar">×</button>
+      <div class="hi-visor"><img id="hi-img" alt="" width="1200" height="800"><button class="hi-flecha ant" type="button" data-paso="-1" aria-label="Foto anterior">‹</button><button class="hi-flecha sig" type="button" data-paso="1" aria-label="Foto siguiente">›</button><span class="hi-cuenta" id="hi-cuenta" aria-live="polite"></span></div>
+      <div class="cuerpo"><span class="ceja">Esto ya pasó</span><h3 id="hi-titulo"></h3><p id="hi-texto"></p><p class="nota-revision" id="hi-falta" hidden></p></div>
     </dialog>
     <script type="application/json" id="historias-datos">${JSON.stringify(datos).replace(/</g, "\\u003c")}</script>`;
 }
@@ -186,32 +235,50 @@ function galeriaHtml(cfg, produccion) {
 /** Quién te lo cuenta: foto de Rodrigo (si hay) y su trayectoria como línea de tiempo. */
 /** Logo de /assets/img/<nombre>.svg|png|webp si existe; en revisión, un recuadro que dice qué falta. */
 const IMG_DIR = new URL("../public/assets/img/", import.meta.url);
+/** Escudo de la kasa: /assets/img/escudo-<id>.webp|png|svg si existe; si no, gracias usa el dibujo de siempre. */
+const escudoKasa = (id) => { const ext = ["webp", "png", "svg"].find((e) => existsSync(new URL(`escudo-${id}.${e}`, IMG_DIR))); return ext ? `/assets/img/escudo-${id}.${ext}` : ""; };
 function logoHtml(nombre, alt, produccion, clase = "logo") {
   if (!nombre) return "";
   const ext = ["svg", "png", "webp"].find((e) => existsSync(new URL(`${nombre}.${e}`, IMG_DIR)));
   if (ext) return `<img class="${clase}" src="/assets/img/${nombre}.${ext}" alt="${esc(alt)}" height="44" loading="lazy" decoding="async">`;
-  return produccion ? "" : `<span class="${clase} logo-falta" role="img" aria-label="falta el logo de ${esc(alt)}">logo ${esc(alt)}</span>`;
+  return produccion ? "" : `<span class="${clase} logo-falta" role="img" aria-label="Falta el logo de ${esc(alt)}">logo ${esc(alt)}</span>`;
 }
 
 function rodrigoHtml(cfg, produccion) {
   const p = cfg.komu.perfil || {};
   const foto = p.foto
     ? `<picture>${p.fotoWeb ? `<source media="(min-width: 900px)" srcset="/assets/img/${esc(p.fotoWeb)}" width="640" height="800">` : ""}<img src="/assets/img/${esc(p.foto)}" alt="${esc(p.fotoAlt)}" width="${p.fotoAncho || 640}" height="${p.fotoAlto || 800}" loading="lazy" decoding="async"></picture>`
-    : produccion ? "" : `<div class="r-vacia" role="img" aria-label="acá va la foto de ${esc(cfg.anfitrion)}"><span>R</span><small>acá va la foto de ${esc(cfg.anfitrion)} en el escenario del retiro</small></div>`;
+    : produccion ? "" : `<div class="r-vacia" role="img" aria-label="Acá va la foto de ${esc(cfg.anfitrion)}"><span>R</span><small>acá va la foto de ${esc(cfg.anfitrion)} en el escenario del retiro</small></div>`;
+  // 15-dic: con komu.perfil.ficha la sección es una ficha de presentación (saludo, nombre, cargo, su historia y 3 cifras)
+  const f = p.ficha;
+  if (f?.nombre) {
+    const cifras = (f.cifras || []).map(([n, t]) => `<li><b>${esc(n)}</b><span>${esc(t)}</span></li>`).join("");
+    return `<div class="rodrigo ficha${foto ? "" : " sin-foto"}">
+      ${foto ? `<figure class="r-foto revela">${foto}</figure>` : ""}
+      <div class="r-txt revela">
+        <span class="ceja">${esc(f.ceja || "Hola, soy")}</span>
+        <h2 id="h-kom">${esc(f.nombre)}</h2>
+        ${f.cargo ? `<p class="r-cargo">${esc(f.cargo)}</p>` : ""}
+        ${(f.parrafos || []).map((t) => `<p class="r-p">${esc(t)}</p>`).join("")}
+        ${(f.hitos || []).length ? `<ol class="r-hitos">${f.hitos.map(([cuando, que, logo]) => `<li>${logoHtml(logo, "", produccion, "logo-rh")}<div><small>${esc(cuando)}</small><b>${esc(que)}</b></div></li>`).join("")}</ol>` : ""}
+        ${cifras ? `<ul class="r-cifras">${cifras}</ul>` : ""}
+      </div>
+    </div>`;
+  }
   const hitos = (p.hitos || []).map(([t, d, logo], i) => `<li><span class="h-n">${String(i + 1).padStart(2, "0")}</span><div>${logoHtml(logo, t, produccion, "logo-h")}<b>${esc(t)}</b><span>${esc(d)}</span></div></li>`).join("");
   return `<div class="rodrigo${foto ? "" : " sin-foto"}">
       ${foto ? `<figure class="r-foto revela">${foto}</figure>` : ""}
       <div class="r-txt revela">
-        <span class="ceja">quién te lo cuenta</span>
+        <span class="ceja">Quién te lo cuenta</span>
         <h2 id="h-kom">${esc(cfg.anfitrion)}</h2>
         <p class="r-intro">${esc(cfg.komu.rodrigo)}</p>
         ${hitos ? `<ol class="hitos">${hitos}</ol>` : ""}
-        ${!produccion && p.falta ? `<p class="nota-revision izq">vista de revisión · falta: ${esc(p.falta)}</p>` : ""}
+        ${!produccion && p.falta ? `<p class="nota-revision izq">Vista de revisión · falta: ${esc(p.falta)}</p>` : ""}
       </div>
     </div>`;
 }
 
-const OCUPACION_TEXTOS = [["dependiente", "trabajo en una empresa"], ["independiente", "trabajo por mi cuenta"], ["negocio", "tengo mi negocio"], ["estudiante", "estudio"], ["estudia_trabaja", "estudio y trabajo"], ["sin_trabajo", "ahora mismo no estoy trabajando"]];
+export const OCUPACION_TEXTOS = [["dependiente", "Trabajo en una empresa"], ["independiente", "Trabajo por mi cuenta"], ["negocio", "Tengo mi negocio"], ["estudiante", "Estudio"], ["estudia_trabaja", "Estudio y trabajo"], ["sin_trabajo", "Ahora mismo no estoy trabajando"]];
 
 /** Opciones grandes para tocar (radios). La primera lleva el id que usa la validación. */
 function opciones(nombre, id, lista, requerido) {
@@ -258,14 +325,55 @@ function dolorHtml(cfg) {
 </section>`;
 }
 
+/** 11-dic: video largo de Rodrigo en la 2ª sección de la landing: la «función» de la plaza de La Komu (marco con focos de marquesina, monedas pixel, barra por bloques). Referencia del marco: komusoftware.com. */
+function vslHtml(cfg) {
+  const v = cfg.vsl;
+  if (!v?.mostrar || !v.video) return "";
+  const titulo = esc(v.titulo || "").replace("primer millón", '<span class="oro">primer millón</span>').replace("La Komu", '<span class="oro">La Komu</span>');
+  // dónde ha salido Rodrigo (15-dic): una franja debajo del video; sin medios no sale
+  const medios = (v.salioEn?.medios || []).filter((m) => m?.nombre);
+  const medio = (m) => {
+    const logo = m.logo && /^[A-Za-z0-9_.-]+$/.test(m.logo) ? `<img src="/assets/img/${esc(m.logo)}" alt="" width="64" height="64" loading="lazy" decoding="async">` : "";
+    const dentro = `${logo}<span>${m.tipo ? `<small>${esc(m.tipo)}</small>` : ""}<b>${esc(m.nombre)}</b></span>`;
+    return `<li>${/^https:\/\//.test(m.url || "") ? `<a href="${esc(m.url)}" target="_blank" rel="noopener">${dentro}</a>` : dentro}</li>`;
+  };
+  const salio = medios.length ? `<div class="vsl-salio revela"><span class="ceja">${esc(v.salioEn.titulo || "Ha salido en")}</span><ul>${medios.map(medio).join("")}</ul></div>` : "";
+  const PALOMA = `<i aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M5.5 10.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></i>`;
+  const lista = (v.lista || []).filter(Boolean).map((t) => `<li>${PALOMA}<span>${esc(t)}</span></li>`).join("");
+  const datos = (v.datos || []).map((d) => `<li><b>${esc(d.cifra)}</b><span>${esc(d.texto)}</span></li>`).join("");
+  const moneda = (c) => `<img class="vsl-moneda ${c}" src="/assets/img/analiza-moneda.webp" alt="" width="39" height="39" loading="lazy" decoding="async">`;
+  return `<!-- 2 · el video de Rodrigo -->
+<section class="vsl osc" id="video" aria-labelledby="h-vsl">
+  <div class="wrap">
+    <div class="vsl-cab revela">${v.ceja ? `<span class="ceja">${esc(v.ceja)}</span>` : ""}<h2 id="h-vsl">${titulo}</h2>${v.firma ? `<p class="vsl-firma">${esc(v.firma)}</p>` : ""}</div>
+    <div class="vsl-escena">
+      ${moneda("m1")}${moneda("m2")}${moneda("m3")}
+      <div class="vsl-marco" data-vsl>
+        <div class="vsl-luz" aria-hidden="true"></div>
+        <div class="vsl-pantalla">
+          <video src="${esc(v.video)}"${v.poster ? ` poster="${esc(v.poster)}"` : ""} ${v.videoMovil ? ` data-movil="${esc(v.videoMovil)}"` : ""} playsinline muted preload="none" width="1280" height="720" aria-label="Video de Rodrigo, con subtítulos"></video>
+          <button class="vsl-play" type="button" data-vsl-play><span class="vsl-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></span><span><span class="vsl-largo">Escúchalo </span>${esc(v.escuchar || "con sonido")}</span></button>
+        </div>
+        <div class="vsl-luz abajo" aria-hidden="true"></div>
+      </div>
+      <div class="vsl-avance" aria-hidden="true"><div class="vsl-bloques"><i data-vsl-barra></i></div><span class="vsl-tiempo" data-vsl-tiempo>${esc(v.chip || "")}</span></div>
+    </div>
+    ${salio}
+    ${lista ? `<div class="vsl-nec revela">${v.listaTitulo ? `<span class="ceja">${esc(v.listaTitulo)}</span>` : ""}<ul class="vsl-lista">${lista}</ul></div>` : ""}
+    ${datos ? `<ul class="vsl-datos revela">${datos}</ul>` : ""}
+    <div class="vsl-pie"><a class="btn" href="#registro" data-cta="video">${esc(v.boton || "Regístrame gratis")}</a></div>
+  </div>
+</section>`;
+}
+
 /** 9-dic: último paso. La kasa no se dice: «ya fue elegida» + video horizontal de Rodrigo. */
 function kasaElegidaHtml(cfg, produccion) {
   const k = cfg.formulario.kasa;
   if (!k?.mostrar || k.modo !== "asignada" || !k.elegida) return "";
   const e = k.elegida;
   const video = e.video
-    ? `<div class="kv"><video src="${esc(e.video)}"${e.poster ? ` poster="${esc(e.poster)}"` : ""} controls playsinline preload="metadata" width="640" height="360"></video></div>`
-    : !produccion ? `<div class="kv kv-vacio"><span>aquí va el video horizontal de Rodrigo (~1 min)</span></div><p class="nota-revision izq">vista de revisión · falta: ${esc(e.falta || "el video")}</p>` : "";
+    ? `<div class="kv"><video src="${esc(e.video)}"${e.poster ? ` poster="${esc(e.poster)}"` : ""} controls playsinline preload="none" width="640" height="360"></video></div>`
+    : !produccion ? `<div class="kv kv-vacio"><span>Aquí va el video horizontal de Rodrigo (~1 min)</span></div><p class="nota-revision izq">Vista de revisión · falta: ${esc(e.falta || "el video")}</p>` : "";
   return `<div class="kasa-elegida solo-pasos"><p class="ke-texto"><span class="ke-candado" aria-hidden="true">${icono("chancho")}</span>${esc(e.texto)}</p>${video}</div>`;
 }
 
@@ -276,17 +384,18 @@ function pasoKasaHtml(cfg, produccion) {
   if (k.modo === "asignada") {
     const a = k.analisis || {};
     return `<div class="analiza" id="analiza" role="status" aria-live="polite" hidden data-ms="${Number(a.ms) || 3600}">
-          <div class="a-pablo"><img src="/assets/img/logo-pablo.webp" alt="" width="96" height="96"><span class="a-lupa" aria-hidden="true"></span></div>
-          <p class="a-titulo">${esc(a.titulo || "Pablo está analizando tus respuestas")}</p>
+          <div class="a-pablo pensando" aria-hidden="true"><img alt="" width="180" height="180" data-src="/assets/img/pablo-pensando.webp"><span class="a-puntos"><i></i><i></i><i></i></span></div>
+          <p class="a-titulo">${esc(a.titulo || "Pablo está analizando tus respuestas")}<span class="a-cursor" aria-hidden="true"></span></p>
+          <div class="a-carga" aria-hidden="true"><span class="a-bloques">${"<i></i>".repeat(12)}</span><span class="a-pct">0%</span></div>
           <ol class="a-pasos">${(a.pasos || []).map((t) => `<li><span class="a-check" aria-hidden="true"></span>${esc(t)}</li>`).join("")}</ol>
-          ${!produccion && k.falta ? `<p class="nota-revision izq">vista de revisión · falta: ${esc(k.falta)}</p>` : ""}
+          ${!produccion && k.falta ? `<p class="nota-revision izq">Vista de revisión · falta: ${esc(k.falta)}</p>` : ""}
         </div>`;
   }
   return `<fieldset class="paso-f" data-paso="kasa" data-perfil aria-describedby="e-p-kasa">
           <legend class="p-preg">${esc(k.pregunta)}</legend>
           ${k.ayuda ? `<p class="p-ayuda">${esc(k.ayuda)}</p>` : ""}
           <div class="opciones">${opciones("kasa", "", k.opciones, true)}</div>
-          ${!produccion && k.falta ? `<p class="nota-revision izq">vista de revisión · falta: ${esc(k.falta)}</p>` : ""}
+          ${!produccion && k.falta ? `<p class="nota-revision izq">Vista de revisión · falta: ${esc(k.falta)}</p>` : ""}
           <span class="err" id="e-p-kasa"></span>
         </fieldset>`;
 }
@@ -296,21 +405,17 @@ function instagramHtml(cfg, produccion) {
   const ig = cfg.komu.instagram;
   if (!ig || ig.mostrar === false) return "";
   const cuentas = (ig.cuentas || []).filter(([u]) => u);
-  if (!cuentas.length) return produccion ? "" : `<div class="ig revela"><h3>${esc(ig.titulo)}</h3><p class="nota-revision izq">vista de revisión · faltan las cuentas de Instagram (komu.instagram.cuentas)</p></div>`;
+  if (!cuentas.length) return produccion ? "" : `<div class="ig revela"><h3>${esc(ig.titulo)}</h3><p class="nota-revision izq">Vista de revisión · faltan las cuentas de Instagram (komu.instagram.cuentas)</p></div>`;
   const icono = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.4" cy="6.6" r="1.3" fill="currentColor"/></svg>`;
   return `<div class="ig revela"><h3>${esc(ig.titulo)}</h3><ul>${cuentas.map(([u, d]) => `<li><a href="https://www.instagram.com/${encodeURIComponent(u.replace(/^@/, ""))}/" target="_blank" rel="noopener">${icono}<span><b>@${esc(u.replace(/^@/, ""))}</b>${d ? `<small>${esc(d)}</small>` : ""}</span></a></li>`).join("")}</ul></div>`;
 }
 
-/** Links de los grupos de WhatsApp (6 grupos, 2 por kasa). WHATSAPP_GRUPOS separados por coma o salto de línea; WHATSAPP_GRUPO_URL sigue sirviendo para uno solo. */
-export function gruposWhatsapp(env) {
-  return String(env.WHATSAPP_GRUPOS || env.WHATSAPP_GRUPO_URL || "").split(/[\s,]+/).map((x) => x.trim()).filter(Boolean);
-}
 
 /** Imagen del último paso y de la página de gracias: el mismo cielo de la portada, con monedas que caen como confeti. */
 function festejoSvg(id) {
   const conf = [[60, 40, 0], [120, 92, 1], [180, 30, 2], [250, 70, 0], [318, 28, 1], [380, 86, 2], [440, 44, 0], [96, 150, 2], [410, 150, 1], [30, 110, 1], [470, 112, 2]]
     .map(([x, y, k]) => k === 0 ? `<ellipse cx="${x}" cy="${y}" rx="9" ry="9" fill="#FBA920" stroke="#101130" stroke-width="1.6"/>` : k === 1 ? `<rect x="${x - 4}" y="${y - 9}" width="8" height="18" rx="2" fill="#FFF7E6" opacity=".8" transform="rotate(${(x * 7) % 60 - 30} ${x} ${y})"/>` : `<path d="M${x} ${y - 8}l2.4 5.6 5.6 2.4-5.6 2.4-2.4 5.6-2.4-5.6-5.6-2.4 5.6-2.4z" fill="#FBA920"/>`).join("");
-  return `<svg viewBox="0 0 500 200" preserveAspectRatio="xMidYMid slice" role="img" aria-label="festejo: monedas y estrellas sobre el cielo de noche" xmlns="http://www.w3.org/2000/svg">
+  return `<svg viewBox="0 0 500 200" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Festejo: monedas y estrellas sobre el cielo de noche" xmlns="http://www.w3.org/2000/svg">
     <defs><linearGradient id="fc${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#101130"/><stop offset="1" stop-color="#262A6B"/></linearGradient></defs>
     <rect width="500" height="200" fill="url(#fc${id})"/>${conf}
     <path d="M0 176 Q90 150 180 166 T340 160 T500 156 V200 H0z" fill="#0B0C24"/>
@@ -331,7 +436,7 @@ function portadaNoche(i) {
     // 3 · multiplica tu capital: un árbol que da monedas
     `<g transform="translate(250 196)"><path d="M0 0v-62M0 -40l-26 -22M0 -50l22 -20" stroke="#FFF7E6" stroke-width="6" stroke-linecap="round" fill="none"/>${[[0, -104, 20], [-40, -82, 16], [40, -86, 17], [-24, -128, 14], [26, -130, 15], [-62, -112, 12], [62, -118, 12], [0, -150, 12]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#FBA920" stroke="#101130" stroke-width="2"/><circle cx="${x}" cy="${y}" r="${r * .55}" fill="none" stroke="#101130" stroke-opacity=".35" stroke-width="1.5"/>`).join("")}</g>`,
   ][i] || "";
-  return `<svg viewBox="0 0 500 230" role="img" aria-label="portada de la noche ${i + 1}" xmlns="http://www.w3.org/2000/svg">
+  return `<svg viewBox="0 0 500 230" role="img" aria-label="Portada de la noche ${i + 1}" xmlns="http://www.w3.org/2000/svg">
     <defs><linearGradient id="cielo${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#101130"/><stop offset="1" stop-color="#262A6B"/></linearGradient></defs>
     <rect width="500" height="230" fill="url(#cielo${i})"/>${estrellas}
     <circle cx="440" cy="54" r="22" fill="#F5E6C8"/><circle cx="450" cy="48" r="20" fill="url(#cielo${i})"/>
@@ -341,38 +446,52 @@ function portadaNoche(i) {
   </svg>`;
 }
 
+// «Qué aprenderás»: un punto por noche y una línea de cierre (config › aprenderas)
+function aprenderasHtml(cfg) {
+  const a = cfg.aprenderas || {};
+  const puntos = (a.puntos || []).filter((p) => p?.[1]);
+  if (!puntos.length) return "";
+  return `<div class="wrap apr revela">
+    <ol class="apr-lista">${puntos.map(([n, t]) => `<li><span class="ceja">${esc(n)}</span><p>${esc(t)}</p></li>`).join("")}</ol>
+    ${a.cierre ? `<p class="apr-cierre">${esc(a.cierre)}</p>` : ""}
+  </div>`;
+}
+
 function calendarioHtml(cfg) {
   const [anio, mes] = cfg.noches[0].fecha.split("-").map(Number);
-  const dias = new Date(Date.UTC(anio, mes, 0)).getUTCDate();
-  const offset = (new Date(Date.UTC(anio, mes - 1, 1)).getUTCDay() + 6) % 7; // lunes primero
-  const noche = new Map(cfg.noches.map((n, i) => [Number(n.fecha.slice(8)), i]));
-  const celdas = [...Array(offset)].map(() => `<span class="c-v" aria-hidden="true"></span>`);
-  for (let d = 1; d <= dias; d++) {
-    const i = noche.get(d);
-    const f = `${anio}-${String(mes).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+  // 15-dic: solo la semana del bootcamp (de lunes a domingo), no el mes entero
+  const DIA = 86400000;
+  const t0 = Date.parse(cfg.noches[0].fecha + "T00:00:00Z"), t1 = Date.parse(cfg.noches.at(-1).fecha + "T00:00:00Z");
+  const lunes = t0 - ((new Date(t0).getUTCDay() + 6) % 7) * DIA;
+  const domingo = t1 + ((7 - new Date(t1).getUTCDay()) % 7) * DIA;
+  const noche = new Map(cfg.noches.map((n, i) => [n.fecha, i]));
+  const celdas = [];
+  for (let t = lunes; t <= domingo; t += DIA) {
+    const f = new Date(t).toISOString().slice(0, 10), d = Number(f.slice(8));
+    const i = noche.get(f);
     celdas.push(i === undefined
       ? `<span class="c-d" data-f="${f}">${d}</span>`
-      : `<button class="c-d c-n" type="button" data-f="${f}" data-noche="${i}" aria-pressed="${i === 0}" aria-controls="cal-panel" aria-label="noche ${i + 1}, ${esc(cfg.noches[i].dia)}">${d}<small>noche ${i + 1}</small></button>`);
+      : `<button class="c-d c-n" type="button" data-f="${f}" data-noche="${i}" aria-pressed="${i === 0}" aria-controls="cal-panel" aria-label="Noche ${i + 1}, ${esc(cfg.noches[i].dia)}">${d}<small>Noche ${i + 1}</small></button>`);
   }
   const mesNombre = new Intl.DateTimeFormat("es", { month: "long", timeZone: "UTC" }).format(new Date(Date.UTC(anio, mes - 1, 1)));
   const paneles = cfg.noches.map((n, i) => `<div class="cal-noche" data-panel="${i}"${i ? " hidden" : ""}>
         <div class="c-portada">${portadaNoche(i)}</div>
-        <span class="ceja">noche ${i + 1} · ${esc(n.dia)} · ${esc(cfg.horaTexto)}</span>
-        ${n.dolor ? `<p class="c-dolor">${n.icono ? `<i class="c-ico">${icono(n.icono)}</i>` : ""}<span>el problema</span>${esc(n.dolor)}</p>` : ""}
+        <span class="ceja">Noche ${i + 1} · ${esc(n.dia)} · ${esc(cfg.horaTexto)}</span>
+        ${n.dolor ? `<p class="c-dolor">${n.icono ? `<i class="c-ico">${icono(n.icono)}</i>` : ""}<span>El problema</span>${esc(n.dolor)}</p>` : ""}
         <h3>${esc(n.titulo || "noche " + (i + 1))}</h3>
         <p class="c-tema">${esc(n.tema)}</p>
         <p class="c-falta" data-falta="${i}"></p>
       </div>`).join("");
   return `<div class="cal revela">
-    <div class="cal-mes">
-      <div class="cal-cab"><b>${esc(mesNombre)}</b> ${anio}</div>
-      <div class="cal-sem" aria-hidden="true"><span>lu</span><span>ma</span><span>mi</span><span>ju</span><span>vi</span><span>sá</span><span>do</span></div>
+    <div class="cal-mes cal-semana">
+      <div class="cal-cab"><b>Esta semana</b> ${esc(mesNombre)} ${anio}</div>
+      <div class="cal-sem" aria-hidden="true"><span>Lu</span><span>Ma</span><span>Mi</span><span>Ju</span><span>Vi</span><span>Sá</span><span>Do</span></div>
       <div class="cal-dias">${celdas.join("")}</div>
-      <p class="cal-ley"><span class="l-n"></span>noche del bootcamp <span class="l-h"></span>hoy</p>
+      <p class="cal-ley"><span class="l-n"></span>Noche del bootcamp <span class="l-h"></span>Hoy</p>
     </div>
     <div class="cal-det" id="cal-panel" aria-live="polite">
       ${paneles}
-      <p class="c-trae">las 3 noches · ${esc(cfg.horaTexto)} hora Lima · trae papel y lápiz</p>
+      <p class="c-trae">Las 3 noches · ${esc(cfg.horaTexto)} hora Lima · trae papel y lápiz</p>
     </div>
   </div>`;
 }
@@ -386,18 +505,18 @@ function membresiaHtml(cfg) {
   return `<!-- 4 · la membresía -->
 <section class="ben osc" id="adentro" aria-labelledby="h-ben">
   <div class="wrap">
-    <div class="cab ben-cab revela"><div><span class="ceja">la membresía</span><h2 id="h-ben">${esc(m.titulo)}</h2></div><p>${esc(m.apoyo)}</p></div>
+    <div class="cab ben-cab revela"><div><span class="ceja">La membresía</span><h2 id="h-ben">${esc(m.titulo)}</h2></div><p>${esc(m.apoyo)}</p></div>
     <ul class="destacadas">${destacadas}</ul>
     <div class="resto">
-      <button class="btn linea ver-todo" type="button" aria-expanded="false" aria-controls="resto-lista"><span class="cerrado">ver todo lo demás (${m.portadas.length})</span><span class="abierto">ocultar</span></button>
+      <button class="btn linea ver-todo" type="button" aria-expanded="false" aria-controls="resto-lista"><span class="cerrado">Ver todo lo demás (${m.portadas.length})</span><span class="abierto">ocultar</span></button>
       <ul class="rejilla" id="resto-lista" hidden>${tarjetas}</ul>
     </div>
-    <p class="ben-acc"><a class="btn" href="#registro" data-cta="membresia">regístrame gratis al bootcamp</a></p>
+    <p class="ben-acc"><a class="btn" href="#registro" data-cta="membresia">Regístrame gratis al bootcamp</a></p>
   </div>
   <dialog class="detalle" id="detalle" aria-labelledby="d-titulo">
-    <button class="cerrar" type="button" data-cerrar aria-label="cerrar">×</button>
+    <button class="cerrar" type="button" data-cerrar aria-label="Cerrar">×</button>
     <img id="d-img" alt="" width="1460" height="720">
-    <div class="cuerpo"><span class="ceja" id="d-grupo"></span><h3 id="d-titulo"></h3><p id="d-linea"></p><a class="btn chico" href="#registro" data-cerrar>regístrame gratis al bootcamp</a></div>
+    <div class="cuerpo"><span class="ceja" id="d-grupo"></span><h3 id="d-titulo"></h3><p id="d-linea"></p><a class="btn chico" href="#registro" data-cerrar>Regístrame gratis al bootcamp</a></div>
   </dialog>
 </section>`;
 }
@@ -408,9 +527,162 @@ function semanaHtml(cfg) {
   return `<!-- 5 · así se ve una semana -->
 <section class="semana cla" id="semana" aria-labelledby="h-sem">
   <div class="wrap cab">
-    <div><span class="ceja">la komu por dentro</span><h2 id="h-sem">así se ve una semana</h2></div>
+    <div><span class="ceja">La komu por dentro</span><h2 id="h-sem">Así se ve una semana</h2></div>
     <div><div class="filas">${w.filas.map(([dia, t, d]) => `<div class="fila"><span class="dia">${esc(dia)}</span><p><b>${esc(t)}</b>${esc(d)}</p></div>`).join("")}</div>
     <p class="semana-nota">${esc(w.nota)}</p></div>
   </div>
 </section>`;
+}
+
+/** Lo que cambia en la página de un plan en cuotas (/unete/?plan=2): el precio que se lee es el de la cuota, también en el título
+ *  y en la vista previa del link. El resto (sello, detalle con el total, preguntas) lo acomoda oferta.js. */
+export function ofertaPlanCtx(plan) {
+  const cuotas = `${String(plan.titulo || "").toLowerCase()} de ${plan.precio}`; // «2 cuotas de US$ 150»
+  return { ofPrecio: plan.precio, ofPrecioTitulo: cuotas, ofFrase: "en " + cuotas, ofAhorro: plan.titulo, ...(plan.detalle ? { ofPrecioNota: plan.detalle } : {}) };
+}
+
+/** La página de venta de la oferta (/unete/) y su página de vuelta: textos de config/evento.json › oferta, ya armados en HTML. */
+const ICONO_OFERTA = { komu: "🏘️", vivo: "🎥", reto: "🏁", llamada: "📞", chocolatada: "☕", marketplace: "🛍️" };
+/** La frase de cupos de la vista previa de /unete/: con tope (OFERTA_QUEDAN_MAXIMO u oferta.quedanMaximo) por debajo del total, «Solo quedan N cupos». */
+function fraseCupos(o, env) {
+  const cupos = Math.max(1, Math.floor(Number(o.cupos) || 50));
+  const crudo = String(env?.OFERTA_QUEDAN_MAXIMO ?? "").trim() !== "" ? String(env.OFERTA_QUEDAN_MAXIMO).trim() : String(o.quedanMaximo ?? "").trim();
+  const tope = /^\d+$/.test(crudo) ? Number(crudo) : Infinity;
+  return tope < cupos ? `Solo quedan ${tope} ${tope === 1 ? "cupo" : "cupos"}` : `Solo ${cupos} cupos`;
+}
+
+/** «Agenda tu llamada 1 a 1» (18-dic, Rodrigo): cuando ya cerró el registro al bootcamp, el mismo formulario vuelve a abrirse para que
+ *  la gente deje sus datos y pida su llamada. Se apaga con LLAMADA=no; en producción necesita su lista de Brevo (BREVO_LIST_ID_LLAMADAS). */
+export function llamadaActiva(cfg, env = {}) {
+  if (!cfg.llamada?.mostrar || !cfg.sala?.cierreRegistro) return false;
+  if (/^(no|0|false|apagado)$/i.test(String(env.LLAMADA || "").trim())) return false;
+  return env.MODO !== "produccion" || Number(env.BREVO_LIST_ID_LLAMADAS) > 0;
+}
+/** Lo que landing.js cambia en la portada y en el formulario cuando está en modo llamada. Textos: config › llamada. */
+export function llamadaPortada(cfg, env) {
+  if (!llamadaActiva(cfg, env)) return null;
+  const t = cfg.llamada;
+  const borrado = new Intl.DateTimeFormat("es-PE", { day: "numeric", month: "long", year: "numeric", timeZone: "America/Lima" }).format(new Date(cfg.borradoDatos + "T12:00:00-05:00"));
+  const out = { url: "/llamada/", avisoCorto: String(t.avisoCorto || "").replace("{borrado}", borrado) };
+  for (const k of ["boton", "botonCorto", "ceja", "titulo", "bajada", "mini", "abrir", "tituloForm", "preguntaCorreo", "ayudaCorreo", "ayudaWhatsapp", "enviando", "felicitaciones", "pregunta", "botonFinal", "oferta", "barra"]) out[k] = String(t[k] || "");
+  // la portada en modo llamada (18-dic, audio de Rodrigo de la 1:29 p. m.): título de la pestaña, el enlace del menú y el cierre del bloque de dolor
+  const pp = t.portada || {};
+  for (const k of ["tituloPagina", "nav", "dolorPuente", "preguntasTitulo"]) out[k] = String(pp[k] || "");
+  return out;
+}
+/** La página a la que llega quien pidió su llamada (/llamada/). El botón: LLAMADA_LINK (un https para elegir día y hora) o, si no hay,
+ *  el WhatsApp del equipo (LLAMADA_WHATSAPP, o el de la oferta) con un mensaje ya escrito; {nombre} lo completa el navegador. */
+export function llamadaCtx(cfg, env = {}) {
+  const l = cfg.llamada?.listo || {};
+  const link = /^https:\/\/\S+$/.test(String(env.LLAMADA_LINK || "").trim()) ? String(env.LLAMADA_LINK).trim() : "";
+  const wa = String(env.LLAMADA_WHATSAPP || env.OFERTA_WHATSAPP || "").replace(/\D/g, "");
+  const boton = link
+    ? `<a class="btn grande" id="ll-boton" href="${esc(link)}" target="_blank" rel="noopener" data-cta="llamada-agenda">${esc(l.botonAgenda || "Elegir día y hora")}</a>`
+    : wa.length >= 9 ? `<a class="btn grande" id="ll-boton" href="https://wa.me/${wa}" target="_blank" rel="noopener" data-cta="llamada-whatsapp" data-wa="${wa}" data-msg="${esc(l.mensaje || "")}">${esc(l.botonWhatsapp || "Escribir por WhatsApp")}</a>` : "";
+  return {
+    llCeja: l.ceja || "", llTitulo: l.titulo || "Recibimos tus datos", llTexto: link ? l.textoAgenda || l.texto || "" : l.texto || "",
+    llPasos: (link ? l.pasosAgenda || l.pasos || [] : l.pasos || []).map((p) => `<li><b>${esc(p.titulo || "")}</b><span>${esc(p.texto || "")}</span></li>`).join(""),
+    llBotonHtml: boton,
+    // la sección de la llamada en el aviso de privacidad: solo si el formulario de llamada está prendido
+    llPrivacidadHtml: llamadaActiva(cfg, env) && cfg.llamada.privacidad?.titulo
+      ? `<h2>${esc(cfg.llamada.privacidad.titulo)}</h2>` + (cfg.llamada.privacidad.parrafos || []).map((x) => `<p>${esc(x)}</p>`).join("") + `<p>Versión de esta sección: ${esc(cfg.llamada.avisoVersion || "")}</p>`
+      : "",
+    llOfertaHtml: ofertaPublica(cfg, env) && l.oferta ? `<a class="enl" href="/unete/" data-cta="llamada-oferta">${esc(l.oferta)}</a>` : "",
+    ...llamadaPortadaHtml(cfg, env, !!link),
+  };
+}
+
+/** Lo que la portada muestra solo en modo llamada (18-dic, audio de Rodrigo de la 1:29 p. m.): «Así es tu llamada» en el lugar de la fecha
+ *  del bootcamp y las preguntas de la llamada. Sale oculto en el HTML y landing.js lo destapa cuando ya cerró el registro. Textos: llamada.portada. */
+function llamadaPortadaHtml(cfg, env, conAgenda) {
+  const p = cfg.llamada?.portada;
+  if (!llamadaActiva(cfg, env) || !p?.pasos?.length) return { llComoHtml: "", llFaqHtml: "" };
+  const pasos = p.pasos.map((x, i) => (i === 1 && conAgenda && p.pasoAgenda?.titulo ? p.pasoAgenda : x));
+  return {
+    llComoHtml: `<section class="como osc" id="como" aria-labelledby="h-como" hidden>
+  <div class="wrap">
+    <span class="ceja revela">${esc(p.comoCeja || "")}</span>
+    <h2 class="revela" id="h-como">${esc(p.comoTitulo || "")}</h2>
+    <ol class="como-pasos revela">${pasos.map((x) => `<li><b>${esc(x.titulo || "")}</b><span>${esc(x.texto || "")}</span></li>`).join("")}</ol>
+    <div class="como-pie revela"><a class="btn" href="#registro" data-cta="como">${esc(cfg.llamada.boton || "")}</a><div class="medidor" data-medidor hidden></div></div>
+  </div>
+</section>`,
+    llFaqHtml: (p.preguntas || []).filter((x) => x?.p && x?.r).map((x) => `<details data-llamada hidden><summary>${esc(x.p)}<span class="signo" aria-hidden="true"></span></summary>
+        <div class="r"><p>${esc(x.r)}</p></div></details>`).join("\n      "),
+  };
+}
+
+/** Los cupos de La Komu en la portada (18-dic, Rodrigo): cuando ya cerró el registro al bootcamp y la oferta sigue abierta, landing.js
+ *  pregunta a /api/oferta cuántos quedan y los pone arriba, con los botones hacia /unete/. Textos: oferta.portada. Sin oferta o sin textos, null. */
+export function portadaOferta(cfg, env) {
+  const pub = ofertaPublica(cfg, env), t = cfg.oferta?.portada;
+  if (!pub || !t) return null;
+  const txt = (k, d = "") => String(t[k] || d);
+  return { url: "/unete/", ceja: txt("ceja"), cupos: txt("cupos", "cupos disponibles"), cupo: txt("cupo", "cupo disponible"), boton: txt("boton", pub.boton), nota: txt("nota"),
+    aviso: txt("aviso"), aviso1: txt("aviso1"), avisoLlenos: txt("avisoLlenos"), avisoCuando: txt("avisoCuando"), barra: txt("barra"), llenos: pub.llenos,
+    // «6 de 30 cupos disponibles», junto al botón (18-dic, audio de Rodrigo de la 1:29 p. m.). {n} = los que quedan, {t} = el total
+    medidor: txt("medidor", "{n} de {t} cupos disponibles"), medidor1: txt("medidor1"), medidorDetalle: txt("medidorDetalle"), barraCupos: txt("barraCupos") };
+}
+
+export function ofertaCtx(cfg, env) {
+  // MIEMBROS_ACCESO_PRONTO: la zona de miembros abre después de la venta; los textos que hablan de entrar al toque usan su versión de oferta.pronto
+  const pronto = /^(1|si|sí|true)$/i.test(String(env?.MIEMBROS_ACCESO_PRONTO || "").trim()) ? cfg.oferta?.pronto || {} : null;
+  const o = { ...(cfg.oferta || {}), ...(pronto ? { ...(pronto.pasos ? { pasos: pronto.pasos } : {}), ...(pronto.listo ? { listo: { ...(cfg.oferta?.listo || {}), ...pronto.listo } } : {}) } : {}) };
+  const pub = ofertaPublica(cfg, env);
+  const ico = (i) => (i === "pablo" ? `<img src="/assets/img/logo-pablo.webp" alt="" width="34" height="34" loading="lazy" decoding="async">` : `<span aria-hidden="true">${ICONO_OFERTA[i] || "⭐"}</span>`);
+  const preguntas = (o.preguntas || []).filter((q) => !q.si || (q.si === "cuotas" && pub?.cuotas) || (q.si === "planes" && (pub?.planes || []).length > 1));
+  return {
+    ofertaJson: JSON.stringify(pub).replace(/</g, "\\u003c"),
+    ofNombre: o.nombre || "La Komu",
+    ofCeja: o.ceja || "",
+    ofTitulo: o.titulo || "Entra a La Komu",
+    ofBajada: o.bajada || "",
+    ofPrecio: o.precioTexto || "",
+    // el título de la pestaña y la vista previa del link (lo que muestra WhatsApp al pegarlo); los links de cuotas ponen los suyos
+    ofPrecioTitulo: o.precioTexto || "",
+    ofFrase: "por " + (o.precioTexto || ""),
+    ofAntes: o.antesTexto || "",
+    ofAhorro: o.ahorro || "",
+    ofPrecioNota: o.precioNota || "",
+    ofCupos: Math.max(1, Math.floor(Number(o.cupos) || 50)),
+    // la vista previa del link (WhatsApp, Instagram) dice los cupos que quedan según el tope (16-dic, Rodrigo): «Solo quedan 39 cupos»
+    ofCuposFrase: fraseCupos(o, env),
+    ofCierraTexto: o.cierraTexto || "",
+    ofBoton: o.boton || "Quiero entrar",
+    ofPago: o.pago || "",
+    ofValor: Number(o.valor) || 0,
+    ofMoneda: o.moneda || "USD",
+    ofIncluyeTitulo: o.incluyeTitulo || "Lo que incluye",
+    ofIncluyeHtml: (o.incluye || []).map((b) => `<li><i class="of-ico">${ico(b.icono)}</i><div><b>${esc(b.titulo)}</b><p>${esc(b.texto)}</p></div></li>`).join(""),
+    ofIncluyeN: (o.incluye || []).length,
+    ofDentroTitulo: o.dentroTitulo || "",
+    ofDentroTexto: o.dentroTexto || "",
+    ofPortadasHtml: (o.dentroPortadas || []).filter((x) => /^[A-Za-z0-9_-]+$/.test(x)).map((x) => `<li><img src="/assets/membresia/${x}-600.webp" alt="" width="600" height="296" loading="lazy" decoding="async"></li>`).join(""),
+    ofPasosTitulo: o.pasosTitulo || "",
+    ofPasosHtml: (o.pasos || []).map((p, i) => `<li><span class="of-n">${i + 1}</span><div><b>${esc(p.titulo)}</b><p>${esc(p.texto)}</p></div></li>`).join(""),
+    // «ver»: la pregunta es solo para el link de 1 pago ("pago") o solo para los de cuotas ("cuotas"); estas nacen ocultas y las muestra la página
+    ofPreguntasHtml: preguntas.map((q) => `<details${q.ver === "pago" || q.ver === "cuotas" ? ` data-ver="${q.ver}"${q.ver === "cuotas" ? " hidden" : ""}` : ""}><summary>${esc(q.p)}</summary><p>${esc(pronto && q.rPronto ? q.rPronto : q.r)}</p></details>`).join(""),
+    ofAntesTitulo: o.antes?.titulo || "", ofAntesTexto: o.antes?.texto || "",
+    ofCerradoTitulo: o.cerrado?.titulo || "", ofCerradoTexto: o.cerrado?.texto || "",
+    ofListoTitulo: o.listo?.titulo || "¡Listo!", ofListoTexto: o.listo?.texto || "",
+    ofListoPasos: (o.listo?.pasos || []).map((t) => `<li>${esc(t)}</li>`).join(""),
+    // sin botón cuando la zona de miembros todavía no abre (listo.boton vacío)
+    ofListoBotonHtml: o.listo?.boton === "" ? "" : `<div class="botones vip-botones"><a class="btn grande" href="/miembros/">${esc(o.listo?.boton || "Entrar")}</a></div>`,
+    ofListoFallo: o.listo?.fallo || "El pago no se completó",
+  };
+}
+
+/** Lo que gracias necesita del Pase VIP: solo las kasas con cobro (VIP_WHOP_<KASA>) y con «incluye». null = no se muestra. */
+export function vipGracias(cfg, env) {
+  const v = cfg.vip;
+  if (!v?.mostrar) return null;
+  const cobros = cobrosVip(Object.keys(v.kasas || {}), env);
+  const kasas = {};
+  for (const [id, k] of Object.entries(v.kasas || {})) {
+    const incluye = [].concat(k?.incluye || []).filter(Boolean);
+    if (incluye.length && cobros[id]) kasas[id] = { bajada: k.bajada || "", incluye, link: cobros[id].link };
+  }
+  if (!Object.keys(kasas).length) return null;
+  const hasta = Date.parse(v.hasta || cfg.sala?.cierreRegistro || "");
+  return { ceja: v.ceja, titulo: v.titulo, texto: v.texto, notas: v.notas || [], boton: v.boton, pago: v.pago, valor: v.valor, moneda: v.moneda, hasta: Number.isFinite(hasta) ? hasta : null, kasas };
 }
