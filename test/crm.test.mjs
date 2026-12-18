@@ -140,6 +140,11 @@ test("el panel trae la pestaña CRM y el script sabe pintarla", async () => {
     assert.match(js, /crm: pCrm/);
     assert.match(js, /\/api\/admin\/crm/);
     assert.match(js, /\/api\/admin\/crm\/historial/);
+    // 18-dic (Rodrigo): la ficha de la persona se abre en una ventana encima, y la vista «Casas y grupos» ya no está
+    assert.match(html, /<dialog[^>]*id="pf"/);
+    assert.match(js, /function abrirFicha\(/);
+    assert.doesNotMatch(js, /tr class=\\"ficha\\"/, "la tabla ya no se expande hacia abajo");
+    assert.doesNotMatch(html, /data-v(iew)?="cas"|data-go="cas"/);
   } finally { app.cerrar(); }
 });
 

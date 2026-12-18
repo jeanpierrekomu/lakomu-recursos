@@ -18,7 +18,6 @@
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-dash" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="9"/><rect x="13.5" y="3.5" width="7" height="5"/><rect x="13.5" y="11.5" width="7" height="9"/><rect x="3.5" y="15.5" width="7" height="5"/></g></symbol>
-  <symbol id="i-casa" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 9.5v10h13v-10"/><path d="M10 19.5v-5h4v5"/></g></symbol>
   <symbol id="i-gente" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="9" cy="8.5" r="3.2"/><path d="M3 19.5c.6-3.3 3-5 6-5s5.4 1.7 6 5"/><circle cx="16.8" cy="9.5" r="2.5"/><path d="M16.5 14.6c2.4.1 4.1 1.6 4.5 4.4"/></g></symbol>
   <symbol id="i-pin" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11Z"/><circle cx="12" cy="10" r="2.4"/></g></symbol>
   <symbol id="i-ojo" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></g></symbol>
@@ -55,7 +54,6 @@
       <p class="nl">Registros</p>
       <button class="nv" data-v="reg"><svg class="ic"><use href="#i-lista"/></svg><span>Registrados</span><em id="n-reg" hidden></em></button>
       <button class="nv" data-v="crm"><svg class="ic"><use href="#i-crm"/></svg><span>CRM</span><em class="al" id="n-crm" hidden></em></button>
-      <button class="nv" data-v="cas"><svg class="ic"><use href="#i-casa"/></svg><span>Casas y grupos</span><em class="al" id="n-cas" hidden></em></button>
       <button class="nv" data-v="qui"><svg class="ic"><use href="#i-gente"/></svg><span>Quiénes son</span></button>
       <p class="nl">Marketing</p>
       <button class="nv" data-v="fue"><svg class="ic"><use href="#i-pin"/></svg><span>De dónde llegan</span></button>
@@ -94,10 +92,10 @@
         <div class="strip" id="strip"></div>
       </div>
       <div class="g2">
-        <div class="card"><div class="ch"><h3>Grupos de WhatsApp</h3><small>desde el inicio</small><span class="sp"></span><button class="more" data-go="cas">Ver todo</button></div><div class="bars" id="r-gru"></div></div>
+        <div class="card"><div class="ch"><h3>Grupos de WhatsApp</h3><small>desde el inicio</small></div><div class="bars" id="r-gru"></div></div>
         <div class="card"><div class="ch"><h3>De dónde llegan</h3><span class="sp"></span><button class="more" data-go="fue">Ver todo</button></div><div class="bars" id="r-fue"></div></div>
       </div>
-      <div class="card"><div class="ch"><h3>Por casa</h3><span class="sp"></span><button class="more" data-go="cas">Ver las casas</button></div><div class="bars" id="r-cas"></div></div>
+      <div class="card"><div class="ch"><h3>Por kasa</h3><span class="sp"></span><button class="more" data-go="crm">Ver quién quedó en cada una</button></div><div class="bars" id="r-cas"></div></div>
     </section>
 
     <!-- Registrados: la lista de personas (el CRM) -->
@@ -163,17 +161,7 @@
         <p class="note" id="k-fuera" hidden></p>
         <datalist id="k-nombres"></datalist>
       </div>
-      <p class="note">Cada cambio se guarda solo y lo ve todo el equipo; si dos personas editan a la misma, se guarda lo de las dos. Quien ya pagó la membresía (en la web o como venta anotada en Miembros) sale como <b>Pagó</b> sin que nadie lo marque. Arriba salen primero las personas con la fecha vencida y las de hoy. <b>Toca hoy</b> son aquellas cuya fecha para volver a escribirles ya llegó; <b>Olvidados</b>, las que están en curso, sin fecha y sin moverse hace 3 días o más. Quien mueve primero a una persona queda a cargo; se cambia en su historial. La lista de personas sale de Brevo; el seguimiento se guarda en el servidor. <b>Descargar CSV</b> (arriba) baja lo que estás viendo, con estado, nota, responsable, calificación y pago; sin filtros, baja a todos. Son datos personales: no los compartas fuera del equipo.</p>
-    </section>
-
-    <!-- Casas y grupos -->
-    <section class="stack" data-view="cas" hidden>
-      <div class="kpis k3" id="c-kpis"></div>
-      <div class="card">
-        <div class="ch"><h3>Grupos de WhatsApp</h3><small>desde el inicio · un grupo aguanta 1.024 personas</small></div>
-        <div class="bars" id="c-gru"></div>
-        <p class="note">Cuando un grupo pasa del 90 % sale <b>casi lleno</b>; al llegar a 1.024, <b>lleno</b>: hay que crear otro grupo para esa casa y agregar su link en Dokploy (<span class="mono">WHATSAPP_GRUPOS_…</span>). Dentro de cada casa se llena primero el grupo 1; cuando llega a 1.000 personas, los nuevos pasan al grupo 2.</p>
-      </div>
+      <p class="note">Cada cambio se guarda solo y lo ve todo el equipo; si dos personas editan a la misma, se guarda lo de las dos. Quien ya pagó la membresía (en la web o como venta anotada en Miembros) sale como <b>Pagó</b> sin que nadie lo marque. Arriba salen primero las personas con la fecha vencida y las de hoy. <b>Toca hoy</b> son aquellas cuya fecha para volver a escribirles ya llegó; <b>Olvidados</b>, las que están en curso, sin fecha y sin moverse hace 3 días o más. Toca el nombre de una persona para abrir su ficha: su kasa, lo que respondió, lo que espera y su historial. Quien mueve primero a una persona queda a cargo; se cambia en su ficha. La lista de personas sale de Brevo; el seguimiento se guarda en el servidor. <b>Descargar CSV</b> (arriba) baja lo que estás viendo, con estado, nota, responsable, calificación y pago; sin filtros, baja a todos. Son datos personales: no los compartas fuera del equipo.</p>
     </section>
 
     <!-- Quiénes son -->
@@ -225,10 +213,14 @@
         </div>
         <div class="tw"><table class="tbl"><thead><tr><th>Día</th><th>Quién</th><th>Respuesta</th><th>Ocupación</th><th>Fuente</th></tr></thead><tbody id="e-rows"></tbody></table></div>
       </div>
-      <p class="note">Es la pregunta abierta del formulario. Las del bootcamp («qué esperas obtener») se guardaron sin nombre ni correo por pedido de Legal, no van a Brevo y se borran 30 días después del bootcamp: por eso no dicen de quién son. Las de quien pide su llamada 1 a 1 («qué te gustaría resolver») sí llevan el nombre: tócalo para abrir su ficha en el CRM. El CSV de esta vista trae solo las del bootcamp; las de la llamada salen en el CSV del CRM.</p>
+      <p class="note">Es la pregunta abierta del formulario. Las del bootcamp («qué esperas obtener») se guardaron sin nombre ni correo: el nombre que sale se emparejó por orden de registro (la última persona registrada con la última respuesta), así que puede no ser exacto. Las de quien pide su llamada 1 a 1 («qué te gustaría resolver») sí llevan su nombre de verdad. Toca un nombre para abrir su ficha. El CSV de esta vista trae solo las del bootcamp; las de la llamada salen en el CSV del CRM.</p>
     </section>
   </div></main>
 </div>
+<!-- la ficha de una persona: se abre encima, desde el CRM, Registrados y «Qué esperan» -->
+<dialog class="pf crm" id="pf" aria-labelledby="pf-n">
+  <div class="pf-in" id="pf-in"></div>
+</dialog>
 <div class="tip" id="tip" role="tooltip" hidden></div>
 </body>
 </html>
