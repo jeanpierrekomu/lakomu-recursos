@@ -1,0 +1,432 @@
+{
+  "_leeme": "Lo propio de la landing de La Komu. Las clases, las fotos y el video salen de lakomu-recursos/config/evento.json. Lo que se cambia desde la página (botón Editar) se guarda aparte, en ediciones.json, y se aplica encima de esto. Después de cambiar algo a mano: node construir.mjs",
+  "lema": "La comunidad de futuros millonarios del Perú",
+  "lemaCorto": "futuros millonarios del Perú",
+  "portada": {
+    "_nota": "La foto de la derecha. archivo: una foto de lakomu-recursos/pendientes/fotos (o de public/assets/img). Hoy es una de muestra hasta que Rodrigo mande la suya; al publicar sin permiso sale la ilustración.",
+    "archivo": "komu-grupo-jardin.webp",
+    "ancho": 1898,
+    "alto": 1067,
+    "alt": "Foto grupal de komunitarios en un jardín de noche, con la botarga de Pablo al centro",
+    "permiso": false,
+    "falta": "la foto de la gente que mande Rodrigo y el permiso para publicarla",
+    "pie": "Komunitarios encontrándose fuera de la pantalla",
+    "boton": "Conoce La Komu",
+    "boton2": "Ver el video de hoy",
+    "bajada": "Una comunidad de jóvenes ambiciosos que están construyendo su carrera, su negocio o su patrimonio"
+  },
+  "lakomu": {
+    "_nota": "La sección La Komu: qué es, cómo funciona (pilares), las kasas y todo lo que tiene (las clases salen de la membresía de lakomu-recursos).",
+    "titulo": "Qué es La Komu",
+    "pilares": [
+      [
+        "vivo",
+        "En vivo, cada semana",
+        "Clases de finanzas, inversiones y emprendimiento, con tus preguntas respondidas en el momento"
+      ],
+      [
+        "persona",
+        "También en persona",
+        "Empezamos hablando por el grupo y terminamos viéndonos en eventos, talleres y retiros"
+      ],
+      [
+        "juntos",
+        "Entre nosotros",
+        "No es un curso grabado. Es gente que se conoce, se junta y se ayuda"
+      ]
+    ],
+    "kasasTitulo": "Tres kasas, un mismo camino",
+    "kasasTexto": "Cada komunitario tiene su kasa: un grupo más chico, con gente que va por lo mismo que tú",
+    "kasas": {
+      "ahorrador": "Primero ordenas tu plata",
+      "emprendedor": "Después construyes algo tuyo",
+      "inversionista": "Y al final la haces crecer"
+    },
+    "clasesCeja": "Las clases",
+    "clasesTitulo": "Todo lo que tiene La Komu",
+    "ceja": "La Komu",
+    "texto": "Nos juntamos en vivo cada semana, nos vemos en persona y nos ayudamos entre nosotros",
+    "kasasCeja": "Las kasas",
+    "pilaresFotos": [
+      {
+        "archivo": "/assets/membresia/P12_chancho-1460.webp",
+        "alt": "Portada en pixel art de la clase en vivo Salvando al chancho",
+        "pos": "0 50%",
+        "permiso": true,
+        "zoom": 1.16
+      },
+      {
+        "archivo": "/assets/fotos/komu-terraza.jpg",
+        "alt": "Komunitarios reunidos de noche en una terraza",
+        "pos": "50% 40%",
+        "permiso": false
+      },
+      {
+        "archivo": "/assets/fotos/komu-local.jpg",
+        "alt": "Komunitarios juntos en un local",
+        "pos": "50% 45%",
+        "permiso": false
+      }
+    ]
+  },
+  "cupos": {
+    "_nota": "El avisito de arriba de la portada. Para quitarlo, deja chip vacío.",
+    "estado": "cerrados",
+    "chip": "Cupos cerrados"
+  },
+  "video": {
+    "_nota": "Arriba va el video de Rodrigo (sale de vsl en lakomu-recursos). Debajo, los Diarios: videos de komunitarios que se suben desde la página (Editar página → Agregar video) y se guardan en subidas/.",
+    "titulo": "Diarios de Futuros Millonarios",
+    "apoyo": "Historias reales de la komu, contadas por quienes las están viviendo",
+    "ceja": "Video diario"
+  },
+  "eventos": {
+    "ceja": "Lo que hicimos juntos",
+    "titulo": "Eventos de La Komu"
+  },
+  "horario": [
+    {
+      "id": "chancho",
+      "dia": 1,
+      "h": 19,
+      "min": 90,
+      "hora": "7:00 p. m.",
+      "nombre": "Salvando al Chancho",
+      "que": "Tus finanzas de todos los días, explicadas en vivo y con tus preguntas",
+      "img": "P12_chancho",
+      "color": "#FBA920",
+      "vivo": "",
+      "letrero": "right"
+    },
+    {
+      "id": "eventos",
+      "dia": 2,
+      "hora": "",
+      "nombre": "Eventos komunitarios",
+      "que": "Cada semana toca algo distinto: deep dive millonario, un taller o una exploración emprendedora",
+      "img": "P07_deepdive",
+      "color": "#B9BBDD",
+      "vivo": "",
+      "letrero": "left"
+    },
+    {
+      "id": "leo",
+      "dia": 3,
+      "hora": "",
+      "nombre": "Inversiones con Leo",
+      "que": "Una hora para entender las inversiones y preguntar lo que quieras",
+      "img": "P09_inversiones_leo",
+      "color": "#7FD1C3",
+      "vivo": "",
+      "letrero": "right"
+    },
+    {
+      "id": "camino",
+      "dia": 4,
+      "hora": "",
+      "nombre": "Camino al Millón",
+      "que": "El recorrido completo: finanzas, emprendimiento e inversiones de un futuro millonario",
+      "img": "P04_finanzas",
+      "color": "#F28B6B",
+      "vivo": "",
+      "letrero": "left"
+    }
+  ],
+  "_horario": "dia: 0 domingo … 6 sábado, hora de Lima. El lunes 7 pm del Chancho sale de la captura de Skool del 12-dic; las otras horas faltan. vivo = link de Zoom o Meet de la clase.",
+  "grabadas": [
+    {
+      "id": "chancho",
+      "nombre": "Salvando al Chancho",
+      "img": "P12_chancho",
+      "nota": "Los volúmenes 1 al 13 están en la carpeta 2025",
+      "lista": [
+        [
+          "34",
+          "Cómo elegir tu próxima tarjet…"
+        ],
+        [
+          "33",
+          "Viajando con Bajo Presupue…"
+        ],
+        [
+          "32",
+          "Trucos de marketing para ha…"
+        ],
+        [
+          "31",
+          "Las mejores tarjetas clásica…"
+        ],
+        [
+          "30",
+          "Cómo invertir en la IA"
+        ],
+        [
+          "29",
+          "El Costo de Independizarte"
+        ],
+        [
+          "28",
+          "Presupuestando tu Proyecto"
+        ],
+        [
+          "27",
+          "¿Ahorrar o Invertir?"
+        ],
+        [
+          "26",
+          "Cómo planifico mi jubilación"
+        ],
+        [
+          "25",
+          "¿Por qué las tasas están su…"
+        ],
+        [
+          "24",
+          "¿Cómo dejar de ganar sueld…"
+        ],
+        [
+          "23",
+          "Cómo ahorrar para tu primer…"
+        ],
+        [
+          "22",
+          "¿Se viene una recesión en P…"
+        ],
+        [
+          "21",
+          "Metas Financieras con Pablo!"
+        ],
+        [
+          "20",
+          "Aprende a usar a Pablo 2.0"
+        ],
+        [
+          "19",
+          "Comparación de mejores cu…"
+        ],
+        [
+          "18",
+          "Tarjetas Platinum"
+        ],
+        [
+          "17",
+          "Cómo organizar mi sueldo p…"
+        ],
+        [
+          "16",
+          "Alto Rendimiento Vs Plazo F…"
+        ],
+        [
+          "15",
+          "Neurofinanzas"
+        ],
+        [
+          "14",
+          "Cómo generar ingresos extras"
+        ]
+      ],
+      "total": 34
+    },
+    {
+      "id": "leo",
+      "nombre": "Inversiones con Leo",
+      "img": "P09_inversiones_leo",
+      "lista": [
+        [
+          "17",
+          "Analizando el crecimiento de BCP"
+        ],
+        [
+          "16",
+          "Gestión de Portafolio de ETF"
+        ],
+        [
+          "15",
+          "Reporte de Resultados de Temporada…"
+        ],
+        [
+          "14",
+          "Bienes Raíces en Bolsa (FIBRAS y REI…"
+        ],
+        [
+          "13",
+          "Interés compuesto"
+        ],
+        [
+          "12",
+          "Renta Fija de Bajo Riesgo"
+        ],
+        [
+          "11",
+          "Seguros de Vida: ¿Inversión o gasto?"
+        ],
+        [
+          "10",
+          "El para qué de tus inversiones"
+        ],
+        [
+          "9",
+          "Soles o Dólares - ¿Cuál es mejor?"
+        ],
+        [
+          "8",
+          "Encontremos nuestro número de Invers…"
+        ],
+        [
+          "7",
+          "¿Cómo engañar a tu cerebro para invert…"
+        ],
+        [
+          "6",
+          "¿Ahorrar en un banco o invertir en un b…"
+        ],
+        [
+          "5",
+          "¿Cómo evaluar una inversión?"
+        ],
+        [
+          "4",
+          "¿Cómo hacer un portafolio de inversion…"
+        ],
+        [
+          "3",
+          "¿Cómo crear una cuenta de inversiones?"
+        ],
+        [
+          "2",
+          "Estrategias para Emprendedores"
+        ],
+        [
+          "1",
+          "Tus ahorros se están pudriendo"
+        ]
+      ]
+    },
+    {
+      "id": "finanzas",
+      "nombre": "Camino al Millón · Finanzas",
+      "img": "P04_finanzas",
+      "lista": [
+        [
+          "0",
+          "Roadmap"
+        ],
+        [
+          "1",
+          "Ahorros"
+        ],
+        [
+          "2",
+          "Presupuesto"
+        ],
+        [
+          "3",
+          "Metas"
+        ],
+        [
+          "4",
+          "Deudas"
+        ]
+      ]
+    },
+    {
+      "id": "emprendimiento",
+      "nombre": "Camino al Millón · Emprendimiento",
+      "img": "P05_emprendimiento",
+      "lista": [
+        [
+          "5",
+          "Valor"
+        ],
+        [
+          "6",
+          "Audiencia"
+        ],
+        [
+          "7",
+          "Oferta"
+        ],
+        [
+          "8",
+          "Equipo"
+        ]
+      ]
+    },
+    {
+      "id": "inversiones",
+      "nombre": "Camino al Millón · Inversiones",
+      "img": "P06_inversiones_fm",
+      "lista": [
+        [
+          "9",
+          "Interés"
+        ],
+        [
+          "10",
+          "Bolsa"
+        ],
+        [
+          "11",
+          "Activos"
+        ],
+        [
+          "12",
+          "Portafolio"
+        ],
+        [
+          "+",
+          "Bonus: La clave"
+        ]
+      ]
+    }
+  ],
+  "_grabadas": "lista: [número, título, link]. Los títulos que terminan en … están cortados en la captura de Skool del 12-dic: hay que completarlos y poner el link de cada clase en el tercer campo.",
+  "directorio": {
+    "_nota": "No lleva datos reales de miembros: solo el equipo. Cada komunitario aparece cuando acepta salir en el directorio.",
+    "equipo": [
+      {
+        "nombre": "Rodrigo",
+        "rol": "Fundador de La Komu",
+        "letra": "R"
+      },
+      {
+        "nombre": "Leo",
+        "rol": "Inversiones con Leo",
+        "letra": "L"
+      },
+      {
+        "nombre": "Pablo",
+        "rol": "Tu IA financiera",
+        "img": "logo-pablo.webp"
+      }
+    ]
+  },
+  "avisoUrl": "https://lakomu.org/privacidad/",
+  "cifras": {
+    "_nota": "Las cifras de la portada salen solas de los datos: clases en vivo = horario, grabadas = suma de grabadas (total o largo de la lista), kasas = las 3 kasas. La última es fija.",
+    "vivo": "clases en vivo cada semana",
+    "grabadas": "clases grabadas para ver cuando quieras",
+    "kasas": "kasas para encontrar a tu gente",
+    "extra": [
+      "+40",
+      "komunitarios juntos en un solo encuentro"
+    ]
+  },
+  "cierre": {
+    "titulo": "¿Ya eres komunitario?",
+    "texto": "Tus clases en vivo, las grabadas y el directorio te esperan adentro",
+    "boton": "Iniciar sesión",
+    "pie": "¿Todavía no? Por ahora los cupos están cerrados. Si tienes dudas, escríbenos a"
+  },
+  "menu": {
+    "inicio": "Inicio",
+    "lakomu": "La Komu",
+    "eventos": "Eventos",
+    "video": "Video diario",
+    "login": "Iniciar sesión"
+  },
+  "diarios": {
+    "_nota": "Los videos subidos desde la página viven en ediciones.json (_videos). Acá se pueden dejar fijos: id → { archivo, poster, w, h, nombre, frase }",
+    "videos": {}
+  }
+}
