@@ -1,0 +1,1667 @@
+<!DOCTYPE html>
+<html lang="es-PE">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>La Bóveda de Tarjetas — La Komu</title>
+<meta name="description" content="La Bóveda de Tarjetas de La Komu: compara las tarjetas de crédito del Perú por lo que te dan y lo que te cuestan.">
+<script>
+  /* ======================================================
+     NOMBRE DE LA BÓVEDA: cámbialo SOLO acá.
+     Se usa en la pestaña, el título y el pie de la página.
+     ====================================================== */
+  const NOMBRE_BOVEDA = "La Bóveda de Tarjetas";
+  const MARCA = "La Komu";
+  document.title = NOMBRE_BOVEDA + " — " + MARCA;
+</script>
+<style>
+@font-face{font-family:"Special Elite";font-weight:400;font-display:swap;src:url(/assets/fonts/special-elite.woff2) format("woff2")}
+@font-face{font-family:"Outfit";font-weight:100 900;font-display:swap;src:url(/assets/fonts/outfit-var.woff2) format("woff2")}
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --gold: #FBA920;
+    --gold-dark: #a8690c;
+    --gold-light: #FFF7E6;
+    --vault: #101130;
+    --vault-2: #191A3E;
+    --vault-3: #24265A;
+    --cream: #FFF7E6;
+    --cream-soft: #B9BBDD;
+    --red: #c4422a;
+    --red-dark: #8e2a17;
+    --red-soft: #e9a191;
+    --green: #8db876;
+    --silver: #c0c0c8;
+    --platinum: #cfd6df;
+    --bronze: #c08858;
+    --shadow: rgba(0,0,0,0.4);
+  }
+  html, body {
+    background: radial-gradient(ellipse at top, #191A3E 0%, #101130 60%, #0b0c26 100%);
+    background-color: #101130;
+    color: var(--cream);
+    font-family: var(--X);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  body {
+    background-image:
+      radial-gradient(circle at 20% 30%, rgba(251,169,32, 0.06) 0%, transparent 40%),
+      radial-gradient(circle at 80% 70%, rgba(251,169,32, 0.04) 0%, transparent 40%),
+      radial-gradient(ellipse at top, #191A3E 0%, #101130 60%, #0b0c26 100%);
+  }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 24px 20px 60px; }
+  .mono { font-family: var(--X); }
+  button { font: inherit; color: inherit; }
+  a { color: var(--gold-light); }
+  [hidden] { display: none !important; }
+
+  /* ========== HEADER (BÓVEDA) ========== */
+  .vault-header {
+    position: relative;
+    padding: 32px 20px 44px;
+    text-align: center;
+    border-bottom: 2px solid var(--gold-dark);
+    margin-bottom: 40px;
+  }
+  .vault-svg-container { width: 100%; max-width: 420px; margin: 0 auto 20px; }
+  .vault-svg { width: 100%; height: auto; display: block; }
+  .komu-brand-row { display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 12px; }
+  .komu-brand-logo { width: 36px; height: 36px; object-fit: contain; filter: drop-shadow(0 2px 6px rgba(251,169,32, 0.6)); }
+  .header-eyebrow {
+    color: var(--gold);
+    font-family: var(--X);
+    font-size: 11px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    opacity: 0.85;
+  }
+  h1 {
+    font-size: clamp(28px, 6vw, 48px);
+    color: var(--gold-light);
+    text-shadow: 0 2px 8px var(--shadow), 0 0 24px rgba(251,169,32,0.25);
+    letter-spacing: 1px;
+    margin-bottom: 12px;
+    font-weight: normal;
+    font-style: italic;
+  }
+  .header-sub {
+    color: var(--cream-soft);
+    font-size: 12px;
+    font-family: var(--X);
+    letter-spacing: 2px;
+    opacity: 0.75;
+    text-transform: uppercase;
+  }
+  .filigree { height: 18px; margin: 16px auto 0; opacity: 0.6; max-width: 360px; display: block; }
+
+  /* ========== INTRO ========== */
+  .intro {
+    background: rgba(25,26,62, 0.6);
+    border: 1px solid rgba(251,169,32, 0.2);
+    border-radius: 8px;
+    padding: 28px 24px;
+    margin-bottom: 40px;
+    font-size: 16px;
+    line-height: 1.7;
+  }
+  .intro p { margin-bottom: 14px; }
+  .intro p:last-child { margin-bottom: 0; }
+  .intro .seal {
+    display: inline;
+    color: var(--gold-light);
+    font-style: italic;
+    border-bottom: 1px solid var(--gold-dark);
+    padding-bottom: 1px;
+  }
+  .intro .cita {
+    display: block;
+    margin-top: 6px;
+    font-family: var(--X);
+    font-size: 11px;
+    letter-spacing: 0.5px;
+    color: var(--cream-soft);
+    opacity: 0.65;
+    line-height: 1.5;
+  }
+  .btn-empezar { margin-top: 6px; }
+
+  /* ========== SECCIONES ========== */
+  .section-head { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+  .section-head h2 { color: var(--gold-light); font-size: 24px; font-weight: normal; font-style: italic; line-height: 1.2; }
+  .section-sub { color: var(--cream-soft); font-size: 14px; opacity: 0.8; margin-bottom: 22px; line-height: 1.6; }
+
+  /* ========== CUESTIONARIO ========== */
+  .quiz {
+    background: linear-gradient(180deg, var(--vault-2) 0%, var(--vault-3) 100%);
+    border: 2px solid var(--gold);
+    border-radius: 12px;
+    padding: 30px 24px 24px;
+    margin-bottom: 48px;
+    box-shadow: 0 12px 32px var(--shadow);
+    scroll-margin-top: 12px;
+  }
+  .progress { height: 6px; background: rgba(8,9,28, 0.6); border-radius: 3px; overflow: hidden; border: 1px solid rgba(251,169,32,0.2); }
+  .progress-bar { height: 100%; width: 0; background: linear-gradient(90deg, var(--gold-dark), var(--gold-light)); transition: width 0.3s ease; }
+  .q-count { font-family: var(--X); font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: var(--gold); margin: 10px 0 18px; opacity: 0.85; }
+  .q-title { color: var(--cream); font-size: 22px; line-height: 1.3; margin-bottom: 6px; font-weight: normal; }
+  .q-help { color: var(--cream-soft); font-size: 14px; opacity: 0.75; margin-bottom: 18px; line-height: 1.55; }
+  .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .opt {
+    background: var(--vault);
+    border: 1px solid var(--gold-dark);
+    border-radius: 8px;
+    padding: 15px 16px;
+    font-family: var(--X);
+    font-size: 16px;
+    color: var(--cream);
+    text-align: left;
+    cursor: pointer;
+    min-height: 54px;
+    transition: border-color 0.15s ease, background 0.15s ease, transform 0.1s ease;
+  }
+  .opt:hover { border-color: var(--gold); background: #101130; }
+  .opt:focus-visible { outline: 2px solid var(--gold-light); outline-offset: 2px; }
+  .opt:active { transform: scale(0.99); }
+  .opt[aria-pressed="true"] {
+    background: linear-gradient(180deg, var(--gold-light) 0%, var(--gold) 55%, var(--gold-dark) 100%);
+    color: var(--vault);
+    border-color: var(--gold-light);
+    font-weight: bold;
+  }
+  .quiz-nav { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 20px; min-height: 40px; }
+  .link-btn {
+    background: none; border: none; cursor: pointer;
+    color: var(--cream-soft);
+    font-family: var(--X);
+    font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase;
+    padding: 10px 4px; opacity: 0.8;
+  }
+  .link-btn:hover { color: var(--gold-light); opacity: 1; }
+  .privacy-note { font-family: var(--X); font-size: 11px; color: var(--cream-soft); opacity: 0.6; margin-top: 16px; line-height: 1.5; letter-spacing: 0.3px; }
+
+  /* ========== BOTONES ========== */
+  .btn-gold {
+    display: inline-block;
+    background: linear-gradient(180deg, var(--gold-light) 0%, var(--gold) 50%, var(--gold-dark) 100%);
+    color: var(--vault);
+    text-decoration: none;
+    padding: 13px 22px;
+    border-radius: 6px;
+    font-family: var(--X);
+    font-size: 12px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    font-weight: bold;
+    border: 1px solid var(--gold-dark);
+    box-shadow: 0 4px 12px rgba(251,169,32, 0.3);
+    cursor: pointer;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  .btn-gold:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(251,169,32, 0.5); }
+  .btn-ghost {
+    display: inline-block;
+    background: transparent;
+    color: var(--gold-light);
+    border: 1px solid var(--gold-dark);
+    border-radius: 6px;
+    padding: 12px 18px;
+    font-family: var(--X);
+    font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase;
+    cursor: pointer; text-decoration: none;
+  }
+  .btn-ghost:hover { border-color: var(--gold); background: rgba(251,169,32,0.08); }
+
+  /* ========== RESULTADOS ========== */
+  .results { margin-bottom: 56px; scroll-margin-top: 12px; }
+  .answers { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+  .answer-chip {
+    font-family: var(--X); font-size: 11px; letter-spacing: 0.5px;
+    color: var(--cream-soft); background: rgba(8,9,28,0.5);
+    border: 1px solid rgba(251,169,32,0.25); border-radius: 999px; padding: 5px 10px;
+  }
+  .summary {
+    background: rgba(8,9,28, 0.5);
+    border: 1px solid var(--gold);
+    border-radius: 8px;
+    padding: 18px 18px;
+    margin-bottom: 16px;
+    line-height: 1.65;
+    font-size: 15px;
+  }
+  .summary strong { color: var(--gold-light); }
+  .tip {
+    background: rgba(251,169,32, 0.08);
+    border-left: 3px solid var(--gold);
+    padding: 12px 16px;
+    margin-bottom: 12px;
+    font-size: 14px;
+    color: var(--cream-soft);
+    line-height: 1.6;
+  }
+  .tip strong { color: var(--gold-light); }
+  .tip.warn { background: rgba(196, 66, 42, 0.12); border-left-color: var(--red); }
+  .how { margin: 6px 0 26px; font-size: 13px; color: var(--cream-soft); }
+  .how summary { cursor: pointer; font-family: var(--X); font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--gold); padding: 6px 0; }
+  .how p { line-height: 1.6; margin-top: 8px; opacity: 0.85; }
+  .more-wrap { text-align: center; margin: 8px 0 0; }
+  .results-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+
+  /* ========== TARJETA (card) ========== */
+  .card {
+    background: linear-gradient(180deg, var(--vault-2) 0%, var(--vault-3) 100%);
+    border: 1px solid rgba(251,169,32, 0.3);
+    border-radius: 12px;
+    padding: 24px 22px;
+    margin-bottom: 22px;
+    box-shadow: 0 8px 24px var(--shadow);
+    position: relative;
+    overflow: hidden;
+  }
+  .card.top { border: 2px solid var(--gold); box-shadow: 0 12px 32px var(--shadow), 0 0 0 1px rgba(251,169,32, 0.2); }
+  .card.top::after {
+    content: ""; position: absolute; top: 0; right: 0; width: 90px; height: 90px;
+    background: radial-gradient(circle at top right, rgba(251,169,32, 0.28) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .card.compact { padding: 20px 18px; margin-bottom: 0; }
+  .card-header { display: flex; align-items: flex-start; gap: 16px; margin-bottom: 14px; }
+  .medal {
+    width: 56px; height: 56px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    font-size: 24px; font-weight: bold; color: var(--vault);
+    box-shadow: 0 4px 12px var(--shadow);
+  }
+  .medal-1 { background: radial-gradient(circle at 30% 30%, #FBA920 0%, var(--gold) 50%, var(--gold-dark) 100%); border: 3px double #FFF7E6; }
+  .medal-2 { background: radial-gradient(circle at 30% 30%, #e8e8f0 0%, var(--silver) 50%, #8b8b95 100%); border: 3px double #f0f0f5; }
+  .medal-3 { background: radial-gradient(circle at 30% 30%, #e8b890 0%, var(--bronze) 50%, #8b5c3a 100%); border: 3px double #f0d0b0; }
+  .medal-n { background: linear-gradient(135deg, var(--vault-3) 0%, var(--vault-2) 100%); border: 2px solid var(--gold-dark); color: var(--gold); font-size: 20px; font-family: var(--X); }
+  .card-title-wrap { flex: 1; min-width: 0; }
+  .card-bank { color: var(--gold); font-family: var(--X); font-size: 11px; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 3px; opacity: 0.9; }
+  .card-title { color: var(--gold-light); font-size: 22px; font-style: italic; font-weight: normal; line-height: 1.2; margin-bottom: 8px; overflow-wrap: anywhere; }
+  .compact .card-title { font-size: 19px; }
+  .badges { display: flex; flex-wrap: wrap; gap: 6px; }
+  .badge {
+    display: inline-block; font-family: var(--X); font-size: 10px; letter-spacing: 1px;
+    text-transform: uppercase; padding: 4px 8px; border-radius: 3px; line-height: 1.3;
+    border: 1px solid rgba(251,169,32,0.4); color: var(--cream-soft); background: rgba(8,9,28,0.45);
+  }
+  .badge.cat-clasica { border-color: #B9BBDD; color: #F5E6C8; }
+  .badge.cat-gold { border-color: var(--gold); color: var(--gold-light); background: rgba(251,169,32,0.12); }
+  .badge.cat-platinum { border-color: var(--platinum); color: #eef2f6; background: rgba(207,214,223,0.1); }
+  .badge.warn { background: var(--red-dark); border-color: var(--red); color: #ffe; }
+  .badge.ok { border-color: #5f8a4c; color: #c9e3b9; }
+  .porque {
+    color: var(--gold-light); font-style: italic; font-size: 15px; line-height: 1.55;
+    margin-bottom: 14px; padding-left: 22px; position: relative;
+  }
+  .porque::before { content: "•"; position: absolute; left: 0; top: 0; color: var(--gold); font-style: normal; }
+  .specs {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 12px 14px;
+    margin-bottom: 14px;
+    padding: 14px;
+    background: rgba(8,9,28, 0.5);
+    border: 1px solid rgba(251,169,32, 0.2);
+    border-radius: 6px;
+  }
+  .spec-label { color: var(--gold); font-family: var(--X); font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 4px; opacity: 0.85; }
+  .spec-value { color: var(--cream); font-size: 14px; font-weight: bold; line-height: 1.45; overflow-wrap: anywhere; }
+  .spec-value.tasa { color: var(--gold-light); font-family: var(--X); font-size: 15px; }
+  .spec-value.muted { color: var(--cream-soft); font-weight: normal; font-style: italic; opacity: 0.85; }
+  .spec-note { display: block; font-weight: normal; font-size: 12px; color: var(--cream-soft); opacity: 0.8; margin-top: 3px; font-family: var(--X); font-style: italic; }
+  .condicion {
+    background: rgba(251,169,32, 0.08);
+    border-left: 3px solid var(--gold);
+    padding: 11px 14px;
+    margin-bottom: 14px;
+    font-size: 14px;
+    color: var(--cream-soft);
+    line-height: 1.6;
+  }
+  .condicion strong { color: var(--gold-light); }
+  .ojo { list-style: none; margin-bottom: 14px; }
+  .ojo li { font-size: 13.5px; line-height: 1.55; color: var(--red-soft); padding-left: 20px; position: relative; margin-bottom: 5px; }
+  .ojo li::before { content: "⚠"; position: absolute; left: 0; top: 0; }
+  .ojo li.personal { color: #ffb4a3; font-weight: bold; }
+  .mas { margin-bottom: 16px; }
+  .mas summary {
+    cursor: pointer; font-family: var(--X); font-size: 11px; letter-spacing: 1.5px;
+    text-transform: uppercase; color: var(--gold); padding: 6px 0; list-style-position: inside;
+  }
+  .mas dl { margin-top: 8px; display: grid; grid-template-columns: 1fr; gap: 8px; }
+  .mas dt { font-family: var(--X); font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--gold); opacity: 0.8; }
+  .mas dd { font-size: 14px; line-height: 1.55; color: var(--cream-soft); margin-bottom: 4px; overflow-wrap: anywhere; }
+  .card-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+
+  /* ========== BÓVEDA COMPLETA ========== */
+  .vault-section { margin-bottom: 48px; scroll-margin-top: 12px; }
+  .filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .chip {
+    background: var(--vault); border: 1px solid var(--gold-dark); color: var(--cream);
+    border-radius: 999px; padding: 9px 16px; cursor: pointer;
+    font-family: var(--X); font-size: 12px; letter-spacing: 1px; text-transform: uppercase;
+  }
+  .chip .n { opacity: 0.6; margin-left: 4px; }
+  .chip:hover { border-color: var(--gold); }
+  .chip[aria-pressed="true"] { background: linear-gradient(180deg, var(--gold-light) 0%, var(--gold) 60%, var(--gold-dark) 100%); color: var(--vault); font-weight: bold; border-color: var(--gold-light); }
+  .chip[aria-pressed="true"] .n { opacity: 0.75; }
+  .vault-tools { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .vault-count { font-family: var(--X); font-size: 12px; letter-spacing: 1px; color: var(--cream-soft); opacity: 0.8; }
+  .sort-label { font-family: var(--X); font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--gold); display: flex; align-items: center; gap: 8px; }
+  .sort-label select {
+    background: var(--vault); color: var(--cream); border: 1px solid var(--gold-dark); border-radius: 6px;
+    padding: 9px 10px; font-family: var(--X); font-size: 14px; text-transform: none; letter-spacing: 0;
+  }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 18px; }
+  .error-box { background: rgba(196,66,42,0.15); border: 1px solid var(--red); border-radius: 8px; padding: 14px 16px; margin-bottom: 18px; color: #ffd2c6; font-size: 14px; line-height: 1.6; }
+
+  /* ========== FUENTES / PIE ========== */
+  .fuentes {
+    background: rgba(25,26,62, 0.6);
+    border: 1px solid rgba(251,169,32, 0.2);
+    border-radius: 8px;
+    padding: 24px 22px;
+    font-size: 14px;
+    line-height: 1.65;
+    color: var(--cream-soft);
+  }
+  .fuentes h2 { color: var(--gold-light); font-size: 20px; font-style: italic; font-weight: normal; margin-bottom: 12px; }
+  .fuentes ul { list-style: none; margin-bottom: 14px; }
+  .fuentes li { margin-bottom: 10px; padding-left: 16px; position: relative; }
+  .fuentes li::before { content: "·"; position: absolute; left: 4px; color: var(--gold); font-weight: bold; }
+  .fuentes strong { color: var(--cream); }
+  .fuentes .aviso { color: var(--cream); font-style: italic; border-top: 1px dashed rgba(251,169,32,0.25); padding-top: 12px; margin-top: 4px; }
+  .footer {
+    text-align: center; margin-top: 40px; padding-top: 24px;
+    border-top: 1px solid rgba(251,169,32, 0.2);
+    color: var(--cream-soft); opacity: 0.5; font-size: 12px;
+    font-family: var(--X); letter-spacing: 2px; text-transform: uppercase;
+  }
+
+  /* ========== RESPONSIVE ========== */
+  @media (max-width: 640px) {
+    .wrap { padding: 16px 16px 40px; }
+    .vault-header { padding: 18px 4px 30px; margin-bottom: 28px; }
+    .intro { padding: 20px 16px; font-size: 15px; }
+    .quiz { padding: 22px 16px 18px; }
+    .q-title { font-size: 20px; }
+    .opts { grid-template-columns: 1fr; }
+    .opts.many { grid-template-columns: 1fr 1fr; }
+    .opts.many .opt { font-size: 15px; padding: 13px 12px; }
+    .card { padding: 20px 16px; }
+    .card-title { font-size: 19px; }
+    .medal { width: 46px; height: 46px; font-size: 20px; }
+    .specs { grid-template-columns: 1fr 1fr; padding: 12px; gap: 12px 10px; }
+    .grid { grid-template-columns: 1fr; }
+    .fuentes { padding: 20px 16px; }
+    .section-head h2 { font-size: 21px; }
+    .header-eyebrow { letter-spacing: 2px; font-size: 10px; }
+  }
+  @media (max-width: 360px) {
+    .specs { grid-template-columns: 1fr; }
+  }
+
+/* ===== tema lakomu.org (mismo sistema que la landing) ===== */
+:root{--noche:#101130;--noche2:#191A3E;--beige:#F5E6C8;--crema:#FFF7E6;--oro:#FBA920;--lav:#B9BBDD;--linea-o:rgba(255,247,230,.2);--linea-c:rgba(16,17,48,.2);--T:"Special Elite","Courier New",monospace;--X:"Outfit",system-ui,sans-serif}
+html,body{background:var(--noche)!important;background-image:none!important;color:var(--crema);font-family:var(--X)!important;font-weight:300;-webkit-font-smoothing:antialiased}
+body{margin:0}
+h1,h2,h3{font-family:var(--X)!important;font-weight:700!important;font-style:normal!important;letter-spacing:-.025em;line-height:1.08;text-wrap:balance}
+strong,b{font-weight:600}
+a{color:var(--oro)}
+:focus-visible{outline:2px solid var(--oro);outline-offset:3px}
+.salto{position:absolute;left:16px;top:-60px;z-index:50;background:var(--oro);color:var(--noche);padding:10px 16px;font-weight:500;text-decoration:none}
+.salto:focus{top:12px}
+.lk-barra{border-bottom:1px solid var(--linea-o);background:var(--noche)}
+.lk-barra .in{max-width:1160px;margin:0 auto;height:72px;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 24px}
+.lk-marca{font:400 22px/1 var(--T);letter-spacing:.16em;color:var(--crema);text-decoration:none;white-space:nowrap}
+.lk-barra .der{font:400 13px/1.3 var(--X);letter-spacing:.06em;color:var(--lav);text-align:right}
+.lk-hero{position:relative;overflow:hidden;background:var(--noche);color:var(--crema);border-bottom:1px solid var(--linea-o)}
+.lk-hero .in{position:relative;z-index:1;max-width:1160px;margin:0 auto;padding:72px 24px 80px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:40px;align-items:center}
+.lk-ceja{display:inline-flex;align-items:center;gap:12px;font:500 12px/1.4 var(--X);letter-spacing:.22em;text-transform:uppercase;color:var(--crema)}
+.lk-ceja::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--oro);flex:none}
+.lk-hero h1{font-size:clamp(34px,4.6vw,58px)!important;color:var(--crema)!important;margin:22px 0 0!important;max-width:16ch}
+.lk-hero h1 .oro{color:var(--oro)}
+.lk-hero .sub{margin-top:16px;font-size:19px;line-height:1.5;color:var(--lav);max-width:44ch;opacity:1}
+.lk-hero img{width:100%;height:auto;display:block;border-radius:2px;image-rendering:pixelated}
+.lk-btn{display:inline-flex;align-items:center;justify-content:center;font:500 15px/1.1 var(--X);letter-spacing:.05em;color:var(--noche)!important;background:var(--oro);padding:17px 30px;min-height:52px;border:0;border-radius:2px;text-decoration:none;margin-top:28px;box-shadow:0 4px 0 #a8690c}
+.lk-btn:hover{background:#ffbb45}
+@media(max-width:860px){.lk-hero .in{grid-template-columns:minmax(0,1fr);padding:40px 20px 48px;gap:28px}.lk-hero img{order:-1}}
+.lk-pie{background:var(--noche);color:var(--lav);padding:64px 0 40px;border-top:1px solid var(--linea-o);margin-top:72px}
+.lk-pie .in{max-width:1160px;margin:0 auto;padding:0 24px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:24px}
+.lk-pie p{margin:10px 0 0;font-size:15px}
+.lk-pie ul{list-style:none;margin:0;padding:0;display:grid;gap:10px;font-size:15px}
+.lk-pie a{color:var(--lav);text-decoration:none;border-bottom:1px solid transparent}
+.lk-pie a:hover{color:var(--crema);border-bottom-color:var(--oro)}
+.lk-legal{max-width:1160px;margin:44px auto 0;padding:20px 24px 0;border-top:1px solid var(--linea-o);font-size:13px;line-height:1.5}
+.btn-gold{background:var(--oro)!important;color:var(--noche)!important;font:500 15px/1.1 var(--X)!important;letter-spacing:.05em!important;text-transform:none!important;border-radius:2px!important;box-shadow:0 4px 0 #a8690c!important;padding:15px 24px!important;border:0!important}
+.btn-gold:hover{background:#ffbb45!important}
+.btn-ghost,.link-btn{font-family:var(--X)!important;text-transform:none!important;letter-spacing:.03em!important;border-radius:2px!important}
+.btn-ghost{border:1px solid var(--linea-o)!important;color:var(--crema)!important;background:transparent!important}
+.medal,.num{font-family:var(--T)!important}.spec-value{font-family:var(--X)!important;font-weight:600}
+.card,.quiz,.opt,.chip,.badge,.intro,.fuentes,.tip,.summary,.cap,.vid,.group{border-radius:2px!important}
+/* secciones claras: alternan beige como en la landing */
+.lk-cla{background:var(--beige)!important;color:var(--noche)!important;border:0!important;border-radius:2px!important;box-shadow:none!important}
+.lk-cla p,.lk-cla li,.lk-cla strong,.lk-cla h2,.lk-cla h3{color:var(--noche)!important}
+.lk-cla a{color:var(--noche)!important;text-decoration-color:var(--oro)}
+.lk-cla .seal{color:var(--noche)!important;border-bottom:0!important;background:linear-gradient(transparent 58%,rgba(251,169,32,.55) 58%)}
+.lk-cla .cita,.lk-cla .aviso{color:#3c3e6b!important}
+</style>
+</head>
+<body>
+<a class="salto" href="#contenido">Saltar al contenido</a>
+<header class="lk-barra"><div class="in"><a class="lk-marca" href="/" aria-label="La Komu, ir a la portada">LA KOMU</a><span class="der">Bóveda de tarjetas</span></div></header>
+<section class="lk-hero" aria-labelledby="titulo"><div class="in">
+  <div><span class="lk-ceja">Recurso exclusivo · La Komu</span>
+  <h1 id="titulo">La Bóveda de <span class="oro">Tarjetas</span></h1>
+  <p class="sub" id="headerSub">Tarjetas de crédito en el Perú: compáralas por lo que te dan y lo que te cuestan</p><a class="lk-btn" href="#cuestionario">Encuentra la tuya</a></div>
+  <img src="/assets/img/hero-1024.webp" srcset="/assets/img/hero-640.webp 640w, /assets/img/hero-1024.webp 1024w" sizes="(max-width: 860px) 100vw, 560px" alt="Ilustración en pixel art de La Komu de noche: casas con luces cálidas y dos personajes que se pasan una moneda" width="1024" height="683">
+</div></section>
+<div class="wrap" id="contenido">
+
+  <!-- ============ HEADER BÓVEDA ============ -->
+  
+
+  <!-- ============ INTRO ============ -->
+  <section class="intro lk-cla">
+    <p>la mayoría saca la primera tarjeta que le ofrece su banco. y justo ahí empieza a pagar de más.</p>
+    <p>solo en las gold, la que te ofrece tu banco puede cobrar hasta <span class="seal">136 % de TCEA</span>, cuando la mejor anda en <span class="seal">63 %</span>. misma categoría, más del doble.
+      <span class="cita">BCP Visa Oro LATAM Pass: 136,50 % máx · Banco GNB Visa Oro: 62,99 % máx · Retasas SBS, corte 6-oct-2026</span></p>
+    <p>con la membresía pasa lo mismo: Interbank te la perdona con una sola compra al mes, sin mínimo; Falabella te pide S/ 250 todos los meses para no cobrarte S/ 190.
+      <span class="cita">Interbank Visa Oro y CMR Visa Platinum · webs oficiales, corte 6-oct-2026</span></p>
+    <p>acá están las <strong id="totalIntro">—</strong> tarjetas que revisamos, con sus números oficiales. responde 6 preguntas y te digo a cuáles puedes aplicar y cuál te calza mejor. <span class="seal">no te pido nombre, correo ni teléfono</span>: todo se calcula en tu navegador y no se guarda nada.</p>
+    <p class="btn-empezar"><a class="btn-gold" href="#cuestionario">empezar</a></p>
+  </section>
+
+  <!-- ============ CUESTIONARIO ============ -->
+  <section class="quiz" id="cuestionario" aria-labelledby="quizTitle">
+    <div class="section-head"><h2 id="quizTitle">¿cuál te calza a ti?</h2></div>
+    <div class="progress" aria-hidden="true"><div class="progress-bar" id="progressBar"></div></div>
+    <div class="q-count" id="qCount">pregunta 1 de 6</div>
+    <div id="qStage" aria-live="polite"></div>
+    <div class="quiz-nav">
+      <button type="button" class="link-btn" id="btnBack">atrás</button>
+      <button type="button" class="link-btn" id="btnSkip" hidden>saltar y ver resultados</button>
+    </div>
+    <p class="privacy-note">nada de lo que marques sale de tu navegador. si recargas la página, se borra.</p>
+  </section>
+
+  <!-- ============ RESULTADOS ============ -->
+  <section class="results" id="resultados" hidden aria-labelledby="resTitle">
+    <div class="section-head"><h2 id="resTitle">tus tarjetas</h2></div>
+    <div class="answers" id="answerChips"></div>
+    <div class="summary" id="resSummary"></div>
+    <div id="resTips"></div>
+    <details class="how">
+      <summary>¿cómo las ordeno?</summary>
+      <p>sumo tres cosas, con un peso que cambia según tus respuestas: <strong>(1) la TCEA</strong> (la más alta que publica la fuente para esa tarjeta), <strong>(2) la membresía que pagarías</strong> con el gasto mensual que marcaste, y <strong>(3) lo que te devuelve</strong>: el % en efectivo cuando el banco publica cuánto vale su punto, o las millas por dólar.</p>
+      <p>si vas a dejar saldo o pides «lo más barato», manda la TCEA. si pides viajes, mandan las millas y los beneficios de viaje. si no quieres membresía, manda la membresía. ningún programa de millas publica cuánto vale su milla en soles, así que no las convierto a plata. las membresías en dólares sin equivalente en soles las ordeno con un tipo de cambio de S/ 3,50, solo para comparar.</p>
+      <p>el filtro de ingreso es duro: si el banco pide más de lo que ganas, la tarjeta no sale acá (sí abajo, en la bóveda completa).</p>
+    </details>
+    <div id="resList"></div>
+    <div class="more-wrap"><button type="button" class="btn-ghost" id="btnMore" hidden></button></div>
+    <div class="results-actions">
+      <button type="button" class="btn-ghost" id="btnRedo">cambiar mis respuestas</button>
+      <a class="btn-ghost" href="#boveda">ver la bóveda completa</a>
+    </div>
+  </section>
+
+  <!-- ============ BÓVEDA COMPLETA ============ -->
+  <section class="vault-section" id="boveda" aria-labelledby="vaultTitle">
+    <div class="section-head"><h2 id="vaultTitle">la bóveda completa</h2></div>
+    <p class="section-sub">todas las tarjetas, califiques o no. filtra por categoría y ordénalas como quieras.</p>
+    <div id="dataErrors"></div>
+    <div class="filters" id="filters" role="group" aria-label="Filtrar por categoría"></div>
+    <div class="condicion" id="catNota"></div>
+    <div class="vault-tools">
+      <span class="vault-count" id="vaultCount"></span>
+      <label class="sort-label">ordenar
+        <select id="sortSel">
+          <option value="tcea">TCEA más baja</option>
+          <option value="membresia">membresía más baja</option>
+          <option value="ingreso">ingreso mínimo más bajo</option>
+          <option value="banco">banco (A–Z)</option>
+        </select>
+      </label>
+    </div>
+    <div class="grid" id="vaultGrid"></div>
+  </section>
+
+  <!-- ============ FUENTES ============ -->
+  <section class="fuentes lk-cla" aria-labelledby="fuentesTitle">
+    <h2 id="fuentesTitle">de dónde sale cada número</h2>
+    <ul id="fuentesList"></ul>
+    <p>las TCEA de las <strong>clásicas</strong> (consumo de S/ 1.000) y de las <strong>gold</strong> (consumo de S/ 2.000) se calcularon con montos distintos en la SBS: <strong>no se comparan directo</strong>. las de platinum son las máximas que reportaba la fuente en agosto 2026.</p>
+    <p>donde dice «no publicado», el banco no lo publica en su web, tarifario u hoja resumen, o la fuente no lo tenía. no rellenamos nada a ojo.</p>
+    <p class="aviso">no es una recomendación personalizada; haz tu propia investigación antes de sacar una tarjeta. las condiciones cambian: confirma todo en la web del banco antes de firmar.</p>
+  </section>
+
+  <div class="footer" id="footer" hidden></div>
+</div>
+<footer class="lk-pie"><div class="in">
+  <div><a class="lk-marca" href="/">LA KOMU</a><p>La comunidad de educación financiera para peruanos</p></div>
+  <ul><li><a href="/">lakomu.org</a></li><li><a href="/privacidad/">Aviso de privacidad</a></li><li>team@lakomu.org</li></ul>
+</div><p class="lk-legal">KOMU AI E.I.R.L. · RUC 20616368185 · Recurso exclusivo para miembros de La Komu · Dudas a team@lakomu.org</p></footer>
+
+<!-- =====================================================================
+     BASE DE DATOS
+     Tres bloques JSON, uno por categoría. Cada uno se puede reemplazar
+     sin tocar el resto de la página. Campos explicados en README.md.
+     ===================================================================== -->
+
+<!-- ===== CLÁSICA · corte 20-sep-2026 (carrusel #294) ===== -->
+<script type="application/json" id="data-clasica">
+{
+  "categoria": "clasica",
+  "etiqueta": "Clásica",
+  "corte": "20-sep-2026",
+  "estado": null,
+  "fuente": "Retasas SBS (Lima, tarjeta de crédito clásica – revolvente, consumo de S/ 1.000 a 12 meses, actualizado al 20-sep-2026) + tarifario, hoja resumen o web de cada emisor. Es la base del carrusel #294 (21-sep-2026).",
+  "tcea_base": "consumo de S/ 1.000 a 12 meses",
+  "tarjetas": [
+    {
+      "id": "clas-interbank-visa-clasica", "banco": "Interbank", "banco_id": "interbank", "nombre": "Visa Clásica",
+      "tcea_prom": 98.72, "tcea_max": 105.44, "tcea_nota": null,
+      "tea": "tarifario 19,42–99,86 %; SBS máx 87,76 %",
+      "membresia": "S/ 60 al año", "membresia_soles": 60, "membresia_usd": null,
+      "exoneracion": "gratis con una compra al mes, sin monto mínimo", "exon_tipo": "uso_mensual", "exon_monto_mes": null,
+      "recompensas": "1 Milla Benefit por US$ 1 (en nov-2025 era por US$ 2)", "rec_tipo": "millas", "retorno_pct": null, "retorno_texto": null, "millas_por_usd": 1, "programa": "Millas Benefit",
+      "viaje": false, "bono": null,
+      "desgravamen": "0,40 % mensual, tope S/ 25",
+      "beneficios": "las Millas Benefit se canjean en vuelos de cualquier aerolínea, productos y tiendas afiliadas (programa Interbank Benefit)",
+      "ingreso_min": null, "ingreso_nota": null, "solo_clientes": null,
+      "ojo": ["el tarifario dice TEA de hasta 99,86 % y la SBS registra 87,76 %", "Millas Benefit: al día 31 de mora pierdes el 100 % de tus millas"],
+      "link": "https://interbank.pe/tarjetas/tarjetas-credito/visa-clasica", "link_texto": null
+    },
+    {
+      "id": "clas-bcp-visa-clasica-latam", "banco": "BCP", "banco_id": "bcp", "nombre": "Visa Clásica LATAM Pass",
+      "tcea_prom": 103.67, "tcea_max": 118.60, "tcea_nota": null,
+      "tea": "83,40–95,90 %",
+      "membresia": "S/ 80 al año", "membresia_soles": 80, "membresia_usd": null,
+      "exoneracion": "gratis si consumes todos los meses y el promedio es de S/ 1 o más", "exon_tipo": "uso_mensual", "exon_monto_mes": null,
+      "recompensas": "1 milla LATAM Pass por US$ 2", "rec_tipo": "millas", "retorno_pct": null, "retorno_texto": null, "millas_por_usd": 0.5, "programa": "LATAM Pass",
+      "viaje": false, "bono": null,
+      "desgravamen": "0,34 % mensual, tope S/ 20",
+      "beneficios": "las millas LATAM Pass se canjean en vuelos de LATAM y aerolíneas socias",
+      "ingreso_min": 1800, "ingreso_nota": null, "solo_clientes": null,
+      "ojo": [],
+      "link": "https://www.viabcp.com/tarjetas/visa-latampass-clasica", "link_texto": null
+    },
+    {
+      "id": "clas-bbva-bfree", "banco": "BBVA", "banco_id": "bbva", "nombre": "Visa Bfree",
+      "tcea_prom": 104.43, "tcea_max": 116.70, "tcea_nota": null,
+      "tea": "99,99 % fija",
+      "membresia": "S/ 75 al año", "membresia_soles": 75, "membresia_usd": null,
+      "exoneracion": "gratis con S/ 200 de consumo al mes (costo cero solo por canal digital)", "exon_tipo": "gasto_mensual", "exon_monto_mes": 200,
+      "recompensas": "1 Punto BBVA por S/ 4; 33 puntos = S/ 1 (≈ 0,76 %)", "rec_tipo": "puntos", "retorno_pct": 0.76, "retorno_texto": "≈ 0,76 % (33 puntos = S/ 1, tabla del carrusel #294)", "millas_por_usd": null, "programa": "Puntos BBVA",
+      "viaje": false, "bono": "2.000 puntos si gastas S/ 500 en 30 días",
+      "desgravamen": "0,39 %, máx S/ 20",
+      "beneficios": null,
+      "ingreso_min": 1000, "ingreso_nota": null, "solo_clientes": null,
+      "ojo": ["BBVA ya no vende la Visa Clásica: su clásica es la Bfree (ya no pide depósito de garantía)"],
+      "link": "https://www.bbva.pe/personas/productos/tarjetas/credito/visa-bfree-puntos-vida.html", "link_texto": null
+    },
+    {
+      "id": "clas-scotiabank-visa-clasica", "banco": "Scotiabank", "banco_id": "scotiabank", "nombre": "Visa Clásica",
+      "tcea_prom": 112.24, "tcea_max": 143.02, "tcea_nota": null,
+      "tea": "SBS máx 112,99 % (la hoja resumen muestra 94,99 %)",
+      "membresia": "US$ 30 al año (≈ S/ 120)", "membresia_soles": 120, "membresia_usd": 30,
+      "exoneracion": "un consumo en cada ciclo + S/ 1.200 al año + sin mora", "exon_tipo": "gasto_mensual", "exon_monto_mes": 100,
+      "recompensas": "1 Scotia Punto por US$ 2 (en nov-2025 era 1,5 por US$ 1); 33 puntos = S/ 1 (≈ 0,43 %)", "rec_tipo": "puntos", "retorno_pct": 0.43, "retorno_texto": "≈ 0,43 % (33 puntos = S/ 1; programa Scotia Puntos)", "millas_por_usd": null, "programa": "Scotia Puntos",
+      "viaje": false, "bono": null,
+      "desgravamen": "0,40 %, máx S/ 20 desde el 4-oct-2026",
+      "beneficios": null,
+      "ingreso_min": 600, "ingreso_nota": null, "solo_clientes": null,
+      "ojo": ["la TCEA máxima más alta entre los bancos: 143,02 %", "Scotia Puntos: 3 meses sin consumos y pierdes el 50 % de tus puntos; 6 meses, el 100 %", "membresía en dólares"],
+      "link": "https://www.scotiabank.com.pe/Personas/tarjetas/tarjeta-credito-visa/visa-clasica", "link_texto": null
+    },
+    {
+      "id": "clas-io", "banco": "iO (BCP)", "banco_id": "bcp", "nombre": "Tarjeta iO",
+      "tcea_prom": null, "tcea_max": 119.2, "tcea_fuente": "tarifario", "tcea_nota": "119,2 % según su tarifario; no sale de Retasas",
+      "tea": "33,0–111,9 %",
+      "membresia": "S/ 0", "membresia_soles": 0, "membresia_usd": null,
+      "exoneracion": "no cobra membresía", "exon_tipo": "gratis", "exon_monto_mes": null,
+      "recompensas": "cashback de 1 % en todo", "rec_tipo": "cashback", "retorno_pct": 1.0, "retorno_texto": null, "millas_por_usd": null, "programa": "cashback iO",
+      "viaje": false, "bono": "hasta S/ 80 de cashback en tus primeras compras (dato al 20-sep-2026; confirma si sigue vigente)",
+      "desgravamen": "0,3 %, máx S/ 20",
+      "beneficios": "todo se maneja desde el celular",
+      "ingreso_min": null, "ingreso_nota": null, "solo_clientes": null,
+      "ojo": [],
+      "link": "https://www.io.pe/", "link_texto": null
+    },
+    {
+      "id": "clas-falabella-cmr-visa", "banco": "Banco Falabella", "banco_id": "falabella", "nombre": "CMR Visa",
+      "tcea_prom": 165.18, "tcea_max": 165.18, "tcea_nota": null,
+      "tea": "109,83 %",
+      "membresia": "S/ 69 al año", "membresia_soles": 69, "membresia_usd": null,
+      "exoneracion": "gratis con S/ 100 de consumo al mes", "exon_tipo": "gasto_mensual", "exon_monto_mes": 100,
+      "recompensas": "1 CMR Punto por S/ 1 en tiendas Falabella, por S/ 2 fuera", "rec_tipo": "puntos", "retorno_pct": 0.36, "retorno_texto": "≈ 0,36–0,45 % fuera del grupo; ≈ 0,71–0,89 % en Falabella, Tottus o Sodimac (estimado con el catálogo de CMR Puntos, 7-oct-2026)", "millas_por_usd": null, "programa": "CMR Puntos",
+      "viaje": false, "bono": "CMR Puntos (monto no publicado)",
+      "desgravamen": "3,29 % mensual, máx S/ 13,90, opcional",
+      "beneficios": null,
+      "ingreso_min": 550, "ingreso_nota": null, "solo_clientes": null,
+      "ojo": ["los CMR Puntos vencen a los 12 meses"],
+      "link": "https://www.bancofalabella.pe/tarjetas-credito-cmr/visa", "link_texto": null
+    },
+    {
+      "id": "clas-ripley-mastercard", "banco": "Banco Ripley", "banco_id": "ripley", "nombre": "Ripley Mastercard",
+      "tcea_prom": 171.90, "tcea_max": null, "tcea_nota": "la SBS registra una sola cifra",
+      "tea": "15,94–109,83 %",
+      "membresia": "S/ 68 al año", "membresia_soles": 68, "membresia_usd": null,
+      "exoneracion": "gratis con S/ 250 de consumo al mes", "exon_tipo": "gasto_mensual", "exon_monto_mes": 250,
+      "recompensas": "1 RipleyPunto por S/ 1,25 en Ripley, por S/ 2,50 fuera", "rec_tipo": "puntos", "retorno_pct": null, "retorno_texto": null, "millas_por_usd": null, "programa": "RipleyPuntos",
+      "viaje": false, "bono": null,
+      "desgravamen": "3,25 %, máx S/ 18,90",
+      "beneficios": null,
+      "ingreso_min": 500, "ingreso_nota": null, "solo_clientes": null,
+      "ojo": [],
+      "link": "https://www.bancoripley.com.pe/tarjetas/tarjeta-mastercard-ripley.html", "link_texto": null
+    },
+    {
+      "id": "clas-cencosud-clasica", "banco": "Tarjeta Cencosud", "banco_id": "cencosud", "nombre": "Cencosud Scotiabank Clásica",
+      "tcea_prom": 155.85, "tcea_max": null, "tcea_nota": "revolvente; la SBS registra una sola cifra",
+      "tea": "54,90–99,90 %",
+      "membresia": "S/ 64,90 al año", "membresia_soles": 64.90, "membresia_usd": null,
+      "exoneracion": "gratis con S/ 50 de consumo al mes", "exon_tipo": "gasto_mensual", "exon_monto_mes": 50,
+      "recompensas": "Puntos Bonus (x2 en Wong y Metro); tasa no publicada", "rec_tipo": "puntos", "retorno_pct": null, "retorno_texto": null, "millas_por_usd": null, "programa": "Puntos Bonus",
+      "viaje": false, "bono": null,
+      "desgravamen": "5,99 %, tope S/ 14,90",
+      "beneficios": null,
+      "ingreso_min": null, "ingreso_nota": null, "solo_clientes": null,
+      "ojo": [],
+      "link": "https://www.tarjetacencosud.pe/tarjetas/", "link_texto": null
+    },
+    {
+      "id": "clas-oh", "banco": "Oh! (hoy Sip)", "banco_id": "oh", "nombre": "Tarjeta Oh!",
+      "tcea_prom": 145.05, "tcea_max": 172.23, "tcea_nota": null,
+      "tea": "SBS máx 109,83 %",
+      "membresia": "S/ 69,90 al año", "membresia_soles": 69.90, "membresia_usd": null,
+      "exoneracion": "no verificada", "exon_tipo": "no_publicada", "exon_monto_mes": null,
+      "recompensas": "no verificado", "rec_tipo": "no_publicado", "retorno_pct": null, "retorno_texto": null, "millas_por_usd": null, "programa": null,
+      "viaje": false, "bono": "no verificado",
+      "desgravamen": "3,29 %, máx S/ 15,90",
+      "beneficios": null,
+      "ingreso_min": null, "ingreso_nota": "no verificado", "solo_clientes": null,
+      "ojo": ["solo hay datos de Retasas SBS: la web de Oh! bloqueaba el acceso", "desde oct-2026 tarjetaoh.pe redirige a Sip (InFinance XP)"],
+      "link": null, "link_texto": null
+    },
+    {
+      "id": "clas-banbif-clasica", "banco": "BanBif", "banco_id": "banbif", "nombre": "Visa Clásica",
+      "tcea_prom": 104.78, "tcea_max": 126.93, "tcea_nota": null,
+      "tea": "SBS máx 101,00 %",
+      "membresia": "US$ 30 al año", "membresia_soles": null, "membresia_usd": 30,
+      "exoneracion": "una compra al mes + S/ 600 al año", "exon_tipo": "gasto_mensual", "exon_monto_mes": 50,
+      "recompensas": "no publicado", "rec_tipo": "no_publicado", "retorno_pct": null, "retorno_texto": null, "millas_por_usd": null, "programa": null,
+      "viaje": false, "bono": "bono para pagar consumos (monto no publicado)",
+      "desgravamen": "0,37 %, cobrado en dólares",
+      "beneficios": null,
+      "ingreso_min": null, "ingreso_nota": null, "solo_clientes": null,
+      "ojo": ["membresía y desgravamen en dólares"],
+      "link": null, "link_texto": null
+    },
+    {
+      "id": "clas-diners-free", "banco": "Diners Club (Banco Pichincha)", "banco_id": "pichincha", "nombre": "Diners Club Free",
+      "tcea_prom": 111.99, "tcea_max": 89.00, "tcea_nota": "la SBS registra 111,99 % prom / 89 % máx y el tarifario dice 109 % máx",
+      "tea": "30–109 %",
+      "membresia": "S/ 0", "membresia_soles": 0, "membresia_usd": null,
+      "exoneracion": "no cobra membresía", "exon_tipo": "gratis", "exon_monto_mes": null,
+      "recompensas": "sin programa de recompensas", "rec_tipo": "ninguna", "retorno_pct": null, "retorno_texto": null, "millas_por_usd": null, "programa": null,
+      "viaje": false, "bono": null,
+      "desgravamen": "no cobra",
+      "beneficios": null,
+      "ingreso_min": 850, "ingreso_nota": null, "solo_clientes": null,
+      "ojo": [],
+      "link": "https://www.dinersclub.pe/tarjetas", "link_texto": null
+    },
+    {
+      "id": "clas-banbif-cero", "banco": "BanBif", "banco_id": "banbif", "nombre": "BanBif Cero", "subtipo": "sin_membresia",
+      "tcea_prom": 78.33, "tcea_max": 101.00, "tcea_nota": null,
+      "tea": null,
+      "membresia": "S/ 0", "membresia_soles": 0, "membresia_usd": null,
+      "exoneracion": "no cobra membresía", "exon_tipo": "gratis", "exon_monto_mes": null,
+      "recompensas": "no acumula puntos", "rec_tipo": "ninguna", "retorno_pct": null, "retorno_texto": null, "millas_por_usd": null, "programa": null,
+      "viaje": false, "bono": null,
+      "desgravamen": "sin desgravamen",
+      "beneficios": null,
+      "ingreso_min": null, "ingreso_nota": null, "solo_clientes": null,
+      "ojo": ["de esta versión solo se sabe su TCEA en la SBS y que no cobra membresía ni desgravamen"],
+      "link": null, "link_texto": null
+    },
+    {
+      "id": "clas-interbank-access", "banco": "Interbank", "banco_id": "interbank", "nombre": "Visa Access", "subtipo": "sin_membresia",
+      "tcea_prom": 88.40, "tcea_max": 87.76, "tcea_nota": "la SBS registra una máxima menor que la promedio",
+      "tea": null,
+      "membresia": "S/ 0", "membresia_soles": 0, "membresia_usd": null,
+      "exoneracion": "no cobra membresía", "exon_tipo": "gratis", "exon_monto_mes": null,
+      "recompensas": "no acumula puntos", "rec_tipo": "ninguna", "retorno_pct": null, "retorno_texto": null, "millas_por_usd": null, "programa": null,
+      "viaje": false, "bono": null,
+      "desgravamen": "sin desgravamen",
+      "beneficios": null,
+      "ingreso_min": null, "ingreso_nota": null, "solo_clientes": null,
+      "ojo": ["de esta versión solo se sabe su TCEA en la SBS y que no cobra membresía ni desgravamen"],
+      "link": null, "link_texto": null
+    },
+    {
+      "id": "clas-scotiabank-sin-membresia", "banco": "Scotiabank", "banco_id": "scotiabank", "nombre": "Sin Membresía", "subtipo": "sin_membresia",
+      "tcea_prom": 93.43, "tcea_max": 112.99, "tcea_nota": null,
+      "tea": null,
+      "membresia": "S/ 0", "membresia_soles": 0, "membresia_usd": null,
+      "exoneracion": "no cobra membresía", "exon_tipo": "gratis", "exon_monto_mes": null,
+      "recompensas": "no acumula puntos", "rec_tipo": "ninguna", "retorno_pct": null, "retorno_texto": null, "millas_por_usd": null, "programa": null,
+      "viaje": false, "bono": null,
+      "desgravamen": "sin desgravamen",
+      "beneficios": null,
+      "ingreso_min": null, "ingreso_nota": null, "solo_clientes": null,
+      "ojo": ["de esta versión solo se sabe su TCEA en la SBS y que no cobra membresía ni desgravamen"],
+      "link": null, "link_texto": null
+    },
+    {
+      "id": "clas-cencosud-simple", "banco": "Tarjeta Cencosud", "banco_id": "cencosud", "nombre": "Cencosud Simple", "subtipo": "sin_membresia",
+      "tcea_prom": 99.58, "tcea_max": 113.16, "tcea_nota": null,
+      "tea": null,
+      "membresia": "S/ 0", "membresia_soles": 0, "membresia_usd": null,
+      "exoneracion": "no cobra membresía", "exon_tipo": "gratis", "exon_monto_mes": null,
+      "recompensas": "no acumula puntos", "rec_tipo": "ninguna", "retorno_pct": null, "retorno_texto": null, "millas_por_usd": null, "programa": null,
+      "viaje": false, "bono": null,
+      "desgravamen": "sin desgravamen",
+      "beneficios": null,
+      "ingreso_min": null, "ingreso_nota": null, "solo_clientes": null,
+      "ojo": ["de esta versión solo se sabe su TCEA en la SBS y que no cobra membresía ni desgravamen"],
+      "link": null, "link_texto": null
+    },
+    {
+      "id": "clas-bcp-visa-light", "banco": "BCP", "banco_id": "bcp", "nombre": "Visa Light", "subtipo": "sin_membresia",
+      "tcea_prom": 99.90, "tcea_max": 112.90, "tcea_nota": null,
+      "tea": null,
+      "membresia": "S/ 0", "membresia_soles": 0, "membresia_usd": null,
+      "exoneracion": "no cobra membresía", "exon_tipo": "gratis", "exon_monto_mes": null,
+      "recompensas": "no acumula puntos", "rec_tipo": "ninguna", "retorno_pct": null, "retorno_texto": null, "millas_por_usd": null, "programa": null,
+      "viaje": false, "bono": null,
+      "desgravamen": "sin desgravamen",
+      "beneficios": null,
+      "ingreso_min": null, "ingreso_nota": null, "solo_clientes": null,
+      "ojo": ["de esta versión solo se sabe su TCEA en la SBS y que no cobra membresía ni desgravamen"],
+      "link": null, "link_texto": null
+    },
+    {
+      "id": "clas-bbva-cero", "banco": "BBVA", "banco_id": "bbva", "nombre": "BBVA Cero", "subtipo": "sin_membresia",
+      "tcea_prom": 104.26, "tcea_max": 117.07, "tcea_nota": null,
+      "tea": null,
+      "membresia": "S/ 0", "membresia_soles": 0, "membresia_usd": null,
+      "exoneracion": "no cobra membresía", "exon_tipo": "gratis", "exon_monto_mes": null,
+      "recompensas": "no acumula puntos", "rec_tipo": "ninguna", "retorno_pct": null, "retorno_texto": null, "millas_por_usd": null, "programa": null,
+      "viaje": false, "bono": null,
+      "desgravamen": "sin desgravamen",
+      "beneficios": null,
+      "ingreso_min": null, "ingreso_nota": null, "solo_clientes": null,
+      "ojo": ["de esta versión solo se sabe su TCEA en la SBS y que no cobra membresía ni desgravamen"],
+      "link": null, "link_texto": null
+    },
+    {
+      "id": "clas-falabella-cmr-basica", "banco": "Banco Falabella", "banco_id": "falabella", "nombre": "CMR Básica", "subtipo": "sin_membresia",
+      "tcea_prom": 109.83, "tcea_max": null, "tcea_nota": "la SBS registra una sola cifra",
+      "tea": null,
+      "membresia": "S/ 0", "membresia_soles": 0, "membresia_usd": null,
+      "exoneracion": "no cobra membresía", "exon_tipo": "gratis", "exon_monto_mes": null,
+      "recompensas": "acumula la mitad de CMR Puntos que la CMR Visa", "rec_tipo": "puntos", "retorno_pct": null, "retorno_texto": null, "millas_por_usd": null, "programa": "CMR Puntos",
+      "viaje": false, "bono": null,
+      "desgravamen": "sin desgravamen",
+      "beneficios": null,
+      "ingreso_min": null, "ingreso_nota": null, "solo_clientes": null,
+      "ojo": ["de esta versión solo se sabe su TCEA en la SBS, que no cobra membresía ni desgravamen y que acumula la mitad de puntos"],
+      "link": null, "link_texto": null
+    },
+    {
+      "id": "clas-oh-basica", "banco": "Oh! (hoy Sip)", "banco_id": "oh", "nombre": "Oh! básica", "subtipo": "sin_membresia",
+      "tcea_prom": 133.13, "tcea_max": 159.86, "tcea_nota": null,
+      "tea": null,
+      "membresia": "S/ 0", "membresia_soles": 0, "membresia_usd": null,
+      "exoneracion": "no cobra membresía", "exon_tipo": "gratis", "exon_monto_mes": null,
+      "recompensas": "no acumula puntos", "rec_tipo": "ninguna", "retorno_pct": null, "retorno_texto": null, "millas_por_usd": null, "programa": null,
+      "viaje": false, "bono": null,
+      "desgravamen": "sin desgravamen",
+      "beneficios": null,
+      "ingreso_min": null, "ingreso_nota": null, "solo_clientes": null,
+      "ojo": ["de esta versión solo se sabe su TCEA en la SBS y que no cobra membresía ni desgravamen", "desde oct-2026 tarjetaoh.pe redirige a Sip (InFinance XP)"],
+      "link": null, "link_texto": null
+    },
+    {
+      "id": "clas-ripley-basic", "banco": "Banco Ripley", "banco_id": "ripley", "nombre": "Ripley Basic", "subtipo": "sin_membresia",
+      "tcea_prom": 166.35, "tcea_max": null, "tcea_nota": "la SBS registra una sola cifra",
+      "tea": null,
+      "membresia": "S/ 0", "membresia_soles": 0, "membresia_usd": null,
+      "exoneracion": "no cobra membresía", "exon_tipo": "gratis", "exon_monto_mes": null,
+      "recompensas": "no acumula puntos", "rec_tipo": "ninguna", "retorno_pct": null, "retorno_texto": null, "millas_por_usd": null, "programa": null,
+      "viaje": false, "bono": null,
+      "desgravamen": "sin desgravamen",
+      "beneficios": null,
+      "ingreso_min": null, "ingreso_nota": null, "solo_clientes": null,
+      "ojo": ["de esta versión solo se sabe su TCEA en la SBS y que no cobra membresía ni desgravamen"],
+      "link": null, "link_texto": null
+    }
+  ]
+}
+</script>
+
+<!-- ===== GOLD / ORO · corte 6-oct-2026 ===== -->
+<script type="application/json" id="data-gold">
+{
+  "categoria": "gold",
+  "etiqueta": "Gold",
+  "corte": "6-oct-2026",
+  "estado": null,
+  "fuente": "Retasas SBS (Lima, tarjeta de crédito oro – revolvente, consumo de S/ 2.000 a 12 meses, actualizado al 6-oct-2026) + tarifario, hoja resumen o web de cada emisor. Valor de las recompensas al 7-oct-2026 (tipo de cambio supuesto: S/ 3,50). Solo las que se venden hoy.",
+  "tcea_base": "consumo de S/ 2.000 a 12 meses",
+  "tarjetas": [
+    {
+      "id": "gold-caja-huancayo", "banco": "Caja Huancayo", "banco_id": "caja-huancayo", "nombre": "Huancafree Consumo Gold (Visa)",
+      "tcea_prom": 47.72, "tcea_max": 50.74, "tcea_nota": null,
+      "tea": "SBS 40,76 % prom / 43,76 % máx",
+      "membresia": "S/ 72 al año", "membresia_soles": 72, "membresia_usd": null,
+      "exoneracion": "no publicada", "exon_tipo": "no_publicada", "exon_monto_mes": null,
+      "recompensas": "Ekeko Puntos, canje por catálogo en ekekopuntos.com; tasa no publicada", "rec_tipo": "puntos", "retorno_pct": null, "retorno_texto": null, "millas_por_usd": null, "programa": "Ekeko Puntos",
+      "viaje": false, "bono": null,
+      "desgravamen": "opcional: 0,29 %, máx S/ 14,90",
+      "beneficios": "adicional gratis; efectivo hasta el 20 % de la línea; sin seguros de viaje publicados",
+      "ingreso_min": 900, "ingreso_nota": "además piden ser cliente de la caja", "solo_clientes": "Caja Huancayo",
+      "ojo": ["solo para clientes de la caja y en agencias de Junín y Lima", "la propia caja dice que los puntos están «sujetos a cobro de membresía»"],
+      "link": "https://www.cajahuancayo.com.pe/PCM_ProdServicios/PCM_frmTarConOro.aspx", "link_texto": null
+    },
+    {
+      "id": "gold-gnb-visa-oro", "banco": "Banco GNB", "banco_id": "gnb", "nombre": "Visa Oro",
+      "tcea_prom": 61.35, "tcea_max": 62.99, "tcea_nota": null,
+      "tea": "hasta 59,99–62,99 % (tarifario 8-sep-2025); SBS máx 62,99 %",
+      "membresia": "S/ 0", "membresia_soles": 0, "membresia_usd": null,
+      "exoneracion": "no cobra membresía", "exon_tipo": "gratis", "exon_monto_mes": null,
+      "recompensas": "1 Punto GNB por S/ 3,30 o US$ 1; 35 puntos = S/ 1 (≈ 0,87 %)", "rec_tipo": "puntos", "retorno_pct": 0.87, "retorno_texto": "≈ 0,87 % (0,82 % en compras en dólares)", "millas_por_usd": null, "programa": "Puntos GNB",
+      "viaje": false, "bono": null,
+      "desgravamen": "optativo: 0,0494 %, tope US$ 5,30",
+      "beneficios": "Visa Gold: protección de precios hasta US$ 400 y de compras hasta US$ 1.000, garantía extendida, asistencia 24/7; sin seguro médico de viaje",
+      "ingreso_min": 2300, "ingreso_nota": null, "solo_clientes": null,
+      "ojo": ["la TEA promedio que GNB reporta a la SBS es de ene–mar 2025"],
+      "link": "https://www.bancognb.com.pe/inicio/banca-personas/tarjetas/visa-oro-gnb", "link_texto": null
+    },
+    {
+      "id": "gold-bancom-visa-oro", "banco": "Bancom", "banco_id": "bancom", "nombre": "Visa Oro",
+      "tcea_prom": 66.27, "tcea_max": 76.73, "tcea_nota": null,
+      "tea": "SBS 49,98 % prom / 59,99 % máx",
+      "membresia": "US$ 60 al año (SBS: S/ 203,76)", "membresia_soles": 203.76, "membresia_usd": 60,
+      "exoneracion": "no publicada", "exon_tipo": "no_publicada", "exon_monto_mes": null,
+      "recompensas": "1 Maxipunto por US$ 1; 80 puntos = US$ 1 en efectivo (≈ 1,25 %)", "rec_tipo": "puntos", "retorno_pct": 1.25, "retorno_texto": "≈ 1,25 %, el mejor retorno en efectivo verificado de las gold (se paga en dólares)", "millas_por_usd": null, "programa": "Maxipuntos",
+      "viaje": false, "bono": "10 % de descuento en la primera compra, máx S/ 50",
+      "desgravamen": "0,075 %, sin tope",
+      "beneficios": "beneficios Visa: protección de precios, efectivo y reposición de emergencia",
+      "ingreso_min": 1100, "ingreso_nota": "requisito general de tarjetas Bancom (dependiente); línea mín. US$ 1.000", "solo_clientes": null,
+      "ojo": ["si cancelas la tarjeta, ya no puedes canjear tus puntos", "para que los puntos cubran la membresía hay que gastar US$ 4.800 al año"],
+      "link": "https://www.bancom.pe/personas/productos/tarjetas/credito/tarjeta-credito-oro", "link_texto": null
+    },
+    {
+      "id": "gold-banbif-visa-oro", "banco": "BanBif", "banco_id": "banbif", "nombre": "Visa Oro",
+      "tcea_prom": 99.11, "tcea_max": 126.92, "tcea_nota": null,
+      "tea": "50,00–101,00 % (tarifario 9-sep-2025); SBS máx 101,00 %",
+      "membresia": "US$ 60 al año (SBS: S/ 210)", "membresia_soles": 210, "membresia_usd": 60,
+      "exoneracion": "consumo de S/ 1 o más en cada uno de los 12 meses + S/ 600 en el año, sin mora", "exon_tipo": "gasto_mensual", "exon_monto_mes": 50,
+      "recompensas": "1 Punto BanBif por US$ 1; 40 puntos = S/ 1 contra deuda (≈ 0,71 %) o 3 puntos = 1 milla LifeMiles / ConnectMiles", "rec_tipo": "puntos", "retorno_pct": 0.71, "retorno_texto": "≈ 0,71 % contra deuda; pasar a millas solo conviene si cada milla te rinde más de S/ 0,075", "millas_por_usd": 0.33, "programa": "Puntos BanBif",
+      "viaje": false, "bono": null,
+      "desgravamen": "0,37 %, cobrado en dólares",
+      "beneficios": "no publicado (la web no tiene ficha del producto)",
+      "ingreso_min": null, "ingreso_nota": null, "solo_clientes": null,
+      "ojo": ["no tiene página de producto: el link es su tarifario", "la línea, la membresía y el desgravamen van en dólares"],
+      "link": "https://banbif.com.pe/Portals/0/PortalOld/tarifario_general/documentos/Tarjeta-de-credito-oroqeswachaka.pdf", "link_texto": "ver el tarifario oficial"
+    },
+    {
+      "id": "gold-scotiabank-oro", "banco": "Scotiabank", "banco_id": "scotiabank", "nombre": "Visa / Mastercard Oro",
+      "tcea_prom": 114.64, "tcea_max": 162.92, "tcea_nota": null,
+      "tea": "19,99–112,99 % (tarifario 17-sep-2026)",
+      "membresia": "US$ 60 al año (SBS: S/ 240 a TC 4,00)", "membresia_soles": 240, "membresia_usd": 60,
+      "exoneracion": "consumo en cada ciclo + S/ 2.400 al año + estar al día", "exon_tipo": "gasto_mensual", "exon_monto_mes": 200,
+      "recompensas": "1 Scotia Punto por US$ 2 (por US$ 1 con Apple Pay o Google Pay hasta el 31-dic-2026); 33 puntos = S/ 1", "rec_tipo": "puntos", "retorno_pct": 0.43, "retorno_texto": "≈ 0,43 %; 0,87 % si pagas con Apple Pay o Google Pay (hasta el 31-dic-2026)", "millas_por_usd": null, "programa": "Scotia Puntos",
+      "viaje": false, "bono": "2.700 puntos (= S/ 81,81) si gastas S/ 300 en 30 días; vigente hasta el 31-dic-2026",
+      "desgravamen": "0,40 %, tope S/ 20 desde el 4-oct-2026",
+      "beneficios": "Visa Gold: protección de precios, asistencia Visa 24 h",
+      "ingreso_min": 2000, "ingreso_nota": "línea mín. US$ 1.200", "solo_clientes": null,
+      "ojo": ["la TCEA máxima más alta de las gold: 162,92 %", "3 meses sin consumos y pierdes el 50 % de tus puntos; 6 meses, el 100 %"],
+      "link": "https://www.scotiabank.com.pe/Personas/tarjetas/tarjeta-credito-visa/visa-oro", "link_texto": null
+    },
+    {
+      "id": "gold-scotiabank-aadvantage", "banco": "Scotiabank", "banco_id": "scotiabank", "nombre": "AAdvantage Visa / Mastercard Gold",
+      "tcea_prom": null, "tcea_max": null, "tcea_nota": "no la reporta a la SBS",
+      "tea": "19,99–112,99 % (tarifario 17-sep-2026)",
+      "membresia": "US$ 80 al año (S/ 320 a TC 4,00)", "membresia_soles": 320, "membresia_usd": 80,
+      "exoneracion": "igual que la Oro: consumo en cada ciclo + S/ 2.400 al año + estar al día", "exon_tipo": "gasto_mensual", "exon_monto_mes": 200,
+      "recompensas": "1 milla AAdvantage por US$ 1 (2 en American Airlines)", "rec_tipo": "millas", "retorno_pct": null, "retorno_texto": null, "millas_por_usd": 1, "programa": "AAdvantage",
+      "viaje": false, "bono": "las 2.000 millas de bienvenida solo aplican a tarjetas emitidas hasta el 18-mar-2024: si la sacas hoy, no hay bono",
+      "desgravamen": "0,40 %, tope S/ 20",
+      "beneficios": "protección de precios, asistencia Visa; el seguro de alquiler de autos se eliminó en 2021",
+      "ingreso_min": 3000, "ingreso_nota": "línea mín. US$ 1.400", "solo_clientes": null,
+      "ojo": ["para que las millas cubran la membresía hay que gastar US$ 6.400 al año (si cada milla vale 1,25 ¢ de US$)"],
+      "link": "https://www.scotiabank.com.pe/Personas/tarjetas/tarjeta-credito-visa/aadvantage-visa-gold", "link_texto": null
+    },
+    {
+      "id": "gold-interbank-visa-oro", "banco": "Interbank", "banco_id": "interbank", "nombre": "Visa Oro",
+      "tcea_prom": 114.78, "tcea_max": 123.03, "tcea_nota": null,
+      "tea": "tarifario 19,42–99,86 % (may-2026); SBS máx 87,76 %",
+      "membresia": "S/ 170 al año", "membresia_soles": 170, "membresia_usd": null,
+      "exoneracion": "gratis con una compra al mes, sin monto mínimo", "exon_tipo": "uso_mensual", "exon_monto_mes": null,
+      "recompensas": "1 Milla Benefit por US$ 1; 2 por US$ 1 en apps y restaurantes; 1 por US$ 2 en servicios", "rec_tipo": "millas", "retorno_pct": null, "retorno_texto": null, "millas_por_usd": 1, "programa": "Millas Benefit",
+      "viaje": false, "bono": null,
+      "desgravamen": "0,40 %, máx S/ 25",
+      "beneficios": "protección de precio, robo o daño de compras, garantía extendida +1 año; eSIM GigSky 1 GB; las millas se canjean en vuelos de cualquier aerolínea; pagar impuestos y pensiones con la tarjeta acumula millas sin tope",
+      "ingreso_min": null, "ingreso_nota": null, "solo_clientes": null,
+      "ojo": ["al día 31 de mora pierdes el 100 % de tus millas", "si cancelas todas tus tarjetas Benefit, pierdes las millas"],
+      "link": "https://interbank.pe/tarjetas/tarjetas-credito/visa-oro", "link_texto": null
+    },
+    {
+      "id": "gold-interbank-amex-gold", "banco": "Interbank", "banco_id": "interbank", "nombre": "American Express Gold",
+      "tcea_prom": null, "tcea_max": null, "tcea_nota": "no la reporta a la SBS; su web dice TCEA máx 148,25 % (con S/ 1.000)",
+      "tea": "tarifario 19,42–99,86 %",
+      "membresia": "S/ 199 al año", "membresia_soles": 199, "membresia_usd": null,
+      "exoneracion": "gratis con una compra al mes, sin monto mínimo", "exon_tipo": "uso_mensual", "exon_monto_mes": null,
+      "recompensas": "1 Milla Benefit por US$ 1; 2 por US$ 1 en apps y restaurantes; 1 por US$ 2 en servicios", "rec_tipo": "millas", "retorno_pct": null, "retorno_texto": null, "millas_por_usd": 1, "programa": "Millas Benefit",
+      "viaje": true, "bono": null,
+      "desgravamen": "0,40 %, máx S/ 25",
+      "beneficios": "seguros de viaje si pagas el pasaje con la tarjeta (accidentes, demora de equipaje, pérdida de conexión, alquiler de auto, asistencia médica 24/7); Club Avolta Gold por 6 meses; hasta 30 % en Booking",
+      "ingreso_min": null, "ingreso_nota": null, "solo_clientes": null,
+      "ojo": ["al día 31 de mora pierdes el 100 % de tus millas"],
+      "link": "https://interbank.pe/tarjetas/tarjetas-credito/american-express-gold", "link_texto": null
+    },
+    {
+      "id": "gold-bcp-visa-oro-latam", "banco": "BCP", "banco_id": "bcp", "nombre": "Visa Oro LATAM Pass",
+      "tcea_prom": 115.27, "tcea_max": 136.50, "tcea_nota": null,
+      "tea": "65,00–95,90 %",
+      "membresia": "S/ 170 al año", "membresia_soles": 170, "membresia_usd": null,
+      "exoneracion": "gratis si consumes todos los meses y el promedio de 12 meses es de S/ 1 o más", "exon_tipo": "uso_mensual", "exon_monto_mes": null,
+      "recompensas": "1 milla LATAM Pass por US$ 1,5", "rec_tipo": "millas", "retorno_pct": null, "retorno_texto": null, "millas_por_usd": 0.67, "programa": "LATAM Pass",
+      "viaje": false, "bono": null,
+      "desgravamen": "0,34 % mensual, tope S/ 20",
+      "beneficios": "asistencia Visa 24x7 (casos internacionales), protección de compra y de precio, garantía extendida; hasta 24 cuotas sin intereses",
+      "ingreso_min": 2500, "ingreso_nota": null, "solo_clientes": null,
+      "ojo": ["con más de 8 días de mora dejas de acumular millas desde el día 9", "las millas de tarjeta vencen el 31-dic del tercer año (volar con LATAM las renueva 36 meses)"],
+      "link": "https://www.viabcp.com/tarjetas/visa-latampass-oro", "link_texto": null
+    },
+    {
+      "id": "gold-bcp-amex-oro-latam", "banco": "BCP", "banco_id": "bcp", "nombre": "American Express Oro LATAM Pass",
+      "tcea_prom": null, "tcea_max": null, "tcea_nota": "no la reporta a la SBS; su web dice TCEA máx 136,53 %",
+      "tea": "65,00–95,90 %",
+      "membresia": "S/ 170 al año", "membresia_soles": 170, "membresia_usd": null,
+      "exoneracion": "gratis si consumes todos los meses y el promedio de 12 meses es de S/ 1 o más", "exon_tipo": "uso_mensual", "exon_monto_mes": null,
+      "recompensas": "1 milla LATAM Pass por US$ 1,5", "rec_tipo": "millas", "retorno_pct": null, "retorno_texto": null, "millas_por_usd": 0.67, "programa": "LATAM Pass",
+      "viaje": true, "bono": null,
+      "desgravamen": "0,34 % mensual, tope S/ 20",
+      "beneficios": "seguros de viaje (asistencia de emergencia, accidentes en viaje), protección de compras, garantía extendida; Club Avolta Gold por 6 meses; 50 % en Cineplanet",
+      "ingreso_min": 2500, "ingreso_nota": null, "solo_clientes": null,
+      "ojo": ["con más de 8 días de mora dejas de acumular millas desde el día 9"],
+      "link": "https://www.viabcp.com/tarjetas/american-express-gold", "link_texto": null
+    },
+    {
+      "id": "gold-cencosud-gold", "banco": "Tarjeta Cencosud", "banco_id": "cencosud", "nombre": "Cencosud Gold (en la web: Premium)",
+      "tcea_prom": 125.21, "tcea_max": 125.26, "tcea_nota": null,
+      "tea": "web 54,90–89,90 % revolvente; SBS máx 99,90 %",
+      "membresia": "S/ 69,90 al año", "membresia_soles": 69.90, "membresia_usd": null,
+      "exoneracion": "consumos de S/ 50 o más al mes en los 12 meses previos", "exon_tipo": "gasto_mensual", "exon_monto_mes": 50,
+      "recompensas": "Puntos Bonus (inscripción a «Multiplica x2»); tasa no publicada; los puntos pagan la membresía", "rec_tipo": "puntos", "retorno_pct": null, "retorno_texto": null, "millas_por_usd": null, "programa": "Puntos Bonus",
+      "viaje": false, "bono": null,
+      "desgravamen": "5,99 %, tope S/ 14,90",
+      "beneficios": "promociones en Wong, Metro y afiliados",
+      "ingreso_min": null, "ingreso_nota": null, "solo_clientes": null,
+      "ojo": ["que la Gold de la SBS sea la Premium de la web es una inferencia (misma membresía)", "con 5,99 % de desgravamen llegas al tope con una deuda de apenas ~S/ 249"],
+      "link": "https://www.tarjetacencosud.pe/tarjetas/", "link_texto": null
+    },
+    {
+      "id": "gold-falabella-cmr-platinum", "clave": "falabella-cmr-visa-platinum", "banco": "Banco Falabella", "banco_id": "falabella", "nombre": "CMR Visa Platinum (la que reporta como oro)",
+      "tcea_prom": 146.76, "tcea_max": 146.76, "tcea_nota": null,
+      "tea": "109,83 %",
+      "membresia": "S/ 190 al año", "membresia_soles": 190, "membresia_usd": null,
+      "exoneracion": "S/ 250 de consumo al mes o 25.000 CMR Puntos al año", "exon_tipo": "gasto_mensual", "exon_monto_mes": 250,
+      "recompensas": "1 CMR Punto por S/ 1 en tiendas del grupo, por S/ 2 fuera", "rec_tipo": "puntos", "retorno_pct": 0.36, "retorno_texto": "≈ 0,36–0,45 % fuera del grupo; ≈ 0,71–0,89 % en Falabella, Tottus o Sodimac (estimado con el catálogo, 7-oct-2026)", "millas_por_usd": null, "programa": "CMR Puntos",
+      "viaje": true, "bono": "10.000 CMR Puntos si gastas S/ 3.000 en 90 días",
+      "desgravamen": "3,29 %, máx S/ 13,90",
+      "beneficios": "emergencia médica internacional hasta US$ 70.000; Visa Médico Online; 2 devoluciones al año de US$ 10 en el Duty Free del Jorge Chávez",
+      "ingreso_min": 550, "ingreso_nota": "línea desde S/ 1.800", "solo_clientes": null,
+      "ojo": ["la TCEA promedio más alta de las gold: 146,76 %", "los CMR Puntos vencen a los 12 meses"],
+      "link": "https://www.bancofalabella.pe/tarjetas-credito-cmr/visa-platinum", "link_texto": null
+    }
+  ]
+}
+</script>
+
+<!-- =====================================================================
+     ===== PLATINUM · datos de agosto 2026, EN ACTUALIZACIÓN =====
+     Para actualizar: reemplaza TODO lo que está entre <script ...> y
+     </script> de este bloque por el JSON nuevo (mismos campos, ver
+     README.md). Cuando los datos estén al día, pon "estado": null.
+     ===================================================================== -->
+<script type="application/json" id="data-platinum">
+{
+  "categoria": "platinum",
+  "etiqueta": "Platinum",
+  "corte": "agosto 2026",
+  "estado": "datos de agosto 2026, en actualización",
+  "fuente": "Tabla comparativa de tarjetas Platinum de La Komu (agosto 2026), armada con las webs, tarifarios y hojas resumen de cada banco consultados en 2026.",
+  "tcea_base": "TCEA máxima que publicaba cada banco (no es la cifra de Retasas)",
+  "tarjetas": [
+    {
+      "id": "plat-gnb-visa-platinum", "banco": "Banco GNB", "banco_id": "gnb", "nombre": "Visa Platinum",
+      "tcea_prom": null, "tcea_max": 55.88, "tcea_nota": "55,88 % (59,49 % en otra simulación)",
+      "tea": "51,99–54,99 %",
+      "membresia": "S/ 0", "membresia_soles": 0, "membresia_usd": null,
+      "exoneracion": "gratis de por vida, sin condiciones", "exon_tipo": "gratis", "exon_monto_mes": null,
+      "recompensas": "1 punto por US$ 1 o S/ 3,00; S/ 1.500 de consumo = S/ 12,49 en puntos", "rec_tipo": "puntos", "retorno_pct": 0.83, "retorno_texto": "≈ 0,83 % (S/ 12,49 por cada S/ 1.500, lista de La Komu)", "millas_por_usd": null, "programa": "Puntos GNB",
+      "viaje": true, "bono": "no tiene bono de bienvenida",
+      "desgravamen": "0,0494 %, máx US$ 5,30",
+      "beneficios": "Visa Platinum: Luxury Hotel Collection, Visa Concierge, garantía extendida, asistencia médica internacional; puntos canjeables por vales y servicios",
+      "ingreso_min": 6100, "ingreso_nota": null, "solo_clientes": null,
+      "ojo": [],
+      "link": "https://www.bancognb.com.pe/inicio/banca-personas/tarjetas/visa-platinum-gnb", "link_texto": null
+    },
+    {
+      "id": "plat-bbva-visa-platinum", "banco": "BBVA", "banco_id": "bbva", "nombre": "Visa Platinum",
+      "tcea_prom": null, "tcea_max": 154.32, "tcea_nota": null,
+      "tea": "79,99–89,99 %",
+      "membresia": "S/ 280 al año", "membresia_soles": 280, "membresia_usd": null,
+      "exoneracion": "S/ 400 de consumo al mes o S/ 4.800 al año (no cuentan efectivo, casino ni tributos)", "exon_tipo": "gasto_mensual", "exon_monto_mes": 400,
+      "recompensas": "1,25 Puntos BBVA por cada S/ 4", "rec_tipo": "puntos", "retorno_pct": null, "retorno_texto": null, "millas_por_usd": null, "programa": "Puntos BBVA",
+      "viaje": false, "bono": "4.000 Puntos BBVA (con consumos iniciales)",
+      "desgravamen": "0,34 %, tope S/ 20",
+      "beneficios": "CVV dinámico que cambia cada 5 minutos en la app; tarjeta sin números impresos",
+      "ingreso_min": 3000, "ingreso_nota": null, "solo_clientes": null,
+      "ojo": [],
+      "link": "https://www.bbva.pe/personas/productos/tarjetas/credito/visa-platinum.html", "link_texto": null
+    },
+    {
+      "id": "plat-interbank-visa-platinum", "banco": "Interbank", "banco_id": "interbank", "nombre": "Visa Platinum",
+      "tcea_prom": null, "tcea_max": 154.42, "tcea_nota": null,
+      "tea": "máx 87,76 %",
+      "membresia": "S/ 300 al año", "membresia_soles": 300, "membresia_usd": null,
+      "exoneracion": "gratis con una compra al mes, sin monto mínimo", "exon_tipo": "uso_mensual", "exon_monto_mes": null,
+      "recompensas": "1,5 Millas Benefit por US$ 1 en compras online, supermercados y restaurantes; 1 por US$ 1 en lo demás", "rec_tipo": "millas", "retorno_pct": null, "retorno_texto": null, "millas_por_usd": 1, "programa": "Millas Benefit",
+      "viaje": false, "bono": "variable según campaña: de 4.000 a 10.000 Millas Benefit (la lista de La Komu dice que no tiene)",
+      "desgravamen": "0,40 %, máx S/ 25",
+      "beneficios": "eSIM GigSky con 1 GB por 15 días; Visa Concierge 24 h",
+      "ingreso_min": null, "ingreso_nota": "variable: depende de la evaluación del banco", "solo_clientes": null,
+      "ojo": [],
+      "link": "https://interbank.pe/tarjetas/tarjetas-credito/visa-platinum", "link_texto": null
+    },
+    {
+      "id": "plat-interbank-amex-platinum", "banco": "Interbank", "banco_id": "interbank", "nombre": "American Express Platinum",
+      "tcea_prom": null, "tcea_max": 154.42, "tcea_nota": null,
+      "tea": "87,76 %",
+      "membresia": "S/ 500 al año", "membresia_soles": 500, "membresia_usd": null,
+      "exoneracion": "gratis con una compra al mes, sin monto mínimo", "exon_tipo": "uso_mensual", "exon_monto_mes": null,
+      "recompensas": "2 Millas Benefit por US$ 1", "rec_tipo": "millas", "retorno_pct": null, "retorno_texto": null, "millas_por_usd": 2, "programa": "Millas Benefit",
+      "viaje": false, "bono": "10.000 Millas Benefit si gastas S/ 15.000 en 90 días",
+      "desgravamen": "0,40 %, máx S/ 25",
+      "beneficios": null,
+      "ingreso_min": null, "ingreso_nota": null, "solo_clientes": null,
+      "ojo": ["solo aparece en la lista de La Komu, sin ficha propia en el informe"],
+      "link": "https://interbank.pe/tarjetas/tarjetas-credito/millas-benefit", "link_texto": "ver tarjetas Millas Benefit"
+    },
+    {
+      "id": "plat-bcp-visa-platinum-latam", "banco": "BCP", "banco_id": "bcp", "nombre": "Visa Platinum LATAM Pass",
+      "tcea_prom": null, "tcea_max": 171.14, "tcea_nota": null,
+      "tea": "57,00–95,90 %",
+      "membresia": "S/ 350 al año", "membresia_soles": 350, "membresia_usd": null,
+      "exoneracion": "consumo promedio de S/ 1.200 al mes en los 12 meses previos", "exon_tipo": "gasto_mensual", "exon_monto_mes": 1200,
+      "recompensas": "1 milla LATAM Pass por US$ 1", "rec_tipo": "millas", "retorno_pct": null, "retorno_texto": null, "millas_por_usd": 1, "programa": "LATAM Pass",
+      "viaje": true, "bono": "3.000 millas LATAM Pass si gastas S/ 1.000 en 45 días",
+      "desgravamen": "0,285 %, tope S/ 20",
+      "beneficios": "Visa Airport Companion (salas), Luxury Hotel Collection, protección de compra y de precio, garantía extendida, emergencias médicas internacionales",
+      "ingreso_min": 5000, "ingreso_nota": null, "solo_clientes": null,
+      "ojo": ["con más de 8 días de mora dejas de acumular millas"],
+      "link": "https://www.viabcp.com/tarjetas/visa-latampass-platinum", "link_texto": null
+    },
+    {
+      "id": "plat-bcp-qore-platinum", "banco": "BCP", "banco_id": "bcp", "nombre": "Qore Visa Platinum",
+      "tcea_prom": null, "tcea_max": 171.14, "tcea_nota": null,
+      "tea": "máx 95,90 %",
+      "membresia": "S/ 350 al año", "membresia_soles": 350, "membresia_usd": null,
+      "exoneracion": "consumo promedio de S/ 1.200 al mes", "exon_tipo": "gasto_mensual", "exon_monto_mes": 1200,
+      "recompensas": "Puntos Qore para canjes directos (tasa no publicada en la fuente)", "rec_tipo": "puntos", "retorno_pct": null, "retorno_texto": null, "millas_por_usd": null, "programa": "Puntos Qore",
+      "viaje": false, "bono": "3.000 Puntos Qore si gastas S/ 1.000 en 45 días",
+      "desgravamen": "0,285 %, máx S/ 20",
+      "beneficios": null,
+      "ingreso_min": null, "ingreso_nota": null, "solo_clientes": null,
+      "ojo": ["solo aparece en la lista de La Komu, sin ficha propia en el informe"],
+      "link": "https://www.viabcp.com/tarjetas/tarjetas-credito", "link_texto": "ver tarjetas BCP"
+    },
+    {
+      "id": "plat-scotiabank-visa-platinum", "banco": "Scotiabank", "banco_id": "scotiabank", "nombre": "Visa Platinum",
+      "tcea_prom": null, "tcea_max": null, "tcea_nota": "la fuente solo dice «variable, cerca del máximo»",
+      "tea": "no publicada en la fuente",
+      "membresia": null, "membresia_soles": null, "membresia_usd": null,
+      "exoneracion": "meta de consumo anual (monto no publicado en la fuente)", "exon_tipo": "desconocida", "exon_monto_mes": null,
+      "recompensas": "1 Scotia Punto por US$ 1 (1,5 con Apple Pay o Google Pay)", "rec_tipo": "puntos", "retorno_pct": null, "retorno_texto": null, "millas_por_usd": null, "programa": "Scotia Puntos",
+      "viaje": true, "bono": "3.000 Scotia Puntos si gastas S/ 1.000 en 30 días",
+      "desgravamen": "cubre hasta US$ 100.000 (tasa no publicada en la fuente)",
+      "beneficios": "LoungeKey: más de 1.100 salas VIP con copago de US$ 32 por visita; emergencia médica internacional hasta US$ 170.000",
+      "ingreso_min": 4600, "ingreso_nota": null, "solo_clientes": null,
+      "ojo": [],
+      "link": "https://www.scotiabank.com.pe/Personas/tarjetas/tarjeta-credito-visa/visa-platinum", "link_texto": null
+    },
+    {
+      "id": "plat-banbif-visa-platinum", "banco": "BanBif", "banco_id": "banbif", "nombre": "Visa Platinum",
+      "tcea_prom": null, "tcea_max": null, "tcea_nota": "la fuente solo dice «variable»",
+      "tea": "no publicada en la fuente",
+      "membresia": null, "membresia_soles": null, "membresia_usd": null,
+      "exoneracion": "consumos mínimos todos los meses, sin cortes (monto no publicado en la fuente)", "exon_tipo": "desconocida", "exon_monto_mes": null,
+      "recompensas": "Puntos BanBif: 40 puntos = S/ 1 de deuda, 140 = US$ 1; o 3 puntos = 1 milla LifeMiles / ConnectMiles", "rec_tipo": "puntos", "retorno_pct": null, "retorno_texto": null, "millas_por_usd": null, "programa": "Puntos BanBif",
+      "viaje": false, "bono": "puntos por ≈ S/ 225 (según campaña)",
+      "desgravamen": "variable (la fuente no da cifra)",
+      "beneficios": "ClubHOLA (descuentos en restaurantes y comercios locales); asistencia Visa global",
+      "ingreso_min": null, "ingreso_nota": "variable: depende de tu perfil", "solo_clientes": null,
+      "ojo": ["3 meses sin movimientos o más de 9 días de mora y pierdes todos tus puntos"],
+      "link": "https://www.banbif.com.pe/personas/tarjetas/tarjetas-credito/visa-platinum", "link_texto": null
+    },
+    {
+      "id": "plat-falabella-cmr-platinum", "clave": "falabella-cmr-visa-platinum", "banco": "Banco Falabella", "banco_id": "falabella", "nombre": "CMR Visa Platinum",
+      "tcea_prom": null, "tcea_max": 165.18, "tcea_nota": null,
+      "tea": "109,83 %",
+      "membresia": "S/ 190 al año", "membresia_soles": 190, "membresia_usd": null,
+      "exoneracion": "S/ 250 de consumo en cada uno de los 12 meses, o tener tu cuenta sueldo en Banco Falabella", "exon_tipo": "gasto_mensual", "exon_monto_mes": 250,
+      "recompensas": "1 CMR Punto por S/ 1 en el grupo Falabella, por S/ 2 fuera", "rec_tipo": "puntos", "retorno_pct": null, "retorno_texto": null, "millas_por_usd": null, "programa": "CMR Puntos",
+      "viaje": true, "bono": "≈ 10.000 CMR Puntos (campañas)",
+      "desgravamen": "3,29 %, máx S/ 13,90",
+      "beneficios": "Visa Médico Online; emergencias médicas hasta US$ 70.000",
+      "ingreso_min": 550, "ingreso_nota": "y 3 meses de antigüedad laboral", "solo_clientes": null,
+      "ojo": ["es la misma tarjeta que Falabella reporta como oro: en Gold está con datos de oct-2026 (TCEA SBS 146,76 %)"],
+      "link": "https://www.bancofalabella.pe/tarjetas-credito-cmr/visa-platinum", "link_texto": null
+    },
+    {
+      "id": "plat-ripley-mastercard-platinum", "banco": "Banco Ripley", "banco_id": "ripley", "nombre": "Mastercard Platinum",
+      "tcea_prom": null, "tcea_max": 181.08, "tcea_nota": null,
+      "tea": "15,94–109,83 %",
+      "membresia": "S/ 68 al año", "membresia_soles": 68, "membresia_usd": null,
+      "exoneracion": "S/ 250 de consumo al mes todo el año (si cumples a medias, 50 % de descuento)", "exon_tipo": "gasto_mensual", "exon_monto_mes": 250,
+      "recompensas": "Ripley Puntos Go", "rec_tipo": "puntos", "retorno_pct": null, "retorno_texto": null, "millas_por_usd": null, "programa": "Ripley Puntos Go",
+      "viaje": false, "bono": "hasta 5.000 Ripley Puntos Go (en compras de tecnología y electro)",
+      "desgravamen": "3,50 %, máx S/ 15,90",
+      "beneficios": null,
+      "ingreso_min": null, "ingreso_nota": "variable: depende de la evaluación de Ripley", "solo_clientes": null,
+      "ojo": ["al 6-oct-2026 Banco Ripley solo vendía la Ripley Mastercard: confirma si esta Platinum sigue a la venta"],
+      "link": "https://home.ripley.com.pe/minisitios/home/bases-legales/pdf/25/T%C3%A9rminos_y_condiciones_bono_de_puntos.pdf", "link_texto": "ver la fuente oficial (bases)"
+    }
+  ]
+}
+</script>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ---------- utilidades ---------- */
+  const $ = (s, el) => (el || document).querySelector(s);
+  const RETASAS = 'https://www.sbs.gob.pe/app/retasas/';
+  const TC_REF = 3.5; // solo para ordenar membresías en dólares sin equivalente en soles
+  const CATS = ['clasica', 'gold', 'platinum'];
+  const CAT_LABEL = { clasica: 'Clásica', gold: 'Gold', platinum: 'Platinum' };
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  }
+  function safeUrl(u) { return (typeof u === 'string' && /^https?:\/\//i.test(u)) ? u : null; }
+  // número en formato peruano: 1.234,56 (enteros sin decimales, el resto con 2)
+  function num(n, dec) {
+    if (n == null || isNaN(n)) return '';
+    if (dec == null) dec = Number.isInteger(n) ? 0 : 2;
+    const parts = Math.abs(n).toFixed(dec).split('.');
+    const int = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    return (n < 0 ? '-' : '') + int + (parts[1] ? ',' + parts[1] : '');
+  }
+  const pct = n => num(n, 2) + ' %';
+  const soles = n => 'S/ ' + num(n);
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  const txt = (v, fallback) => (v == null || v === '') ? (fallback || 'no publicado') : v;
+
+  /* ---------- carga de datos ---------- */
+  const DATA = {};
+  const errores = [];
+  CATS.forEach(cat => {
+    const el = document.getElementById('data-' + cat);
+    try {
+      const j = JSON.parse(el.textContent);
+      if (!Array.isArray(j.tarjetas)) throw new Error('falta la lista "tarjetas"');
+      j.tarjetas.forEach(t => { t.categoria = cat; t.ojo = Array.isArray(t.ojo) ? t.ojo : []; });
+      DATA[cat] = j;
+    } catch (e) {
+      errores.push({ cat, msg: e.message });
+      DATA[cat] = { categoria: cat, etiqueta: CAT_LABEL[cat], corte: '', tarjetas: [] };
+    }
+  });
+  const TODAS = CATS.flatMap(c => DATA[c].tarjetas);
+  const meta = c => DATA[c.categoria] || {};
+
+  /* ---------- nombre ---------- */
+  $('#titulo').textContent = NOMBRE_BOVEDA;
+  $('#footer').textContent = '— fin de ' + NOMBRE_BOVEDA.toLowerCase() + ' · ' + MARCA.toLowerCase() + ' 2026 —';
+  $('#totalIntro').textContent = TODAS.length;
+  $('#headerSub').textContent = '— ' + TODAS.length + ' tarjetas · clásica, gold y platinum —';
+
+  if (errores.length) {
+    $('#dataErrors').innerHTML = errores.map(e =>
+      '<div class="error-box">⚠ el bloque de datos <strong>' + esc(CAT_LABEL[e.cat]) + '</strong> tiene un error y no se cargó (' + esc(e.msg) + '). revisa el JSON <code>data-' + esc(e.cat) + '</code>.</div>'
+    ).join('');
+  }
+
+  /* ---------- derivados de cada tarjeta ---------- */
+  // TCEA de referencia: la más alta publicada (prom o máx) → conservador y comparable entre categorías
+  function tceaRef(c) {
+    const v = [c.tcea_prom, c.tcea_max].filter(x => typeof x === 'number');
+    return v.length ? Math.max.apply(null, v) : null;
+  }
+  function membresiaSoles(c) {
+    if (typeof c.membresia_soles === 'number') return c.membresia_soles;
+    if (typeof c.membresia_usd === 'number') return c.membresia_usd * TC_REF;
+    return null;
+  }
+  function tceaTexto(c) {
+    if (c.tcea_prom != null && c.tcea_max != null) return 'prom ' + pct(c.tcea_prom) + ' · máx ' + pct(c.tcea_max);
+    if (c.tcea_max != null) return 'máx ' + pct(c.tcea_max);
+    if (c.tcea_prom != null) return pct(c.tcea_prom);
+    return null;
+  }
+
+  /* ---------- preguntas ---------- */
+  const PREGUNTAS = [
+    { id: 'ingreso', titulo: '¿cuánto ganas al mes, neto?', ayuda: 'lo que te cae en la cuenta después de descuentos. los bancos filtran por esto.', opciones: [
+      { v: 'i0', t: 'menos de S/ 1.000', lo: 0, hi: 999 },
+      { v: 'i1', t: 'S/ 1.000 a S/ 1.999', lo: 1000, hi: 1999 },
+      { v: 'i2', t: 'S/ 2.000 a S/ 2.999', lo: 2000, hi: 2999 },
+      { v: 'i3', t: 'S/ 3.000 a S/ 4.999', lo: 3000, hi: 4999 },
+      { v: 'i4', t: 'S/ 5.000 a S/ 7.999', lo: 5000, hi: 7999 },
+      { v: 'i5', t: 'S/ 8.000 o más', lo: 8000, hi: Infinity }
+    ] },
+    { id: 'primera', titulo: '¿sería tu primera tarjeta de crédito?', ayuda: null, opciones: [
+      { v: 'si', t: 'sí, sería la primera' },
+      { v: 'no', t: 'no, ya tengo o tuve una' }
+    ] },
+    { id: 'gasto', titulo: '¿cuánto gastarías al mes con la tarjeta?', ayuda: 'piensa en lo que ya gastas y pasarías a la tarjeta: mercado, delivery, servicios, suscripciones. de esto depende si pagas membresía.', opciones: [
+      { v: 'g0', t: 'menos de S/ 300', lo: 0, hi: 299, mid: 150 },
+      { v: 'g1', t: 'S/ 300 a S/ 799', lo: 300, hi: 799, mid: 550 },
+      { v: 'g2', t: 'S/ 800 a S/ 1.499', lo: 800, hi: 1499, mid: 1150 },
+      { v: 'g3', t: 'S/ 1.500 a S/ 2.999', lo: 1500, hi: 2999, mid: 2250 },
+      { v: 'g4', t: 'S/ 3.000 o más', lo: 3000, hi: Infinity, mid: 3500 }
+    ] },
+    { id: 'pago', titulo: '¿cómo la pagarías?', ayuda: 'sin juicio: es lo que más cambia qué tarjeta te conviene.', opciones: [
+      { v: 'total', t: 'siempre el total, a fin de mes' },
+      { v: 'saldo', t: 'a veces dejaría saldo (el mínimo o una parte)' },
+      { v: 'nose', t: 'todavía no sé' }
+    ] },
+    { id: 'pref', titulo: '¿qué quieres que te devuelva?', ayuda: 'elige lo que más te importa.', opciones: [
+      { v: 'viajes', t: 'viajes y millas' },
+      { v: 'puntos', t: 'puntos, cashback o descuentos' },
+      { v: 'sin_membresia', t: 'no quiero pagar membresía' },
+      { v: 'barato', t: 'lo más barato si me endeudo' }
+    ] },
+    { id: 'banco', titulo: '¿en qué banco ya eres cliente?', ayuda: 'opcional. si ya eres cliente, te lo marco en la tarjeta.', opcional: true, opciones: [
+      { v: 'bcp', t: 'BCP' }, { v: 'interbank', t: 'Interbank' }, { v: 'bbva', t: 'BBVA' }, { v: 'scotiabank', t: 'Scotiabank' },
+      { v: 'banbif', t: 'BanBif' }, { v: 'gnb', t: 'Banco GNB' }, { v: 'falabella', t: 'Banco Falabella' }, { v: 'ripley', t: 'Banco Ripley' },
+      { v: 'caja-huancayo', t: 'Caja Huancayo' }, { v: 'ninguno', t: 'otro / ninguno' }
+    ] }
+  ];
+  const BANCO_NOMBRE = {};
+  PREGUNTAS[5].opciones.forEach(o => { BANCO_NOMBRE[o.v] = o.t; });
+
+  const resp = {};      // respuestas (solo en memoria)
+  let paso = 0;
+
+  function opcion(qid) {
+    const q = PREGUNTAS.find(p => p.id === qid);
+    return q.opciones.find(o => o.v === resp[qid]);
+  }
+
+  function renderPregunta() {
+    const q = PREGUNTAS[paso];
+    $('#qCount').textContent = 'pregunta ' + (paso + 1) + ' de ' + PREGUNTAS.length + (q.opcional ? ' · opcional' : '');
+    $('#progressBar').style.width = ((paso) / PREGUNTAS.length * 100) + '%';
+    $('#qStage').innerHTML =
+      '<h3 class="q-title">' + esc(q.titulo) + '</h3>' +
+      (q.ayuda ? '<p class="q-help">' + esc(q.ayuda) + '</p>' : '') +
+      '<div class="opts' + (q.opciones.length > 6 ? ' many' : '') + '" role="group" aria-label="' + esc(q.titulo) + '">' +
+      q.opciones.map(o => '<button type="button" class="opt" data-v="' + esc(o.v) + '" aria-pressed="' + (resp[q.id] === o.v) + '">' + esc(o.t) + '</button>').join('') +
+      '</div>';
+    $('#btnBack').style.visibility = paso === 0 ? 'hidden' : 'visible';
+    $('#btnSkip').hidden = !q.opcional;
+  }
+
+  $('#qStage').addEventListener('click', e => {
+    const b = e.target.closest('.opt');
+    if (!b) return;
+    const q = PREGUNTAS[paso];
+    resp[q.id] = b.dataset.v;
+    b.parentElement.querySelectorAll('.opt').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    setTimeout(avanzar, 160);
+  });
+  $('#btnBack').addEventListener('click', () => { if (paso > 0) { paso--; renderPregunta(); } });
+  $('#btnSkip').addEventListener('click', () => { delete resp.banco; avanzar(); });
+
+  function avanzar() {
+    if (paso < PREGUNTAS.length - 1) { paso++; renderPregunta(); }
+    else { $('#progressBar').style.width = '100%'; mostrarResultados(); }
+  }
+
+  /* ---------- motor de recomendación ---------- */
+  // membresía que pagaría esta persona con su gasto mensual
+  function costoMembresia(c, g) {
+    const m = membresiaSoles(c);
+    if (c.exon_tipo === 'gratis' || m === 0) return { costo: 0, estado: 'gratis' };
+    if (m == null || c.exon_tipo === 'desconocida') return { costo: null, estado: 'desconocida' };
+    if (c.exon_tipo === 'uso_mensual') return { costo: 0, estado: 'facil' };
+    if (c.exon_tipo === 'gasto_mensual' && typeof c.exon_monto_mes === 'number') {
+      const req = c.exon_monto_mes;
+      if (g.lo >= req) return { costo: 0, estado: 'exonerada', req };
+      if (g.hi >= req) return { costo: m / 2, estado: 'limite', req };
+      return { costo: m, estado: 'pagas', req };
+    }
+    return { costo: m, estado: 'no_publicada' };
+  }
+
+  function elegibilidad(c, ing) {
+    if (typeof c.ingreso_min !== 'number') return 'no_publica';
+    if (c.ingreso_min <= ing.lo) return 'califica';
+    if (c.ingreso_min <= ing.hi) return 'limite';
+    return 'no';
+  }
+
+  function scoreRecompensa(c, pref) {
+    const millas = typeof c.millas_por_usd === 'number' && c.rec_tipo === 'millas';
+    if (pref === 'viajes') {
+      let s = 0;
+      if (millas) s = clamp(c.millas_por_usd / 1.5, 0, 1);
+      else if (typeof c.millas_por_usd === 'number') s = clamp(c.millas_por_usd / 1.5, 0, 1) * 0.8; // puntos que se pasan a millas
+      else if (typeof c.retorno_pct === 'number') s = 0.15;
+      if (c.viaje) s = Math.min(1, s + 0.2);
+      return s;
+    }
+    if (typeof c.retorno_pct === 'number') return clamp(c.retorno_pct / 1.25, 0, 1);
+    if (c.rec_tipo === 'millas') return 0.3;
+    if (c.rec_tipo === 'puntos' || c.rec_tipo === 'cashback') return 0.25;
+    return 0;
+  }
+
+  const PESOS = {
+    viajes:        { t: 0.10, m: 0.30, r: 0.60 },
+    puntos:        { t: 0.10, m: 0.30, r: 0.60 },
+    sin_membresia: { t: 0.15, m: 0.70, r: 0.15 },
+    barato:        { t: 0.75, m: 0.20, r: 0.05 }
+  };
+
+  function evaluar(c, ctx) {
+    const ing = ctx.ing, g = ctx.gasto;
+    const eleg = elegibilidad(c, ing);
+    const tref = tceaRef(c);
+    const mem = costoMembresia(c, g);
+    const sT = tref == null ? 0.3 : clamp((185 - tref) / (185 - 45), 0, 1);
+    const sM = mem.costo == null ? 0.35 : 1 - Math.min(mem.costo, 350) / 350;
+    const sR = scoreRecompensa(c, ctx.pref);
+    const a = ctx.pago === 'saldo' ? 0.6 : (ctx.pago === 'nose' ? 0.3 : 0);
+    const pw = PESOS[ctx.pref];
+    const w = { t: a + (1 - a) * pw.t, m: (1 - a) * pw.m, r: (1 - a) * pw.r };
+    let score = w.t * sT + w.m * sM + w.r * sR;
+    const nominal = membresiaSoles(c);
+    if (ctx.primera && mem.costo === 0) score += 0.04;
+    if (ctx.primera && nominal != null && nominal >= 250) score -= 0.04;
+    const esCliente = ctx.banco && ctx.banco !== 'ninguno' && c.banco_id === ctx.banco;
+    if (esCliente) score += 0.05;
+    if (eleg === 'limite') score -= 0.06;
+    if (c.solo_clientes && !(ctx.banco && c.banco_id === ctx.banco)) score -= 0.2;
+    if (ctx.pref === 'sin_membresia' && mem.costo > 0) score -= 0.1;
+    return { c, eleg, tref, mem, sT, sM, sR, score, esCliente };
+  }
+
+  function porQue(r, ctx, rankTcea) {
+    const c = r.c, m = r.mem;
+    const memFrase = {
+      gratis: 'no cobra membresía',
+      facil: 'la mantienes gratis con una compra al mes',
+      exonerada: 'con tu gasto no pagas membresía' + (r.mem.req ? ' (piden S/ ' + num(r.mem.req) + ' al mes)' : '')
+    }[m.estado];
+    const tceaFrase = r.tref == null ? null :
+      'TCEA de hasta ' + pct(r.tref) + (rankTcea === 1 ? ': la más baja de las que puedes sacar' : (rankTcea && rankTcea <= 3 ? ': de las más bajas que puedes sacar' : ''));
+    let main = null;
+    if (ctx.pago === 'saldo' || ctx.pref === 'barato') {
+      main = tceaFrase || 'no publica su TCEA en la SBS: si vas a dejar saldo, compárala antes';
+      return main + (memFrase && ctx.pref !== 'barato' ? ' · ' + memFrase : '');
+    }
+    if (ctx.pref === 'viajes') {
+      if (c.rec_tipo === 'millas' && c.millas_por_usd) {
+        main = 'acumula ' + (c.programa || 'millas') + ': ' + (c.millas_por_usd === 1 ? '1 milla' : num(c.millas_por_usd) + ' millas') + ' por cada US$ 1';
+        if (c.millas_por_usd < 1) main = 'acumula ' + (c.programa || 'millas') + ': 1 milla por cada US$ ' + num(Math.round(1 / c.millas_por_usd * 10) / 10);
+        if (c.viaje) main += ' y trae beneficios de viaje';
+      } else if (typeof c.millas_por_usd === 'number') {
+        main = 'sus puntos se pueden pasar a millas (LifeMiles / ConnectMiles)';
+      } else if (c.viaje) {
+        main = 'no da millas, pero trae asistencia o seguros de viaje';
+      } else {
+        main = 'no da millas: te calza más por costo que por viajes';
+      }
+    } else if (ctx.pref === 'puntos') {
+      if (typeof c.retorno_pct === 'number') main = 'te devuelve ' + (c.rec_tipo === 'cashback' ? '' : '≈ ') + pct(c.retorno_pct) + ' de lo que gastas' + (c.rec_tipo === 'cashback' ? ' en efectivo' : '');
+      else if (c.rec_tipo === 'millas') main = 'acumula millas; no publica cuánto valen en soles';
+      else if (c.rec_tipo === 'puntos') main = 'acumula ' + (c.programa || 'puntos') + ', pero no publica cuánto vale cada punto';
+      else main = 'no tiene recompensas: te calza por costo';
+    } else if (ctx.pref === 'sin_membresia') {
+      main = memFrase || (m.estado === 'limite' ? 'podrías no pagar membresía si llegas a S/ ' + num(m.req) + ' al mes' : 'cobra membresía');
+      if (memFrase && tceaFrase && m.estado === 'gratis') return main + ' · ' + tceaFrase.replace(': la más baja de las que puedes sacar', '').replace(': de las más bajas que puedes sacar', '');
+      return main;
+    }
+    if (memFrase) main += ' · ' + memFrase;
+    return main;
+  }
+
+  function avisosPersonales(r, ctx) {
+    const c = r.c, out = [];
+    if (r.eleg === 'limite') out.push('piden S/ ' + num(c.ingreso_min) + ' de ingreso: entras solo si ganas eso o más');
+    if (r.mem.estado === 'pagas') out.push('con lo que gastarías no llegas a los S/ ' + num(r.mem.req) + ' al mes que piden para exonerarla: pagarías ' + (c.membresia || 'la membresía'));
+    if (r.mem.estado === 'limite') out.push('para no pagar membresía necesitas gastar S/ ' + num(r.mem.req) + ' al mes: estás cerca');
+    if (r.mem.estado === 'no_publicada') out.push('no publica cómo exonerar la membresía de ' + (c.membresia || '') + ': cuenta con pagarla');
+    if (c.solo_clientes && c.banco_id !== ctx.banco) out.push('solo para clientes de ' + c.solo_clientes);
+    if (ctx.pago === 'saldo' && r.tref != null && r.tref >= 120) out.push('si dejas saldo, esta tarjeta puede costarte hasta ' + pct(r.tref) + ' al año');
+    return out;
+  }
+
+  /* ---------- render de una tarjeta ---------- */
+  function badgesHTML(c, extra) {
+    const m = meta(c);
+    const b = ['<span class="badge cat-' + esc(c.categoria) + '">' + esc(m.etiqueta || CAT_LABEL[c.categoria]) + '</span>'];
+    if (m.estado) b.push('<span class="badge warn">' + esc(m.estado) + '</span>');
+    if (c.subtipo === 'sin_membresia') b.push('<span class="badge">versión sin membresía ni desgravamen</span>');
+    if (membresiaSoles(c) === 0) b.push('<span class="badge ok">membresía S/ 0</span>');
+    if (typeof c.ingreso_min !== 'number') b.push('<span class="badge">el banco no publica ingreso mínimo</span>');
+    (extra || []).forEach(x => b.push(x));
+    return '<div class="badges">' + b.join('') + '</div>';
+  }
+
+  function cardHTML(c, o) {
+    o = o || {};
+    const m = meta(c);
+    const medal = o.rank ? '<div class="medal ' + (o.rank <= 3 ? 'medal-' + o.rank : 'medal-n') + '" aria-label="puesto ' + o.rank + '">' + o.rank + '</div>' : '';
+    const tcea = tceaTexto(c);
+    const tceaLabel = c.tcea_fuente ? 'TCEA (' + c.tcea_fuente + ')' : (c.categoria === 'platinum' ? 'TCEA (fuente ago-2026)' : 'TCEA (SBS)');
+    const ingreso = typeof c.ingreso_min === 'number'
+      ? '<div class="spec-value">' + esc(soles(c.ingreso_min)) + (c.ingreso_nota ? '<span class="spec-note">' + esc(c.ingreso_nota) + '</span>' : '') + '</div>'
+      : '<div class="spec-value muted">el banco no publica ingreso mínimo' + (c.ingreso_nota ? '<span class="spec-note">' + esc(c.ingreso_nota) + '</span>' : '') + '</div>';
+    const memb = c.membresia != null
+      ? '<div class="spec-value">' + esc(c.membresia) + '</div>'
+      : '<div class="spec-value muted">no publicada en la fuente</div>';
+    const rec = '<div class="spec-value' + ((c.rec_tipo === 'ninguna' || c.rec_tipo === 'no_publicado') ? ' muted' : '') + '">' + esc(txt(c.recompensas)) +
+      (c.retorno_texto ? '<span class="spec-note">' + esc(c.retorno_texto) + '</span>' : '') + '</div>';
+    const exon = membresiaSoles(c) === 0
+      ? '<strong>membresía:</strong> no cobra.'
+      : '<strong>cómo no pagar membresía:</strong> ' + esc(txt(c.exoneracion, 'no publicado')) + '.';
+    const ojoList = (o.avisos || []).map(a => '<li class="personal">' + esc(a) + '</li>').concat(c.ojo.map(a => '<li>' + esc(a) + '</li>'));
+    const url = safeUrl(c.link);
+    const linkBtn = url
+      ? '<a class="btn-gold" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + esc(c.link_texto || 'ver en la web del banco') + '</a>'
+      : '<a class="btn-ghost" href="' + RETASAS + '" target="_blank" rel="noopener noreferrer">ver en Retasas SBS</a>';
+    const extraBadges = [];
+    if (o.esCliente) extraBadges.push('<span class="badge ok">ya eres cliente</span>');
+    return '<article class="card' + (o.rank && o.rank <= 3 ? ' top' : '') + (o.compact ? ' compact' : '') + '" id="' + esc((o.prefix || 'v-') + c.id) + '">' +
+      '<div class="card-header">' + medal +
+        '<div class="card-title-wrap">' +
+          '<div class="card-bank">' + esc(c.banco) + '</div>' +
+          '<h3 class="card-title">' + esc(c.nombre) + '</h3>' +
+          badgesHTML(c, extraBadges) +
+        '</div>' +
+      '</div>' +
+      (o.porque ? '<p class="porque">' + esc(o.porque) + '</p>' : '') +
+      '<div class="specs">' +
+        '<div class="spec"><div class="spec-label">' + tceaLabel + '</div>' +
+          (tcea ? '<div class="spec-value tasa">' + esc(tcea) + '</div>' : '<div class="spec-value muted">no publicada</div>') +
+          (c.tcea_nota ? '<span class="spec-note">' + esc(c.tcea_nota) + '</span>' : '') + '</div>' +
+        '<div class="spec"><div class="spec-label">Membresía</div>' + memb + '</div>' +
+        '<div class="spec"><div class="spec-label">Ingreso mínimo</div>' + ingreso + '</div>' +
+        '<div class="spec"><div class="spec-label">Recompensas</div>' + rec + '</div>' +
+      '</div>' +
+      '<div class="condicion">' + exon + '</div>' +
+      (ojoList.length ? '<ul class="ojo" aria-label="ojo">' + ojoList.join('') + '</ul>' : '') +
+      '<details class="mas"><summary>más datos</summary><dl>' +
+        '<dt>bono de bienvenida</dt><dd>' + esc(txt(c.bono)) + '</dd>' +
+        '<dt>TEA de compras</dt><dd>' + esc(txt(c.tea)) + '</dd>' +
+        '<dt>seguro de desgravamen</dt><dd>' + esc(txt(c.desgravamen)) + '</dd>' +
+        '<dt>otros beneficios</dt><dd>' + esc(txt(c.beneficios)) + '</dd>' +
+        '<dt>fuente y corte</dt><dd>' + esc((m.etiqueta || '') + ' · ' + (m.corte || '') + (m.tcea_base ? ' · TCEA: ' + m.tcea_base : '')) + '</dd>' +
+      '</dl></details>' +
+      '<div class="card-actions">' + linkBtn + '</div>' +
+    '</article>';
+  }
+
+  /* ---------- resultados ---------- */
+  let resultadosTodos = [];
+  const VISIBLES = 5;
+
+  function mostrarResultados() {
+    const ctx = {
+      ing: opcion('ingreso'), gasto: opcion('gasto'),
+      primera: resp.primera === 'si', pago: resp.pago, pref: resp.pref, banco: resp.banco || null
+    };
+    // una sola versión por tarjeta: si aparece en dos categorías, se queda la de corte más reciente (gold > platinum de ago-2026)
+    const vistas = new Set();
+    const candidatas = [];
+    ['gold', 'clasica', 'platinum'].forEach(cat => DATA[cat].tarjetas.forEach(c => {
+      if (c.clave) { if (vistas.has(c.clave)) return; vistas.add(c.clave); }
+      candidatas.push(c);
+    }));
+    const evals = candidatas.map(c => evaluar(c, ctx));
+    const ok = evals.filter(r => r.eleg !== 'no');
+    const noCalifica = evals.length - ok.length;
+    ok.sort((a, b) => (b.score - a.score) || ((a.tref == null ? 999 : a.tref) - (b.tref == null ? 999 : b.tref)));
+    const restringida = r => r.c.solo_clientes && r.c.banco_id !== ctx.banco;
+    const tceas = ok.filter(r => r.tref != null && !restringida(r)).map(r => r.tref).sort((a, b) => a - b);
+    const rankT = r => (r.tref == null || restringida(r)) ? null : tceas.indexOf(r.tref) + 1;
+
+    resultadosTodos = ok.map((r, i) => ({ r, html: cardHTML(r.c, {
+      rank: i + 1, prefix: 'r-', porque: porQue(r, ctx, rankT(r)), avisos: avisosPersonales(r, ctx), esCliente: r.esCliente
+    }) }));
+
+    // chips de respuestas
+    const chips = [ctx.ing.t, ctx.primera ? 'primera tarjeta' : 'ya tuve tarjeta', 'gasto ' + ctx.gasto.t,
+      opcion('pago').t, opcion('pref').t.replace(/^\S+\s/, ''), ctx.banco && ctx.banco !== 'ninguno' ? 'cliente ' + BANCO_NOMBRE[ctx.banco] : null].filter(Boolean);
+    $('#answerChips').innerHTML = chips.map(t => '<span class="answer-chip">' + esc(t) + '</span>').join('');
+
+    const nLimite = ok.filter(r => r.eleg === 'limite').length;
+    const nSinDato = ok.filter(r => r.eleg === 'no_publica').length;
+    $('#resSummary').innerHTML = ok.length
+      ? 'según lo que marcaste, puedes aplicar a <strong>' + ok.length + '</strong> tarjetas.' +
+        (nSinDato ? ' <strong>' + nSinDato + '</strong> no publican ingreso mínimo: el banco igual te evalúa.' : '') +
+        (nLimite ? ' en <strong>' + nLimite + '</strong> el ingreso que piden cae dentro de tu rango: te lo marco.' : '') +
+        (noCalifica ? ' las otras <strong>' + noCalifica + '</strong> piden más ingreso del que marcaste (están abajo, en la bóveda completa).' : '')
+      : 'con el ingreso que marcaste no calificas a ninguna de las tarjetas que publican ingreso mínimo. revisa abajo la bóveda completa.';
+
+    // tips
+    const tips = [];
+    if (ctx.pago === 'saldo') {
+      const barata = ok.filter(r => r.tref != null && !restringida(r)).sort((a, b) => a.tref - b.tref)[0];
+      tips.push('<div class="tip warn"><strong>si vas a dejar saldo, lo que más pesa es la TCEA</strong>: es lo que de verdad te cuesta la deuda. por eso ordené primero por TCEA.' +
+        (barata ? ' la más barata a la que puedes aplicar es <strong>' + esc(barata.c.banco + ' ' + barata.c.nombre) + '</strong>, con TCEA de hasta ' + esc(pct(barata.tref)) + '.' : '') +
+        ' igual: ninguna tarjeta es buena para financiarte mes a mes.</div>');
+    }
+    if (ctx.pago === 'nose') tips.push('<div class="tip">como todavía no sabes cómo la vas a pagar, le di peso a la TCEA y a lo que te devuelve. si al final la pagas completa cada mes, la TCEA deja de importarte.</div>');
+    if (ctx.primera) tips.push('<div class="tip"><strong>para tu primera tarjeta:</strong> que la puedas mantener gratis y que la pagues completa cada mes. la línea que te aprueben no es plata tuya.</div>');
+    if (ctx.pref === 'viajes') tips.push('<div class="tip">ningún programa de millas publica cuánto vale su milla en soles. por eso comparo millas por dólar, no soles. lo que vale una milla depende de en qué la canjees.</div>');
+    $('#resTips').innerHTML = tips.join('');
+
+    pintarLista(false);
+    const sec = $('#resultados');
+    sec.hidden = false;
+    sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function pintarLista(todas) {
+    const lista = todas ? resultadosTodos : resultadosTodos.slice(0, VISIBLES);
+    $('#resList').innerHTML = lista.map(x => x.html).join('') || '';
+    const btn = $('#btnMore');
+    const resto = resultadosTodos.length - VISIBLES;
+    if (resto > 0) {
+      btn.hidden = false;
+      btn.textContent = todas ? 'ver solo las 5 primeras' : 'ver las otras ' + resto + ' a las que puedes aplicar';
+      btn.dataset.todas = todas ? '1' : '0';
+    } else btn.hidden = true;
+  }
+  $('#btnMore').addEventListener('click', e => {
+    const todas = e.currentTarget.dataset.todas !== '1';
+    pintarLista(todas);
+    if (!todas) $('#resList').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  $('#btnRedo').addEventListener('click', () => {
+    paso = 0; renderPregunta();
+    $('#cuestionario').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+
+  /* ---------- bóveda completa ---------- */
+  let filtro = 'todas';
+  function renderFiltros() {
+    const opts = [['todas', 'Todas', TODAS.length]].concat(CATS.map(c => [c, CAT_LABEL[c], DATA[c].tarjetas.length]));
+    $('#filters').innerHTML = opts.map(([v, t, n]) =>
+      '<button type="button" class="chip" data-f="' + v + '" aria-pressed="' + (filtro === v) + '">' + esc(t) + '<span class="n">' + n + '</span></button>').join('');
+  }
+  $('#filters').addEventListener('click', e => {
+    const b = e.target.closest('.chip'); if (!b) return;
+    filtro = b.dataset.f; renderFiltros(); renderBoveda();
+  });
+  $('#sortSel').addEventListener('change', renderBoveda);
+
+  function notaCategoria() {
+    if (filtro === 'todas') {
+      return '<strong>cortes:</strong> ' + CATS.map(c => esc(CAT_LABEL[c]) + ': ' + esc(DATA[c].corte || '—') + (DATA[c].estado ? ' (' + esc(DATA[c].estado) + ')' : '')).join(' · ') +
+        '. las TCEA de clásicas (S/ 1.000) y gold (S/ 2.000) se calcularon con montos distintos en la SBS: no las compares directo.';
+    }
+    const d = DATA[filtro];
+    return '<strong>' + esc(d.etiqueta || CAT_LABEL[filtro]) + ' · corte ' + esc(d.corte || '—') + '.</strong> ' + esc(d.fuente || '') +
+      (d.tcea_base ? ' <strong>TCEA:</strong> ' + esc(d.tcea_base) + '.' : '') +
+      (d.estado ? ' <strong>' + esc(d.estado) + '.</strong>' : '');
+  }
+
+  function renderBoveda() {
+    const sort = $('#sortSel').value;
+    let lista = filtro === 'todas' ? TODAS.slice() : DATA[filtro].tarjetas.slice();
+    const big = x => (x == null ? Infinity : x);
+    const cmp = {
+      tcea: (a, b) => big(tceaRef(a)) - big(tceaRef(b)),
+      membresia: (a, b) => (big(membresiaSoles(a)) - big(membresiaSoles(b))) || (big(tceaRef(a)) - big(tceaRef(b))),
+      ingreso: (a, b) => (big(a.ingreso_min) - big(b.ingreso_min)) || (big(tceaRef(a)) - big(tceaRef(b))),
+      banco: (a, b) => (a.banco + ' ' + a.nombre).localeCompare(b.banco + ' ' + b.nombre, 'es')
+    }[sort];
+    lista.sort(cmp);
+    $('#catNota').innerHTML = notaCategoria();
+    $('#vaultCount').textContent = lista.length + (lista.length === 1 ? ' tarjeta' : ' tarjetas');
+    $('#vaultGrid').innerHTML = lista.map(c => cardHTML(c, { compact: true, prefix: 'v-' })).join('');
+  }
+
+  /* ---------- fuentes ---------- */
+  $('#fuentesList').innerHTML = CATS.map(c => {
+    const d = DATA[c];
+    return '<li><strong>' + esc(d.etiqueta || CAT_LABEL[c]) + ' (' + d.tarjetas.length + ' tarjetas) · corte ' + esc(d.corte || '—') + ':</strong> ' + esc(d.fuente || '') +
+      (d.estado ? ' <strong>' + esc(d.estado) + '.</strong>' : '') + '</li>';
+  }).join('') + '<li>comparador de la SBS: <a href="' + RETASAS + '" target="_blank" rel="noopener noreferrer">Retasas</a>.</li>';
+
+  /* ---------- arranque ---------- */
+  renderPregunta();
+  renderFiltros();
+  renderBoveda();
+})();
+</script>
+</body>
+</html>

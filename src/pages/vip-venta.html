@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{vipNombre}} · {{nombre}} · La Komu</title>
+<meta name="description" content="Vive el bootcamp {{nombre}} en VIP: sesión 1 a 1 de 30 minutos, grabación privada de las 3 noches y espacio reservado.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#101130">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="{{@/assets/img/favicon-192.png}}" type="image/png" sizes="192x192">
+<link rel="icon" href="{{@/assets/img/favicon.svg}}" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/assets/fonts/special-elite.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/outfit-var.woff2" as="font" type="font/woff2" crossorigin>
+{{#if pixelId}}<script src="{{@/assets/js/pixel.js}}" data-pixel="{{pixelId}}" defer></script>{{/if}}
+<style>{{{css}}}</style>
+</head>
+<body>
+<header class="barra solida"><div class="in"><span></span><a class="marca" href="/">LA KOMU</a><span></span></div></header>
+<main class="gracias-pag osc vv-pag" id="vv">
+  <div class="caja">
+    <div class="vv-hero">
+      <img class="vv-escudo" id="vv-escudo" alt="" width="132" height="132" hidden>
+      <p class="g-ceja" id="vv-ceja">Bootcamp {{nombre}} · {{vipNombre}}</p>
+      <h1 tabindex="-1">Vive el bootcamp en VIP</h1>
+      <p class="sub">Empieza el {{primeraNoche}} a las {{horaTexto}} (hora Lima). Tu lugar gratis ya lo tienes; con el pase te llevas una sesión 1 a 1 para tu caso.</p>
+    </div>
+
+    <div class="vv-cuenta" id="vv-cuenta" hidden aria-live="off">
+      <span class="vv-cuenta-t">El pase VIP cierra en</span>
+      <span class="vv-reloj"><b id="vv-d">0</b><small>días</small></span>
+      <span class="vv-reloj"><b id="vv-h">00</b><small>horas</small></span>
+      <span class="vv-reloj"><b id="vv-m">00</b><small>min</small></span>
+      <span class="vv-reloj"><b id="vv-s">00</b><small>seg</small></span>
+    </div>
+
+    <section class="vv-elige" id="vv-elige" hidden aria-labelledby="vv-elige-t">
+      <h2 id="vv-elige-t">¿De qué kasa eres?</h2>
+      <p>Pablo te la dijo al registrarte, y está en tu correo de bienvenida. Cada kasa tiene su propia sesión 1 a 1.</p>
+      <div class="vv-kasas" id="vv-kasas"></div>
+    </section>
+
+    <section class="g-vip" id="g-vip" hidden aria-labelledby="g-vip-t">
+      <button type="button" class="vv-cambiar" id="vv-cambiar" hidden>Cambiar de kasa</button>
+      <div class="gv-cab">
+        <span class="g-vip-brillo" aria-hidden="true"></span>
+        <p class="g-vip-ceja" id="g-vip-ceja"></p>
+        <div class="gv-cab-txt">
+          <h2 id="g-vip-t"></h2>
+        </div>
+        <video class="gv-pablo" id="gv-pablo" width="152" height="180" autoplay muted loop playsinline preload="auto" poster="{{@/assets/img/pablo-ticket-vip.webp}}" aria-hidden="true" disablepictureinpicture>
+          <source src="{{@/assets/video/pablo-ticket-vip.mov}}" type='video/mp4; codecs="hvc1"'>
+          <source src="{{@/assets/video/pablo-ticket-vip.webm}}" type="video/webm">
+        </video>
+      </div>
+      <div class="g-vip-corte" aria-hidden="true"></div>
+      <div class="gv-cuerpo">
+        <p class="gv-texto" id="g-vip-texto"></p>
+        <ul class="g-vip-incluye" id="g-vip-incluye"></ul>
+        <ul class="g-vip-notas" id="g-vip-notas"></ul>
+        <a class="btn grande g-vip-btn" id="g-vip-btn" href="#" rel="noopener"></a>
+        <p class="g-vip-pago" id="g-vip-pago"></p>
+      </div>
+    </section>
+
+    <section class="vv-faq" id="vv-faq" hidden aria-labelledby="vv-faq-t">
+      <h2 id="vv-faq-t">Preguntas rápidas</h2>
+      <details><summary>¿Si no compro, igual puedo entrar al bootcamp?</summary><p>Sí. Tu lugar gratis ya está asegurado. El pase VIP es para quien quiere una experiencia más personalizada.</p></details>
+      <details><summary>¿Cuándo es mi sesión 1 a 1?</summary><p id="vv-faq-agenda"></p></details>
+      <details><summary>¿Y si después entro a La Komu?</summary><p id="vv-faq-komu"></p></details>
+      <details><summary>¿Cómo pago?</summary><p id="vv-faq-pago"></p></details>
+    </section>
+
+    <section class="vv-cerrado" id="vv-cerrado" hidden>
+      <h2>El pase VIP ya cerró</h2>
+      <p>Se vendió hasta que empezó el bootcamp. Nos vemos en vivo: los links llegan por el grupo de WhatsApp de tu kasa.</p>
+      <div class="botones"><a class="btn grande" href="/grupo/" id="vv-grupo">Ir al grupo de mi kasa</a></div>
+    </section>
+
+    <p class="legal g-correo">Organiza {{organiza}} · RUC {{ruc}} · dudas a <a href="mailto:{{contacto}}">{{contacto}}</a> · <a href="{{avisoUrl}}">aviso de privacidad</a></p>
+  </div>
+</main>
+<script id="g-kasas" type="application/json">{{{kasasJson}}}</script>
+<script id="g-vip-datos" type="application/json">{{{vipJson}}}</script>
+<script src="{{@/assets/js/vip-venta.js}}" defer></script>
+</body>
+</html>

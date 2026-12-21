@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ofNombre}} · {{ofPrecioTitulo}}</title>
+<meta name="description" content="Entra a La Komu {{ofFrase}}: un año de comunidad, clases y Pablo. Oferta del bootcamp {{nombre}}, hasta el {{ofCierraTexto}}.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#101130">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_PE">
+<meta property="og:site_name" content="La Komu">
+<meta property="og:title" content="Entra a La Komu {{ofFrase}}">
+<meta property="og:description" content="Un año de comunidad, clases y Pablo. {{ofCuposFrase}}, hasta el {{ofCierraTexto}}.">
+<meta property="og:image" content="{{siteUrl}}/assets/img/og-1200x630.jpg">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="{{@/assets/img/favicon-192.png}}" type="image/png" sizes="192x192">
+<link rel="icon" href="{{@/assets/img/favicon.svg}}" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/assets/fonts/special-elite.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/outfit-var.woff2" as="font" type="font/woff2" crossorigin>
+{{#if pixelId}}<script src="{{@/assets/js/pixel.js}}" data-pixel="{{pixelId}}" defer></script>{{/if}}
+<style>{{{css}}}</style>
+</head>
+<body>
+<header class="barra solida"><div class="in"><span></span><a class="marca" href="/">LA KOMU</a><span></span></div></header>
+<main class="gracias-pag osc of-pag" id="of">
+  <div class="of-cielo" aria-hidden="true"></div>
+  <div class="caja of-caja">
+
+    <!-- todavía no se anuncia -->
+    <div class="of-aviso" id="of-antes" hidden>
+      <img src="{{@/assets/img/pablo-pensando.webp}}" alt="" width="120" height="120">
+      <h1 tabindex="-1">{{ofAntesTitulo}}</h1>
+      <p class="sub">{{ofAntesTexto}}</p>
+      <div class="botones"><a class="btn linea g-bot" href="/">Ir al bootcamp</a></div>
+    </div>
+
+    <!-- la oferta -->
+    <div id="of-abierta" hidden>
+      <div class="of-hero">
+        <p class="g-ceja">{{ofCeja}}</p>
+        <h1 tabindex="-1">{{ofTitulo}}</h1>
+        <p class="sub">{{ofBajada}}</p>
+      </div>
+
+      <div class="of-ticket" id="of-ticket" aria-labelledby="of-t">
+        <div class="of-cab">
+          <span class="of-brillo" aria-hidden="true"></span>
+          <p class="of-etq">{{ofNombre}}</p>
+          <p class="of-precio" id="of-t"><s><span class="sr">Antes </span>{{ofAntes}}</s><b>{{ofPrecio}}</b><em>{{ofAhorro}}</em></p>
+          <p class="of-nota" id="of-nota">{{ofPrecioNota}}</p>
+        </div>
+        <div class="of-corte" aria-hidden="true"></div>
+        <div class="of-cuerpo">
+          <div class="of-cupos" id="of-cupos" hidden>
+            <p class="of-cupos-t"><b id="of-quedan">{{ofCupos}}</b> <span id="of-quedan-t">cupos disponibles de {{ofCupos}}</span></p>
+            <div class="of-bloques" id="of-bloques" role="img" aria-label=""></div>
+            <p class="of-llenos" id="of-llenos" hidden></p>
+          </div>
+          <div class="vv-cuenta of-cuenta" id="of-cuenta" hidden aria-live="off">
+            <span class="vv-cuenta-t">La oferta cierra en</span>
+            <span class="vv-reloj"><b id="of-d">0</b><small>días</small></span>
+            <span class="vv-reloj"><b id="of-h">00</b><small>horas</small></span>
+            <span class="vv-reloj"><b id="of-m">00</b><small>min</small></span>
+            <span class="vv-reloj"><b id="of-s">00</b><small>seg</small></span>
+          </div>
+          <a class="btn grande of-btn" href="#" rel="noopener" data-of-pagar data-of-principal>{{ofBoton}}</a>
+          <p class="of-pago">{{ofPago}}</p>
+          <div class="of-cuotas" id="of-cuotas" hidden>
+            <p id="of-cuotas-t"></p>
+            <a class="btn chico linea g-bot" id="of-cuotas-b" href="#" target="_blank" rel="noopener"></a>
+          </div>
+        </div>
+      </div>
+
+      <div class="of-bloque" aria-labelledby="of-inc-t">
+        <h2 id="of-inc-t">{{ofIncluyeTitulo}}</h2>
+        <ul class="of-incluye">{{{ofIncluyeHtml}}}</ul>
+      </div>
+
+      {{#if ofPortadasHtml}}<div class="of-bloque of-dentro" aria-labelledby="of-den-t">
+        <h2 id="of-den-t">{{ofDentroTitulo}}</h2>
+        <p>{{ofDentroTexto}}</p>
+        <ul class="of-portadas" tabindex="0" aria-label="Algunas de las clases de La Komu">{{{ofPortadasHtml}}}</ul>
+      </div>{{/if}}
+
+      <div class="of-bloque" aria-labelledby="of-pas-t">
+        <h2 id="of-pas-t">{{ofPasosTitulo}}</h2>
+        <ol class="of-pasos">{{{ofPasosHtml}}}</ol>
+      </div>
+
+      <div class="vv-faq of-faq" aria-labelledby="of-faq-t">
+        <h2 id="of-faq-t">Preguntas rápidas</h2>
+        {{{ofPreguntasHtml}}}
+      </div>
+
+      <div class="of-final">
+        <p class="of-final-t"><b>{{ofPrecio}}</b> por todo el año · hasta el {{ofCierraTexto}}</p>
+        <a class="btn grande of-btn" href="#" rel="noopener" data-of-pagar>{{ofBoton}}</a>
+        <p class="of-pago">{{ofPago}}</p>
+      </div>
+    </div>
+
+    <!-- ya cerró -->
+    <div class="of-aviso" id="of-cerrada" hidden>
+      <h1 tabindex="-1">{{ofCerradoTitulo}}</h1>
+      <p class="sub">{{ofCerradoTexto}}</p>
+      <div class="botones">{{{ofCerradoLlamadaHtml}}}<a class="btn linea g-bot" href="mailto:{{contacto}}">Escribir a {{contacto}}</a></div>
+    </div>
+
+    <p class="legal g-correo">Organiza {{organiza}} · RUC {{ruc}} · dudas a <a href="mailto:{{contacto}}">{{contacto}}</a> · <a href="{{avisoUrl}}">aviso de privacidad</a></p>
+  </div>
+
+  <!-- barra fija: aparece cuando el botón del ticket sale de la pantalla -->
+  <div class="of-barra" id="of-barra" hidden>
+    <p><b>{{ofPrecio}}</b><small id="of-barra-t">Un año de La Komu</small></p>
+    <a class="btn of-btn" href="#" rel="noopener" data-of-pagar>Quiero entrar</a>
+  </div>
+</main>
+<!-- el pago dentro de la página: aquí se monta el cobro de Whop (si algo falla, el botón lleva al link de Whop de siempre) -->
+<div class="of-cobro" id="of-cobro" hidden role="dialog" aria-modal="true" aria-labelledby="of-cobro-t">
+  <div class="of-cobro-caja">
+    <header>
+      <p id="of-cobro-t"><b>{{ofNombre}}</b><span id="of-cobro-plan"></span></p>
+      <button type="button" id="of-cobro-x" aria-label="Cerrar el pago">✕</button>
+    </header>
+    <p class="of-cobro-carga" id="of-cobro-carga" role="status">Abriendo el pago seguro…</p>
+    <div class="of-cobro-whop" id="of-cobro-whop"></div>
+    <p class="of-cobro-pie">Pago seguro procesado por Whop. <a id="of-cobro-fuera" href="#" rel="noopener">¿No te carga? Paga en la página de Whop</a></p>
+  </div>
+</div>
+<script id="of-datos" type="application/json">{{{ofertaJson}}}</script>
+<script src="{{@/assets/js/oferta.js}}" defer></script>
+</body>
+</html>

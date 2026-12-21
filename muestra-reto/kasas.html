@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="es" data-tema="oscuro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Los retos de las 3 kasas · La Komu</title>
+<link rel="icon" href="/assets/img/favicon.svg">
+<link rel="stylesheet" href="/estilos/tokens.css">
+<link rel="stylesheet" href="/estilos/miembros.css">
+<link rel="stylesheet" href="/reto.css">
+</head>
+<body class="reto-m">
+<header class="r-tope">
+  <img src="/assets/img/logo-komu.png" alt="La Komu" width="90" height="30">
+  <span class="r-donde">Retos por kasa</span>
+</header>
+<main class="r-main" id="app" aria-busy="true"></main>
+<script>
+(async () => {
+  const app = document.getElementById("app");
+  const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  // qué arma cada reto y con qué íconos; el título y la bajada salen del reto de Rodrigo
+  const K = {
+    ahorrador: { clave: "lk_reto_ahorrador_muestra_v4", ico: ["lupa", "recibo", "tijera", "dinero", "banco"], hace: "Ves en qué se te va tu plata, eliges qué bajar y cómo sumar, y sales con tu plan de ahorro." },
+    emprendedor: { clave: "lk_reto_emprendedor_muestra_v1", ico: ["escudo", "foco", "meta", "billete", "megafono"], hace: "Eliges qué vender, armas tu lista de 20, pones tu precio y mandas tu primera oferta." },
+    inversionista: { clave: "lk_reto_inversionista_muestra_v1", ico: ["escudo", "dinero", "celular", "canasta", "calendario"], hace: "Pruebas con tu monto qué hacen el tiempo, una caída y la constancia, antes de poner un sol." },
+  };
+  let lista;
+  try { lista = await (await fetch("/datos.json?k=todas", { cache: "no-store" })).json(); }
+  catch { app.innerHTML = '<p class="r-vacio">No se pudo abrir. Recarga la página.</p>'; app.removeAttribute("aria-busy"); return; }
+  const hechos = (clave) => { try { return (JSON.parse(localStorage.getItem(clave)) || {}).hechos?.length || 0; } catch { return 0; } };
+  app.innerHTML = `<section class="r-cab k-cab"><img class="r-fondo" src="/assets/img/hero-1024.webp" alt="">
+      <div><p class="ceja">Retos por kasa</p><h1>Elige tu kasa y empieza tu reto</h1>
+      <p class="r-intro">Cada reto son 5 misiones. En cada una mueves algo tuyo, tu plata, tu oferta o tu monto, y ves qué pasa. Tu kasa se construye con cada misión que completas.</p></div></section>
+    <div class="k-tres">${lista.map((k) => { const n = hechos(K[k.id].clave), nom = k.id[0].toUpperCase() + k.id.slice(1);
+      return `<a class="k-carta" href="/${k.id}"><img class="escudo" src="/assets/img/escudo-${k.id}.webp" alt="" width="96">
+        <p class="ceja">Kasa del ${nom}</p><h2>${esc(k.titulo)}</h2><p class="k-hace">${esc(K[k.id].hace)}</p>
+        <div class="k-icos" aria-hidden="true">${K[k.id].ico.map((i) => `<img class="ico" src="/iconos/${i}.png" alt="" width="64" height="64">`).join("")}</div>
+        <div class="k-av" role="img" aria-label="${n} de 5 misiones"><i><u style="width:${n * 20}%"></u></i><span>${n === 5 ? "Reto completo" : n ? n + " de 5 misiones" : "5 misiones"}</span></div>
+        <span class="btn oro">${n === 5 ? "Ver mi plan" : n ? "Seguir" : "Empezar"}</span></a>`; }).join("")}</div>`;
+  app.removeAttribute("aria-busy");
+})();
+</script>
+</body>
+</html>
