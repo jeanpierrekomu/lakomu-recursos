@@ -9,7 +9,7 @@ import zlib from "node:zlib";
 import crypto from "node:crypto";
 import net from "node:net";
 import { fileURLToPath } from "node:url";
-import { render, minCss, contexto, ics, fotosVisibles, OCUPACION_TEXTOS, ofertaPlanCtx, llamadaActiva } from "./render.mjs";
+import { render, minCss, contexto, ics, fotosVisibles, OCUPACION_TEXTOS, ofertaPlanCtx, llamadaActiva, llamadaCabeceraCtx } from "./render.mjs";
 import { casaDe, gruposWhatsapp, gruposPorCasa, todosLosGrupos, pixelMeta } from "./casas.mjs";
 import { validarRegistro, OCUPACIONES } from "./validar.mjs";
 import { Cola } from "./cola.mjs";
@@ -130,6 +130,10 @@ export async function crearApp(env = process.env, opciones = {}) {
     if (marca && produccion) throw new Error(`${archivo} tiene una marca sin resolver: ${marca[0]}`);
     archivos.set(ruta, empaquetar(html, TIPOS[".html"], produccion ? "public, max-age=60, stale-while-revalidate=600" : "no-cache"));
   }
+  // En modo llamada (20-dic) la portada tiene otra cabecera: el título, la descripción y la vista previa que arman WhatsApp y Google
+  // salen del servidor (el navegador no los puede cambiar) y seguían anunciando el bootcamp gratis. Se elige al servir, según la hora.
+  const cabLlamada = llamadaCabeceraCtx(cfg, env);
+  if (cabLlamada) archivos.set("/?llamada", empaquetar(render(await fsp.readFile(path.join(RAIZ, "src/pages/index.html"), "utf8"), { ...ctx, ...cabLlamada }, asset), TIPOS[".html"], produccion ? "public, max-age=60, stale-while-revalidate=600" : "no-cache"));
   // Cada plan en cuotas tiene su link (15-dic, pedido de Rodrigo): /unete/?plan=2 y /unete/?plan=3 son la misma página con el precio
   // de la cuota, también en el título y en la vista previa que arma WhatsApp al pegar el link (eso no lo puede cambiar el navegador).
   for (const pl of planesOferta(cfg, env).filter((x) => x.cuotas > 1)) {
@@ -463,7 +467,7 @@ export async function crearApp(env = process.env, opciones = {}) {
         nombre: d.nombre, correo: d.correo, whatsapp: d.whatsapp, ocupacion: d.ocupacion, perfilAtributos: { ...Object.fromEntries(preguntasPerfil.filter((q) => d.perfil[q.id]).map((q) => [q.atributo, d.perfil[q.id]])), ...(casa ? { CASA: casa } : {}), ...(llamada ? (d.espera ? { LLAMADA_TEMA: d.espera } : {}) : { GRUPO: nombreGrupo(casa, grupo) }) },
         ...(llamada ? { llamada: true } : {}),
         marketing: d.marketing, casillaVersion: cfg.formulario.casillaMarketingVersion,
-        utm: d.utm, fuente: d.fuente, fecha: new Date().toISOString(), avisoVersion: llamada ? cfg.llamada.avisoVersion || cfg.formulario.avisoVersion : cfg.formulario.avisoVersion,
+        utm: d.utm, fuente: d.fuente, fecha: new Date(reloj()).toISOString(), avisoVersion: llamada ? cfg.llamada.avisoVersion || cfg.formulario.avisoVersion : cfg.formulario.avisoVersion,
       });
     } catch (e) {
       log.error("no se pudo guardar el registro:", e);
@@ -497,7 +501,7 @@ export async function crearApp(env = process.env, opciones = {}) {
     if (cola.esCompleto(d.correo)) return json(res, 200, { ok: true });
     if (!cupoLead(ip, d.correo)) return json(res, 200, { ok: true });
     try {
-      await cola.encolar({ incompleto: true, nombre: d.nombre, correo: d.correo, whatsapp: d.whatsapp, utm: d.utm, fuente: d.fuente, fecha: new Date().toISOString(), avisoVersion: cfg.formulario.avisoVersion });
+      await cola.encolar({ incompleto: true, nombre: d.nombre, correo: d.correo, whatsapp: d.whatsapp, utm: d.utm, fuente: d.fuente, fecha: new Date(reloj()).toISOString(), avisoVersion: cfg.formulario.avisoVersion });
       await recordatorios.agendar(d.correo, d.nombre);
     } catch (e) {
       log.error("no se pudo guardar el lead:", e);
@@ -1417,7 +1421,9 @@ export async function crearApp(env = process.env, opciones = {}) {
     if (SIN_BARRA.includes(norm)) norm += "/";
     if (norm !== p && archivos.has(norm)) { res.writeHead(301, { location: norm + url.search }); return res.end(); }
     const delPlan = p === "/unete/" ? archivos.get("/unete/?plan=" + (url.searchParams.get("plan") || "")) : null;
-    const e = delPlan || archivos.get(p === "/index.html" ? "/" : p);
+    const esPortada = p === "/" || p === "/index.html" || p === "/bootcamp/";
+    const deLlamada = esPortada && reloj() >= cierreMs ? archivos.get("/?llamada") : null;
+    const e = delPlan || deLlamada || archivos.get(p === "/index.html" ? "/" : p);
     if (e && req.method === "GET" && (p === "/" || p === "/index.html" || p === "/bootcamp/")) visitas.contar({ ip: ipDe(req), ua: String(req.headers["user-agent"] || ""), utm_source: url.searchParams.get("utm_source") || "", utm_content: url.searchParams.get("utm_content") || "" });
     if (e) {
       const esPagina = e.tipo.startsWith("text/html");

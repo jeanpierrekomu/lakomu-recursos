@@ -176,6 +176,13 @@ export function contexto(cfg, env, css) {
     ...llamadaCtx(cfg, env),
     borradoTexto: new Intl.DateTimeFormat("es-PE", { day: "numeric", month: "long", year: "numeric", timeZone: "America/Lima" }).format(borrado),
     datosJson: JSON.stringify({ noches: noches.map((n) => ({ inicio: n.inicio, dia: n.dia, fecha: n.fecha })), duracionMin: cfg.duracionMin, desfaseMs: cfg.desfaseUTC * 3600000, horaTexto: cfg.horaTexto, cierre: cfg.sala.cierreRegistro || "", cerradoTexto: cfg.sala.cerradoTexto || "cupos cerrados", cerradoDetalle: cfg.sala.cerradoDetalle || "", etapas: (cfg.etapas || []).map((e) => ({ desde: e.desde, titular: e.titular || "", bajada: e.bajada || "", cta: e.cta || "", registroTitular: e.registroTitular || "" })), waObligatorio: cfg.formulario.whatsappObligatorio, oferta: portadaOferta(cfg, env), llamada: llamadaPortada(cfg, env) }).replace(/</g, "\\u003c"),
+    // la cabecera de la portada (título, descripción y vista previa). En modo llamada la reemplaza llamadaCabeceraCtx
+    tituloPagina: `${cfg.nombre} · bootcamp gratis con ${cfg.anfitrion} · La Komu`,
+    metaDescripcion: `Bootcamp gratis y en vivo con ${cfg.anfitrion}: ${cfg.fechasTexto}, ${cfg.horaTexto} (hora Lima). ${cfg.bajada}.`,
+    ogTitulo: `${cfg.nombre} · bootcamp gratis con ${cfg.anfitrion}`,
+    ogDescripcion: `3 noches en vivo: ${cfg.fechasCorto}, ${cfg.horaTexto} hora Lima. Regístrate gratis.`,
+    ogImagen: siteUrl + "/assets/img/og-1200x630.jpg",
+    ogAlt: `${cfg.nombre}: bootcamp gratis y en vivo, ${cfg.fechasCorto}`,
     jsonld: JSON.stringify({
       "@context": "https://schema.org",
       "@type": "EventSeries",
@@ -558,6 +565,22 @@ export function llamadaActiva(cfg, env = {}) {
   if (/^(no|0|false|apagado)$/i.test(String(env.LLAMADA || "").trim())) return false;
   return env.MODO !== "produccion" || Number(env.BREVO_LIST_ID_LLAMADAS) > 0;
 }
+/** La cabecera de la portada en modo llamada (20-dic): lo que leen Google y la vista previa de WhatsApp sale del servidor, y seguía
+ *  anunciando el bootcamp gratis con sus fechas. Usa textos que ya están en la página (llamada.titulo, bajada, mini); sin datos de evento. */
+export function llamadaCabeceraCtx(cfg, env = {}) {
+  if (!llamadaActiva(cfg, env)) return null;
+  const l = cfg.llamada, pp = l.portada || {}, siteUrl = (env.SITE_URL || "http://localhost:3000").replace(/\/$/, "");
+  const frase = [l.bajada, l.mini].map((x) => String(x || "").trim().replace(/\.$/, "")).filter(Boolean).join(". ");
+  return {
+    tituloPagina: pp.tituloPagina || `${l.titulo} · La Komu`,
+    metaDescripcion: pp.descripcion || frase + ".",
+    ogTitulo: l.titulo || pp.tituloPagina || "La Komu",
+    ogDescripcion: pp.descripcion || frase + ".",
+    ogImagen: siteUrl + "/assets/img/og-llamada-1200x630.jpg",
+    ogAlt: `La Komu: ${String(l.titulo || "").replace(/^./, (c) => c.toLowerCase())}`,
+    jsonld: JSON.stringify({ "@context": "https://schema.org", "@type": "Organization", name: "La Komu", url: siteUrl + "/", logo: siteUrl + "/apple-touch-icon.png" }).replace(/</g, "\\u003c"),
+  };
+}
 /** Lo que landing.js cambia en la portada y en el formulario cuando está en modo llamada. Textos: config › llamada. */
 export function llamadaPortada(cfg, env) {
   if (!llamadaActiva(cfg, env)) return null;
@@ -664,6 +687,8 @@ export function ofertaCtx(cfg, env) {
     ofPreguntasHtml: preguntas.map((q) => `<details${q.ver === "pago" || q.ver === "cuotas" ? ` data-ver="${q.ver}"${q.ver === "cuotas" ? " hidden" : ""}` : ""}><summary>${esc(q.p)}</summary><p>${esc(pronto && q.rPronto ? q.rPronto : q.r)}</p></details>`).join(""),
     ofAntesTitulo: o.antes?.titulo || "", ofAntesTexto: o.antes?.texto || "",
     ofCerradoTitulo: o.cerrado?.titulo || "", ofCerradoTexto: o.cerrado?.texto || "",
+    // con la oferta cerrada, lo que sigue abierto es la llamada 1 a 1: el botón principal lleva al formulario de la portada (20-dic)
+    ofCerradoLlamadaHtml: llamadaActiva(cfg, env) && cfg.llamada.boton ? `<a class="btn g-bot" href="/#registro" data-cta="oferta-cerrada-llamada">${esc(cfg.llamada.boton)}</a>` : "",
     ofListoTitulo: o.listo?.titulo || "¡Listo!", ofListoTexto: o.listo?.texto || "",
     ofListoPasos: (o.listo?.pasos || []).map((t) => `<li>${esc(t)}</li>`).join(""),
     // sin botón cuando la zona de miembros todavía no abre (listo.boton vacío)

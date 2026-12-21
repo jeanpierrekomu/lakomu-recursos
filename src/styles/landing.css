@@ -965,7 +965,7 @@ h1 .oro,h2 .oro{color:var(--oro)}
 .of-aviso{text-align:center;padding:40px 0 10px}
 .of-aviso img{display:block;width:120px;height:auto;margin:0 auto 18px;image-rendering:pixelated}
 .of-aviso .sub{max-width:480px;margin-inline:auto}
-.of-aviso .botones{display:flex;justify-content:center;margin-top:24px}
+.of-aviso .botones{display:flex;justify-content:center;flex-wrap:wrap;gap:12px;margin-top:24px}
 
 /* la barra fija de abajo */
 .of-barra{position:fixed;left:0;right:0;bottom:0;z-index:24;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:var(--noche);border-top:1px solid rgba(255,213,106,.4);animation:entra-arriba .3s ease}

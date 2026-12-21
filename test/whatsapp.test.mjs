@@ -64,10 +64,13 @@ function falso({ registrados = {}, chats = {}, lids = {}, sesion = "WORKING" } =
   return { fetchImpl, enviados, chats, escribe };
 }
 
+// El bot deja de responder a su hora de corte (17-dic, 8 p. m.) y solo trabaja de 9 a. m. a medianoche: las pruebas corren con el reloj
+// puesto en el 14-dic a las 3 p. m., para que no dependan del día ni de la hora en que se ejecutan
+const T0 = Date.now(), enFecha = () => Date.parse("2026-12-14T15:00:00-05:00") + (Date.now() - T0);
 async function bot(f, extra = {}) {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), "bot-"));
   const b = new BotWhatsapp({
-    dir, log: silencio, fetchImpl: f.fetchImpl, dormir: async () => {}, prendido: true, excluir: ["equipo@lakomu.org"],
+    ahora: enFecha, dir, log: silencio, fetchImpl: f.fetchImpl, dormir: async () => {}, prendido: true, excluir: ["equipo@lakomu.org"],
     wazend: { baseUrl: "https://wz.test", apiKey: "llave", sesion: "LakomuBot" },
     brevo: { apiUrl: "https://brevo.test/v3", apiKey: "k", listId: 45 }, ...extra,
   });

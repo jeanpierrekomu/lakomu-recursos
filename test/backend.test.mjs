@@ -707,6 +707,27 @@ test("llamada 1 a 1 (18-dic): cerrado el registro, el formulario guarda a la per
     assert.ok(html.indexOf('id="como"') > html.indexOf('id="fecha"') && html.indexOf('id="como"') < html.indexOf('id="preguntas"'), "en el lugar de la fecha del bootcamp");
     const jsLl = await (await fetch(app.url + html.match(/src="(\/assets\/js\/landing\.js[^"]*)"/)[1])).text();
     assert.match(jsLl, /details\[data-bootcamp\]/);
+    // 20-dic: lo que leen Google y la vista previa de WhatsApp sale del servidor. Cerrado el registro, la portada ya no anuncia el bootcamp
+    // gratis ni sus fechas; antes del cierre sigue igual
+    assert.match(html, /<title>Agenda tu llamada 1 a 1 con Rodrigo · La Komu<\/title>/);
+    assert.match(html, /property="og:title" content="Agenda tu llamada 1 a 1 con Rodrigo"/);
+    assert.match(html, /property="og:image" content="[^"]*\/assets\/img\/og-llamada-1200x630\.jpg"/);
+    const cabeza = html.slice(0, html.indexOf("</head>")).replace(/<style>[\s\S]*?<\/style>/, "");
+    assert.equal(/gratis|15, 16 y 17|EventSeries|"Event"/i.test(cabeza), false, "la cabecera ya no habla del bootcamp");
+    assert.match(cabeza, /"@type":"Organization"/);
+    assert.equal((await fetch(app.url + "/assets/img/og-llamada-1200x630.jpg")).status, 200);
+    assert.match(await (await fetch(app.url + "/bootcamp/")).text(), /property="og:title" content="Agenda tu llamada 1 a 1 con Rodrigo"/);
+    const horaReal = reloj; reloj = Date.parse("2026-12-16T19:59:00-05:00");
+    const antesCierre = await (await fetch(app.url + "/")).text();
+    assert.match(antesCierre, /property="og:title" content="[^"]*bootcamp gratis con /, "antes del cierre la vista previa es la del bootcamp");
+    assert.match(antesCierre, /"@type":"EventSeries"/);
+    reloj = horaReal;
+    // con la oferta cerrada, la página de venta ofrece la llamada (su estado «ya cerró» va oculto en el HTML hasta que cierra)
+    assert.match(await (await fetch(app.url + "/unete/")).text(), /id="of-cerrada" hidden>[\s\S]*?<a class="btn g-bot" href="\/#registro" data-cta="oferta-cerrada-llamada">Agenda tu llamada 1 a 1<\/a>/);
+    // y la puerta de miembros ya no manda al bootcamp a quien no es miembro
+    const puerta = await (await fetch(app.url + "/miembros/")).text();
+    assert.match(puerta, /¿No eres miembro todavía\? <a href="\/">Mira cómo entrar a La Komu<\/a>/);
+    assert.equal(/se abre en el bootcamp/.test(puerta), false);
     const priv = await (await fetch(app.url + "/privacidad/")).text();
     assert.match(priv, /Si pides una llamada 1 a 1/);
     assert.match(priv, /se guarda junto a tu nombre y tu correo/);
