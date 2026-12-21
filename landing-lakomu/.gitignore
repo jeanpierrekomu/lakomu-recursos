@@ -1,0 +1,7 @@
+# lo que arma construir.mjs (se vuelve a generar) y lo que se sube desde la página
+index.html
+login/
+adentro/
+assets/
+subidas/
+.DS_Store

@@ -1,0 +1,69 @@
+{{{cabeza}}}
+<body class="komu-pag k-land">
+<a class="salto" href="#lakomu">Saltar al contenido</a>
+
+<header class="barra" id="barra">
+  <div class="in">
+    <a class="marca" href="#inicio" aria-label="La Komu, ir al inicio">LA KOMU</a>
+    <nav aria-label="Principal"><ul>
+      <li data-b="nav.inicio"><a href="#inicio">{{menuInicio}}</a></li>
+      <li data-b="nav.lakomu"><a href="#lakomu">{{menuLakomu}}</a></li>
+      {{{navEventos}}}
+      <li data-b="nav.video"><a href="#video">{{menuVideo}}</a></li>
+    </ul></nav>
+    <div class="der">{{{loginBoton}}}</div>
+  </div>
+</header>
+
+<main>
+<!-- inicio -->
+<section class="k-hero osc" id="inicio" data-b="sec.inicio" aria-labelledby="h-hero">
+  <canvas class="fondo-vivo" data-fondo="1" aria-hidden="true"></canvas>
+  <div class="wrap">
+    <span class="k-chip {{cuposClase}}" data-b="inicio.chip"><i></i>{{cuposChip}}</span>
+    <h1 id="h-hero" data-b="inicio.titulo">{{{lemaHtml}}}</h1>
+    <p class="k-bajada" data-b="inicio.bajada">{{bajada}}</p>
+    {{{fotoHtml}}}
+    {{{cifrasHtml}}}
+  </div>
+</section>
+
+<!-- 1 · La Komu: qué es, cómo funciona, las kasas y todo lo que tiene -->
+<section class="cla k-lakomu" id="lakomu" data-b="sec.lakomu" aria-labelledby="h-lakomu">
+  <div class="wrap">
+    <div class="k-intro revela"><span class="ceja" data-b="lakomu.ceja">{{lakomuCeja}}</span><h2 id="h-lakomu" data-b="lakomu.titulo">{{lakomuTitulo}}</h2><p class="k-grande" data-b="lakomu.texto">{{lakomuTexto}}</p></div>
+    {{{pilaresHtml}}}
+  </div>
+</section>
+{{{kasasHtml}}}
+{{{membresiaHtml}}}
+
+<!-- 2 · Eventos de La Komu -->
+{{{eventosHtml}}}
+
+<!-- 3 · Video diario -->
+<section class="osc k-video" id="video" data-b="sec.video" aria-labelledby="h-video">
+  <div class="wrap">
+    <div class="centro revela"><span class="ceja" data-b="video.ceja">{{videoCeja}}</span><h2 id="h-video" data-b="video.titulo">{{videoTitulo}}</h2><p class="apoyo" data-b="video.texto">{{videoApoyo}}</p></div>
+    {{{videoHtml}}}
+    {{{diariosHtml}}}
+  </div>
+</section>
+
+{{{cierreHtml}}}
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="pie">
+      <div><a class="marca" href="#inicio">LA KOMU</a><p>{{lemaPie}}</p></div>
+      <ul><li data-b="pie.inicio"><a href="#inicio">{{menuInicio}}</a></li><li data-b="pie.lakomu"><a href="#lakomu">{{menuLakomu}}</a></li>{{{pieEventos}}}<li data-b="pie.video"><a href="#video">{{menuVideo}}</a></li>{{{loginPie}}}<li><a href="{{avisoUrl}}">Aviso de privacidad</a></li><li><a href="mailto:{{contacto}}">{{contacto}}</a></li></ul>
+    </div>
+    <p class="legal">{{organiza}} · RUC {{ruc}} · dudas a {{contacto}}</p>
+  </div>
+</footer>
+
+{{{edEstado}}}
+<script>{{{js}}}</script>
+</body>
+</html>
